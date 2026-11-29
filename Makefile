@@ -16,7 +16,7 @@ PSQL_DB ?= football
 
 .PHONY: help db-up db-down db-reset db-shell db-wait migrate etl etl-bench counts \
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
-        build-vectors eval-similarity ingest-kb kb-search eval-rag-gold \
+        build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke
 
@@ -117,6 +117,12 @@ kb-search:
 
 eval-rag-gold:
 	$(UV) run python scripts/eval_rag_gold.py
+
+eval-rag:
+	$(UV) run python scripts/eval_rag.py $(ARGS)
+
+eval-rag-sweep:
+	$(UV) run python scripts/eval_rag_sweep.py $(ARGS)
 
 eval-similarity:
 	$(UV) run python scripts/eval_similarity.py

@@ -29,3 +29,9 @@ wheels/
 # Local record of questions typed at `make ask`. Feeds gold-set growth;
 # not a repo artefact.
 reports/ask_log.jsonl
+
+# MLflow tracking store for the RAG eval (day 11). Runs are a local record,
+# not an artefact of the repo - same posture as raw parquet. sqlite rather than
+# ./mlruns because MLflow 3.18 refuses the filesystem backend.
+mlflow.db
+mlruns/

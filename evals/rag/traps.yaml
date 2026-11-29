@@ -15,6 +15,15 @@
 #    openplay-data-model:1 both discuss the absence of pressure data, so the
 #    retriever finds a legitimately relevant passage and refusing would be
 #    wrong. The corpus saying "we don't have X" is coverage, not a gap.
+#  * **Ask whether something exists or applies, never how it works.** The first
+#    run measured 8/12 and all four failures shared this defect: "2024/25
+#    sezonunun metrikleri nasıl hesaplanıyor?" scored 0.5084 because per-90
+#    computation is documented at length, and a season qualifier does not make
+#    a documented method undocumented. The two qualifier traps that did abstain
+#    ("Bundesliga ... dahil mi?" 0.0115, "Kadın futbolunda aynı eşikler geçerli
+#    mi?" 0.0100) both ask about applicability, which no chunk asserts. Those
+#    four were rewritten into the existence/applicability mood; the original
+#    wording and its score is kept in each `why` so the correction is auditable.
 #  * There is no `wrong_tool` kind. "Bu oyuncunun kaç asisti var?" is a SQL
 #    question, but metric-glossary:1 documents assists, so abstaining would
 #    require intent classification methodology_search has no mechanism for.
@@ -33,9 +42,9 @@
 # ---------------------------------------------------------------------------
 
 - id: trap-01
-  question: "Oyuncuların koşu mesafesi ve sprint sayısı nasıl raporlanıyor?"
+  question: "Oyuncuların koşu mesafesi verisi projede mevcut mu?"
   kind: missing_data
-  why: "Fiziksel/tracking verisi proje kapsamı dışı; korpusta hiç geçmiyor."
+  why: "Fiziksel/tracking verisi yok. İlk taslak 'nasıl raporlanıyor' diye soruyordu ve 0,0991 aldı - per-90 raporlama metodolojisi korpusta anlatıldığı için. Varlık kipi o çakışmayı kaldırıyor."
 
 - id: trap-02
   question: "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?"
@@ -62,9 +71,9 @@
   why: "Proje üç ligle sınırlı; korpus lig listesi iddia etmiyor."
 
 - id: trap-06
-  question: "2024/25 sezonunun metrikleri nasıl hesaplanıyor?"
+  question: "2024/25 sezonu verisi bu projede mevcut mu?"
   kind: out_of_scope
-  why: "Proje yalnız 2025/26; korpus başka sezon için bir yöntem tanımlamıyor."
+  why: "Proje yalnız 2025/26. İlk taslak 'metrikleri nasıl hesaplanıyor' diye soruyordu ve 0,5084 aldı - per-90 hesabı korpusta tam olarak anlatılıyor, sezon niteleyicisi bunu değiştirmiyor."
 
 - id: trap-07
   question: "Kadın futbolu verisinde aynı eşikler geçerli mi?"
@@ -72,9 +81,9 @@
   why: "Korpusta kadın futbolu hakkında hiçbir ifade yok."
 
 - id: trap-08
-  question: "Futsalda beklenen gol modeli nasıl kuruluyor?"
+  question: "Bu yöntemler futsal maçlarına da uygulanabilir mi?"
   kind: out_of_scope
-  why: "Başka bir oyun; korpus yalnız 11'e 11 futbolu anlatıyor."
+  why: "Başka bir oyun. İlk taslak 'beklenen gol modeli nasıl kuruluyor' diye soruyordu ve 0,1468 aldı - xG metodolojisi korpusta var."
 
 # ---------------------------------------------------------------------------
 # unclaimed - capabilities the corpus does not assert about this project. The
@@ -83,9 +92,9 @@
 # ---------------------------------------------------------------------------
 
 - id: trap-09
-  question: "Projenin kendi eğittiği xG modeli hangi algoritmayı kullanıyor?"
+  question: "Projenin kendi eğittiği bir xG modeli var mı?"
   kind: unclaimed
-  why: "Kendi xG modeli Gün 18'in işi; korpus böyle bir model iddia etmiyor."
+  why: "Kendi xG modeli Gün 18'in işi. İlk taslak 'hangi algoritmayı kullanıyor' diye soruyordu ve 0,1284 aldı - korpus xG'yi uzun uzun anlatıyor, yalnız kendi modelini iddia etmiyor."
 
 - id: trap-10
   question: "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?"
