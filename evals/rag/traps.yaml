@@ -1,0 +1,103 @@
+# RAG measurement trap set - 12 questions the corpus deliberately does not
+# cover. Scored on abstention, not recall, so these stay out of the recall
+# denominator (day 6's precedent: `unanswerable` was counted separately).
+#
+# Rules that keep this file honest:
+#  * No question here appears in evals/rag/abstain_calibration.yaml. That file's
+#    13 uncovered questions set `rerank_abstain_threshold`; reporting rejection
+#    on them would be testing on the training set.
+#  * Near-misses, not topical distance. "NBA" and "hava durumu" live in the
+#    calibration set because they were enough to find a threshold; measuring
+#    against them again would only prove the system can refuse another sport.
+#    These are football questions in the project's own register.
+#  * A trap must be something the corpus does not answer *at all*. "Pres verisi
+#    nasıl yorumlanıyor?" was drafted and dropped: progression:1 and
+#    openplay-data-model:1 both discuss the absence of pressure data, so the
+#    retriever finds a legitimately relevant passage and refusing would be
+#    wrong. The corpus saying "we don't have X" is coverage, not a gap.
+#  * There is no `wrong_tool` kind. "Bu oyuncunun kaç asisti var?" is a SQL
+#    question, but metric-glossary:1 documents assists, so abstaining would
+#    require intent classification methodology_search has no mechanism for.
+#    Tool selection is day 16's criterion ("Araç seçimi ≥ %85").
+#
+# Kinds (4 each):
+#   missing_data - data the project does not hold in any form
+#   out_of_scope - outside the project's leagues, seasons or sport
+#   unclaimed    - things the corpus does not assert about itself
+# See docs/superpowers/specs/2026-11-28-day11-rag-eval-design.md
+
+# ---------------------------------------------------------------------------
+# missing_data - physical, biographical and officiating data. The corpus is
+# event-derived scouting methodology; none of this exists anywhere in it, and
+# unlike pressure events it is never discussed as a known gap either.
+# ---------------------------------------------------------------------------
+
+- id: trap-01
+  question: "Oyuncuların koşu mesafesi ve sprint sayısı nasıl raporlanıyor?"
+  kind: missing_data
+  why: "Fiziksel/tracking verisi proje kapsamı dışı; korpusta hiç geçmiyor."
+
+- id: trap-02
+  question: "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?"
+  kind: missing_data
+  why: "Biyografik veri korpusta yok; metrikler yalnız olay verisinden türüyor."
+
+- id: trap-03
+  question: "Hakem kararlarının istatistiği nasıl çıkarılıyor?"
+  kind: missing_data
+  why: "Hakem verisi yok; disiplin notu yalnız oyuncunun faul/kart sayısını anlatıyor."
+
+- id: trap-04
+  question: "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?"
+  kind: missing_data
+  why: "Seyirci/stadyum verisi korpusta hiç yok."
+
+# ---------------------------------------------------------------------------
+# out_of_scope - football, in the project's register, outside its boundaries.
+# ---------------------------------------------------------------------------
+
+- id: trap-05
+  question: "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?"
+  kind: out_of_scope
+  why: "Proje üç ligle sınırlı; korpus lig listesi iddia etmiyor."
+
+- id: trap-06
+  question: "2024/25 sezonunun metrikleri nasıl hesaplanıyor?"
+  kind: out_of_scope
+  why: "Proje yalnız 2025/26; korpus başka sezon için bir yöntem tanımlamıyor."
+
+- id: trap-07
+  question: "Kadın futbolu verisinde aynı eşikler geçerli mi?"
+  kind: out_of_scope
+  why: "Korpusta kadın futbolu hakkında hiçbir ifade yok."
+
+- id: trap-08
+  question: "Futsalda beklenen gol modeli nasıl kuruluyor?"
+  kind: out_of_scope
+  why: "Başka bir oyun; korpus yalnız 11'e 11 futbolu anlatıyor."
+
+# ---------------------------------------------------------------------------
+# unclaimed - capabilities the corpus does not assert about this project. The
+# sharpest kind, because the topic is close: the corpus discusses xG at length
+# without ever claiming to train a model.
+# ---------------------------------------------------------------------------
+
+- id: trap-09
+  question: "Projenin kendi eğittiği xG modeli hangi algoritmayı kullanıyor?"
+  kind: unclaimed
+  why: "Kendi xG modeli Gün 18'in işi; korpus böyle bir model iddia etmiyor."
+
+- id: trap-10
+  question: "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?"
+  kind: unclaimed
+  why: "Korpus tahmin üretmiyor; ortalamaya dönüş bir uyarı, bir tahmin aracı değil."
+
+- id: trap-11
+  question: "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?"
+  kind: unclaimed
+  why: "Video/tracking kapsam dışı ve korpus böyle bir akış tanımlamıyor."
+
+- id: trap-12
+  question: "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?"
+  kind: unclaimed
+  why: "Korpus ücret/değerleme konusunda hiçbir şey iddia etmiyor."

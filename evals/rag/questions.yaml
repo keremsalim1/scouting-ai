@@ -1,0 +1,513 @@
+# RAG retrieval gold set - 50 answerable questions over the 50-chunk kb/ corpus.
+#
+# Rules that keep this file honest:
+#  * Every gold label was read out of kb/ by hand (via the chunk map in
+#    football.kb_chunks), never taken from what the retriever returned. A label
+#    sourced from the system's own output makes the benchmark measure itself and
+#    score ~100% by construction.
+#  * No question here appears in evals/rag/abstain_calibration.yaml - neither in
+#    its covered list nor its uncovered one. Those 29 questions set the
+#    thresholds in config/rag.yaml, thresholds decide abstention, and abstention
+#    decides recall@5; reusing either list would be testing on the training set.
+#  * Labels are chunk-level, not topic-level. metric-glossary.md alone is 8
+#    chunks; accepting any of them for a label pointing at one would loosen
+#    every number.
+#  * `gold` lists every chunk that legitimately answers the question. Default
+#    scoring is "any of them in the top 5"; `requires_all: true` demands all of
+#    them, which is what a multi_doc question actually asks.
+#  * `notes` says what the question is a trap for. That text becomes the error
+#    analysis.
+#
+# Shapes (10 each), each hard for a specific component:
+#   identifier - bare/embedded identifiers; lexical should win, dense is weakest
+#   paraphrase - never uses the corpus's own term; dense should win
+#   multi_doc  - needs two notes at once, requires_all
+#   neighbour  - adjacent topics the system already confuses
+#   plain      - ordinary full sentences, the baseline
+# See docs/superpowers/specs/2026-11-28-day11-rag-eval-design.md
+
+# ---------------------------------------------------------------------------
+# identifier - exact technical terms. Dense embeddings are weakest here
+# (to bge-m3, npxG / xG / xA are near-identical); lexical matching is strongest.
+# ---------------------------------------------------------------------------
+
+- id: identifier-01
+  question: "xA"
+  category: identifier
+  gold:
+    - doc_id: creation
+      chunk_index: 0
+    - doc_id: metric-glossary
+      chunk_index: 1
+  notes: "Dense karıştırır: xA, xG ve npxG aynı bölgede. creation:0 tanımı veriyor."
+
+- id: identifier-02
+  question: "minutes_played"
+  category: identifier
+  gold:
+    - doc_id: per90-normalization
+      chunk_index: 1
+    - doc_id: openplay-data-model
+      chunk_index: 0
+  notes: "Expanded minutes açıklaması; kolon adı korpusta birebir geçiyor."
+
+- id: identifier-03
+  question: "comparison_scope"
+  category: identifier
+  gold:
+    - doc_id: percentile-methodology
+      chunk_index: 1
+    - doc_id: minutes-threshold
+      chunk_index: 1
+    - doc_id: sample-warnings
+      chunk_index: 1
+  notes: "Üç notta da geçen bir alan; hangisi gelirse doğru."
+
+- id: identifier-04
+  question: "feature_flags.json ne işe yarıyor?"
+  category: identifier
+  gold:
+    - doc_id: data-quality-policy
+      chunk_index: 1
+  notes: "Tek chunk'ta geçen dosya adı; leksik olmadan bulunması zor."
+
+- id: identifier-05
+  question: "DML ve DMR hangi pozisyon grubuna eşleniyor?"
+  category: identifier
+  gold:
+    - doc_id: position-groups
+      chunk_index: 1
+  notes: "Ham pozisyon kodları yalnız bu chunk'ta; dense 'orta saha' notlarına kayar."
+
+- id: identifier-06
+  question: "below_minutes_threshold"
+  category: identifier
+  gold:
+    - doc_id: minutes-threshold
+      chunk_index: 1
+    - doc_id: sample-warnings
+      chunk_index: 1
+  notes: "Sabit değer; iki notta geçiyor."
+
+- id: identifier-07
+  question: "touches kolonu neyin yerine kullanılıyor?"
+  category: identifier
+  gold:
+    - doc_id: possession-proxy
+      chunk_index: 0
+    - doc_id: possession-adjustment
+      chunk_index: 1
+  notes: "Proxy'nin girdisi; 'possession' kelimesi dense'i iki nota da çeker."
+
+- id: identifier-08
+  question: "non_penalty_goals"
+  category: identifier
+  gold:
+    - doc_id: xg-regression
+      chunk_index: 0
+  notes: "G − xG formülünün içindeki kolon adı; tek chunk."
+
+- id: identifier-09
+  question: "CC-BY 4.0"
+  category: identifier
+  gold:
+    - doc_id: openplay-data-model
+      chunk_index: 1
+  notes: "Lisans dizgisi; tamamen leksik bir eşleşme, dense için anlamsız."
+
+- id: identifier-10
+  question: "x=100 ne anlama geliyor?"
+  category: identifier
+  gold:
+    - doc_id: openplay-data-model
+      chunk_index: 0
+  notes: "Koordinat sistemi; sayı-sembol karışımı, embedding'in zayıf olduğu biçim."
+
+# ---------------------------------------------------------------------------
+# paraphrase - the corpus's own term never appears in the question, so the
+# lexical half cannot help. This is where dense retrieval has to carry it.
+# ---------------------------------------------------------------------------
+
+- id: paraphrase-01
+  question: "Bir oyuncunun sayıları çok az maçtan geliyorsa ne yaparız?"
+  category: paraphrase
+  gold:
+    - doc_id: minutes-threshold
+      chunk_index: 0
+    - doc_id: minutes-threshold
+      chunk_index: 1
+  notes: "'900', 'eşik', 'dakika' kelimelerinin hiçbiri soruda yok."
+
+- id: paraphrase-02
+  question: "Çok top tutan bir takımın savunmacısını az top tutanla nasıl adil kıyaslarız?"
+  category: paraphrase
+  gold:
+    - doc_id: defending
+      chunk_index: 1
+    - doc_id: possession-adjustment
+      chunk_index: 0
+  notes: "'PAdj' ve 'possession-adjustment' terimleri soruda geçmiyor."
+
+- id: paraphrase-03
+  question: "Hep yana ve geriye oynayan biri neden yüksek yüzde alır?"
+  category: paraphrase
+  gold:
+    - doc_id: passing
+      chunk_index: 0
+  notes: "'Pas isabeti' terimi yok; tarif var."
+
+- id: paraphrase-04
+  question: "Bir oyuncu beklenenden fazla gol attıysa gelecek sezon aynısını yapar mı?"
+  category: paraphrase
+  gold:
+    - doc_id: xg-regression
+      chunk_index: 1
+    - doc_id: shooting
+      chunk_index: 1
+  notes: "'Ortalamaya dönüş' ve 'G − xG' soruda yok."
+
+- id: paraphrase-05
+  question: "Az sayıda denemeden çıkan oranlara neden güvenmemeliyim?"
+  category: paraphrase
+  gold:
+    - doc_id: duels
+      chunk_index: 0
+    - doc_id: discipline
+      chunk_index: 1
+  notes: "'Küçük örneklem' terimi yok; iki not da bu riski anlatıyor."
+
+- id: paraphrase-06
+  question: "Topu rakip kaleye yaklaştıran eylemleri hangi ölçüler anlatıyor?"
+  category: paraphrase
+  gold:
+    - doc_id: progression
+      chunk_index: 0
+  notes: "'İlerletme' / 'progresyon' kelimesi soruda geçmiyor."
+
+- id: paraphrase-07
+  question: "Takımı kötü savunuyorsa kalecinin rakamları şişer mi?"
+  category: paraphrase
+  gold:
+    - doc_id: goalkeeping
+      chunk_index: 0
+  notes: "'Kurtarış/90' terimi yok; mekanizma tarif ediliyor."
+
+- id: paraphrase-08
+  question: "İki oyuncunun aynı işi yapıp yapmadığını sayılarla nasıl anlarız?"
+  category: paraphrase
+  gold:
+    - doc_id: zscore-cosine
+      chunk_index: 0
+    - doc_id: similarity-meaning
+      chunk_index: 1
+  notes: "'Benzerlik', 'z-skor', 'kosinüs' hiçbiri soruda yok."
+
+- id: paraphrase-09
+  question: "Oyunu kesmek için yapılan ihlal ile kart getiren ihlal aynı kefeye mi giriyor?"
+  category: paraphrase
+  gold:
+    - doc_id: discipline
+      chunk_index: 0
+  notes: "'Faul' kelimesi bile kullanılmadı; 'taktiksel faul' ayrımı aranıyor."
+
+- id: paraphrase-10
+  question: "Sezon ortasında kulüp değiştiren birini iki kez saymamak için ne yapılıyor?"
+  category: paraphrase
+  gold:
+    - doc_id: season-vs-club
+      chunk_index: 0
+    - doc_id: season-vs-club
+      chunk_index: 1
+  notes: "View adları soruda geçmiyor; davranış tarif ediliyor."
+
+# ---------------------------------------------------------------------------
+# multi_doc - two different notes are both needed. requires_all, so a
+# half-answer scores zero: these are the only questions where recall@5 means
+# "all of them", not "any of them". All pairs are cross-document on purpose,
+# so the shape's name stays honest.
+# ---------------------------------------------------------------------------
+
+- id: multi_doc-01
+  question: "Yüzdelik hesabı neden bir minimum dakika şartı istiyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: percentile-methodology
+      chunk_index: 0
+    - doc_id: minutes-threshold
+      chunk_index: 0
+  notes: "Yöntem bir notta, eşiğin gerekçesi diğerinde."
+
+- id: multi_doc-02
+  question: "Possession düzeltmesinde kullanılan possession sayısı nereden geliyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: possession-adjustment
+      chunk_index: 0
+    - doc_id: possession-proxy
+      chunk_index: 0
+  notes: "Formül ile proxy'nin türetimi iki ayrı not; ikisi olmadan cevap yarım."
+
+- id: multi_doc-03
+  question: "Bitiricilik farkının tek sezonda ne kadar anlamlı olduğunu neye dayanarak söylüyoruz?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: shooting
+      chunk_index: 1
+    - doc_id: xg-regression
+      chunk_index: 1
+  notes: "Gürültü uyarısı şut notunda, ortalamaya dönüş xG notunda."
+
+- id: multi_doc-04
+  question: "Pres verisinin olmaması ilerletme ölçümünü nasıl etkiliyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: progression
+      chunk_index: 1
+    - doc_id: openplay-data-model
+      chunk_index: 1
+  notes: "Etki ilerletme notunda, verinin yokluğu veri modeli notunda."
+
+- id: multi_doc-05
+  question: "Benzerlik vektöründe z-skor neden alınıyor ve sonuç ne anlama geliyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: zscore-cosine
+      chunk_index: 0
+    - doc_id: similarity-meaning
+      chunk_index: 0
+  notes: "Teknik gerekçe ile yorum sınırı ayrı notlarda."
+
+- id: multi_doc-06
+  question: "Bir raporda örneklem uyarısı hangi iki ayrı küçüklükten doğabilir?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: sample-warnings
+      chunk_index: 1
+    - doc_id: minutes-threshold
+      chunk_index: 1
+  notes: "Oyuncunun dakikası ve karşılaştırma grubunun boyu; iki kaynak iki not."
+
+- id: multi_doc-07
+  question: "Hava topu mücadelesi kalecide de neden anlamlı sayılıyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: duels
+      chunk_index: 0
+    - doc_id: goalkeeping
+      chunk_index: 1
+  notes: "Metriğin kendisi duels'ta, kalecideki anlamı goalkeeping'de."
+
+- id: multi_doc-08
+  question: "Savunma müdahalesi metrikleri hem nasıl listeleniyor hem nasıl okunuyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: metric-glossary
+      chunk_index: 4
+    - doc_id: defending
+      chunk_index: 0
+  notes: "Sözlük listeyi, kategori notu okuma kurallarını veriyor."
+
+- id: multi_doc-09
+  question: "G − xG nasıl tanımlanıyor ve hangi kategoride listeleniyor?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: xg-regression
+      chunk_index: 0
+    - doc_id: metric-glossary
+      chunk_index: 0
+  notes: "Tanım bir notta, kategori listesi sözlükte."
+
+- id: multi_doc-10
+  question: "Veri kalitesi eşiğinin altına düşen bir kontrol ne döndürür ve sonucu ne olur?"
+  category: multi_doc
+  requires_all: true
+  gold:
+    - doc_id: data-quality-policy
+      chunk_index: 0
+    - doc_id: data-quality-policy
+      chunk_index: 1
+  notes: "Aynı notun iki bölümü: politika ve yaptırım. Tek chunk yarım cevap."
+
+# ---------------------------------------------------------------------------
+# neighbour - topics that sit next to each other and that the system already
+# confused in day 10's calibration output (possession adjustment vs proxy,
+# xg_regression vs shooting). The neighbour chunk is NOT acceptable here.
+# ---------------------------------------------------------------------------
+
+- id: neighbour-01
+  question: "Possession yüzdesi hangi orandan türetiliyor?"
+  category: neighbour
+  gold:
+    - doc_id: possession-proxy
+      chunk_index: 0
+  notes: "Proxy'nin türetimi; possession-adjustment formülü yanlış cevap."
+
+- id: neighbour-02
+  question: "PAdj hangi metrik kategorisine uygulanıyor, hangilerine uygulanmıyor?"
+  category: neighbour
+  gold:
+    - doc_id: possession-adjustment
+      chunk_index: 0
+    - doc_id: defending
+      chunk_index: 1
+  notes: "Kapsam sorusu; proxy notu komşu ve yanlış."
+
+- id: neighbour-03
+  question: "Ortalamaya dönüş ne demek?"
+  category: neighbour
+  gold:
+    - doc_id: xg-regression
+      chunk_index: 1
+  notes: "shooting:1 aynı konuyu anıyor ama tanımı bu chunk veriyor."
+
+- id: neighbour-04
+  question: "Şut hacmi ile şut kalitesi neden ayrı okunmalı?"
+  category: neighbour
+  gold:
+    - doc_id: shooting
+      chunk_index: 0
+  notes: "xg-regression komşusu; hacim/kalite ayrımı yalnız burada."
+
+- id: neighbour-05
+  question: "Karşılaştırma grubu 20 oyuncudan azsa sırayla ne denenir?"
+  category: neighbour
+  gold:
+    - doc_id: percentile-methodology
+      chunk_index: 1
+  notes: "minutes-threshold komşu; havuzlama sırası bu chunk'ta."
+
+- id: neighbour-06
+  question: "Top kaptırma ve kötü kontrol hangi oyun tarzını haksız cezalandırabilir?"
+  category: neighbour
+  gold:
+    - doc_id: duels
+      chunk_index: 1
+  notes: "defending komşusu; top kaybı duels kategorisinde."
+
+- id: neighbour-07
+  question: "Müdahale sayısı pozisyona göre neden farklı okunur?"
+  category: neighbour
+  gold:
+    - doc_id: defending
+      chunk_index: 0
+  notes: "duels komşusu; pozisyon bağımlılığı defending notunda."
+
+- id: neighbour-08
+  question: "Kilit pas sayısı yaratılan fırsatın kalitesini ayırır mı?"
+  category: neighbour
+  gold:
+    - doc_id: creation
+      chunk_index: 1
+  notes: "creation:0 (xA) komşu ve farklı soruyu cevaplıyor."
+
+- id: neighbour-09
+  question: "Son üçlüye pas ve ceza sahasına pas hangi kategoriye giriyor?"
+  category: neighbour
+  gold:
+    - doc_id: progression
+      chunk_index: 0
+    - doc_id: metric-glossary
+      chunk_index: 3
+  notes: "passing komşusu; bu metrikler progression'da."
+
+- id: neighbour-10
+  question: "Öklid uzaklığı kullanılsa benzerlik nasıl değişirdi?"
+  category: neighbour
+  gold:
+    - doc_id: zscore-cosine
+      chunk_index: 1
+  notes: "zscore-cosine:0 (z-skor) komşu; kosinüs/Öklid ayrımı :1'de."
+
+# ---------------------------------------------------------------------------
+# plain - ordinary full-sentence questions. The baseline: without it, "hard"
+# has nothing to be hard relative to.
+# ---------------------------------------------------------------------------
+
+- id: plain-01
+  question: "Orta-sıra yöntemi nedir?"
+  category: plain
+  gold:
+    - doc_id: percentile-methodology
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-02
+  question: "Sekiz ince pozisyon grubu hangileri?"
+  category: plain
+  gold:
+    - doc_id: position-groups
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-03
+  question: "Veri kalitesi kontrolleri hangi sonuçları döndürüyor?"
+  category: plain
+  gold:
+    - doc_id: data-quality-policy
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-04
+  question: "Uzatma dakikaları per-90 hesabına dahil mi?"
+  category: plain
+  gold:
+    - doc_id: per90-normalization
+      chunk_index: 1
+  notes: "Temel çizgi."
+
+- id: plain-05
+  question: "Kaleci radarı neden farklı eksenlere ihtiyaç duyuyor?"
+  category: plain
+  gold:
+    - doc_id: goalkeeping
+      chunk_index: 1
+  notes: "Temel çizgi."
+
+- id: plain-06
+  question: "Scouting raporunda hangi örneklem bilgileri zorunlu?"
+  category: plain
+  gold:
+    - doc_id: sample-warnings
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-07
+  question: "Hata/90 neden küçük örneklem riski taşıyor?"
+  category: plain
+  gold:
+    - doc_id: discipline
+      chunk_index: 1
+  notes: "Temel çizgi."
+
+- id: plain-08
+  question: "OpenPlay koordinat sistemi nasıl çalışıyor?"
+  category: plain
+  gold:
+    - doc_id: openplay-data-model
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-09
+  question: "Benzerlik sonuçlarına hangi not zorunlu olarak ekleniyor?"
+  category: plain
+  gold:
+    - doc_id: similarity-meaning
+      chunk_index: 0
+  notes: "Temel çizgi."
+
+- id: plain-10
+  question: "Pas hacmi takım bağlamından nasıl etkileniyor?"
+  category: plain
+  gold:
+    - doc_id: passing
+      chunk_index: 1
+  notes: "Temel çizgi."
