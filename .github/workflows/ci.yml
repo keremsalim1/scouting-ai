@@ -103,3 +103,10 @@ jobs:
       # already applied, rather than only on one developer's machine.
       - name: RAG retrieval SQL (database, no models)
         run: uv run pytest -m db tests/test_rag_fts_db.py tests/test_rag_dense_db.py
+      # Structural half only: CI applies migrations but never runs
+      # `make ingest-kb`, so there is no corpus to resolve chunk references
+      # against. It still catches every authoring mistake - calibration reuse,
+      # unsatisfiable requires_all, duplicate text, shape and kind coverage -
+      # which is the half that silently inflates numbers if it goes unchecked.
+      - name: Validate the RAG gold set (no model, no corpus)
+        run: uv run python scripts/eval_rag_gold.py --no-db
