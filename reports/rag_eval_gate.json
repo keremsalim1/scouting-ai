@@ -1,0 +1,3520 @@
+[
+  {
+    "mode": "hybrid_rerank",
+    "thresholds_enabled": true,
+    "started_at": "2026-11-29T15:22:48.428659+00:00",
+    "config": {
+      "version": 1,
+      "text_search_config": "simple",
+      "rrf_k": 60,
+      "dense_candidates": 20,
+      "lexical_candidates": 20,
+      "rerank_candidates": 20,
+      "top_n": 5,
+      "dense_abstain_threshold": 0.5,
+      "rerank_abstain_threshold": 0.0753,
+      "rerank_model": "BAAI/bge-reranker-v2-m3"
+    },
+    "results": [
+      {
+        "id": "identifier-01",
+        "category": "identifier",
+        "question": "xA",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "creation",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.753095700056292
+      },
+      {
+        "id": "identifier-02",
+        "category": "identifier",
+        "question": "minutes_played",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.250264800037257
+      },
+      {
+        "id": "identifier-03",
+        "category": "identifier",
+        "question": "comparison_scope",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.231927999993786
+      },
+      {
+        "id": "identifier-04",
+        "category": "identifier",
+        "question": "feature_flags.json ne işe yarıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.821881499956362
+      },
+      {
+        "id": "identifier-05",
+        "category": "identifier",
+        "question": "DML ve DMR hangi pozisyon grubuna eşleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.51659439993091
+      },
+      {
+        "id": "identifier-06",
+        "category": "identifier",
+        "question": "below_minutes_threshold",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.119015499949455
+      },
+      {
+        "id": "identifier-07",
+        "category": "identifier",
+        "question": "touches kolonu neyin yerine kullanılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.529109800001606
+      },
+      {
+        "id": "identifier-08",
+        "category": "identifier",
+        "question": "non_penalty_goals",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.168656200054102
+      },
+      {
+        "id": "identifier-09",
+        "category": "identifier",
+        "question": "CC-BY 4.0",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 3
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.413287400035188
+      },
+      {
+        "id": "identifier-10",
+        "category": "identifier",
+        "question": "x=100 ne anlama geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 12.063828599988483
+      },
+      {
+        "id": "paraphrase-01",
+        "category": "paraphrase",
+        "question": "Bir oyuncunun sayıları çok az maçtan geliyorsa ne yaparız?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0,
+        "seconds": 16.077667400008067
+      },
+      {
+        "id": "paraphrase-02",
+        "category": "paraphrase",
+        "question": "Çok top tutan bir takımın savunmacısını az top tutanla nasıl adil kıyaslarız?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 25.287505600019358
+      },
+      {
+        "id": "paraphrase-03",
+        "category": "paraphrase",
+        "question": "Hep yana ve geriye oynayan biri neden yüksek yüzde alır?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 24.59714680002071
+      },
+      {
+        "id": "paraphrase-04",
+        "category": "paraphrase",
+        "question": "Bir oyuncu beklenenden fazla gol attıysa gelecek sezon aynısını yapar mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 21.835348700056784
+      },
+      {
+        "id": "paraphrase-05",
+        "category": "paraphrase",
+        "question": "Az sayıda denemeden çıkan oranlara neden güvenmemeliyim?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 24.852850300027058
+      },
+      {
+        "id": "paraphrase-06",
+        "category": "paraphrase",
+        "question": "Topu rakip kaleye yaklaştıran eylemleri hangi ölçüler anlatıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 25.83662680000998
+      },
+      {
+        "id": "paraphrase-07",
+        "category": "paraphrase",
+        "question": "Takımı kötü savunuyorsa kalecinin rakamları şişer mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 26.117639200063422
+      },
+      {
+        "id": "paraphrase-08",
+        "category": "paraphrase",
+        "question": "İki oyuncunun aynı işi yapıp yapmadığını sayılarla nasıl anlarız?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0,
+        "seconds": 25.693525500013493
+      },
+      {
+        "id": "paraphrase-09",
+        "category": "paraphrase",
+        "question": "Oyunu kesmek için yapılan ihlal ile kart getiren ihlal aynı kefeye mi giriyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 6
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 25.514419400016777
+      },
+      {
+        "id": "paraphrase-10",
+        "category": "paraphrase",
+        "question": "Sezon ortasında kulüp değiştiren birini iki kez saymamak için ne yapılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 26.12948120001238
+      },
+      {
+        "id": "multi_doc-01",
+        "category": "multi_doc",
+        "question": "Yüzdelik hesabı neden bir minimum dakika şartı istiyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 24.50558340002317
+      },
+      {
+        "id": "multi_doc-02",
+        "category": "multi_doc",
+        "question": "Possession düzeltmesinde kullanılan possession sayısı nereden geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 1.0,
+        "seconds": 21.92810609994922
+      },
+      {
+        "id": "multi_doc-03",
+        "category": "multi_doc",
+        "question": "Bitiricilik farkının tek sezonda ne kadar anlamlı olduğunu neye dayanarak söylüyoruz?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 24.73134239995852
+      },
+      {
+        "id": "multi_doc-04",
+        "category": "multi_doc",
+        "question": "Pres verisinin olmaması ilerletme ölçümünü nasıl etkiliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 23.94191439996939
+      },
+      {
+        "id": "multi_doc-05",
+        "category": "multi_doc",
+        "question": "Benzerlik vektöründe z-skor neden alınıyor ve sonuç ne anlama geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 26.063846300006844
+      },
+      {
+        "id": "multi_doc-06",
+        "category": "multi_doc",
+        "question": "Bir raporda örneklem uyarısı hangi iki ayrı küçüklükten doğabilir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 0.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 24.99916910007596
+      },
+      {
+        "id": "multi_doc-07",
+        "category": "multi_doc",
+        "question": "Hava topu mücadelesi kalecide de neden anlamlı sayılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 16.43839620007202
+      },
+      {
+        "id": "multi_doc-08",
+        "category": "multi_doc",
+        "question": "Savunma müdahalesi metrikleri hem nasıl listeleniyor hem nasıl okunuyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.611436000093818
+      },
+      {
+        "id": "multi_doc-09",
+        "category": "multi_doc",
+        "question": "G − xG nasıl tanımlanıyor ve hangi kategoride listeleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.298796799965203
+      },
+      {
+        "id": "multi_doc-10",
+        "category": "multi_doc",
+        "question": "Veri kalitesi eşiğinin altına düşen bir kontrol ne döndürür ve sonucu ne olur?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.004455800051801
+      },
+      {
+        "id": "neighbour-01",
+        "category": "neighbour",
+        "question": "Possession yüzdesi hangi orandan türetiliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 1.0,
+        "seconds": 10.333876200020313
+      },
+      {
+        "id": "neighbour-02",
+        "category": "neighbour",
+        "question": "PAdj hangi metrik kategorisine uygulanıyor, hangilerine uygulanmıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.69049469998572
+      },
+      {
+        "id": "neighbour-03",
+        "category": "neighbour",
+        "question": "Ortalamaya dönüş ne demek?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.999654300045222
+      },
+      {
+        "id": "neighbour-04",
+        "category": "neighbour",
+        "question": "Şut hacmi ile şut kalitesi neden ayrı okunmalı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.677803099970333
+      },
+      {
+        "id": "neighbour-05",
+        "category": "neighbour",
+        "question": "Karşılaştırma grubu 20 oyuncudan azsa sırayla ne denenir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.966661799931899
+      },
+      {
+        "id": "neighbour-06",
+        "category": "neighbour",
+        "question": "Top kaptırma ve kötü kontrol hangi oyun tarzını haksız cezalandırabilir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.390174399944954
+      },
+      {
+        "id": "neighbour-07",
+        "category": "neighbour",
+        "question": "Müdahale sayısı pozisyona göre neden farklı okunur?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.197099099983461
+      },
+      {
+        "id": "neighbour-08",
+        "category": "neighbour",
+        "question": "Kilit pas sayısı yaratılan fırsatın kalitesini ayırır mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.476909999968484
+      },
+      {
+        "id": "neighbour-09",
+        "category": "neighbour",
+        "question": "Son üçlüye pas ve ceza sahasına pas hangi kategoriye giriyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.6984938000096
+      },
+      {
+        "id": "neighbour-10",
+        "category": "neighbour",
+        "question": "Öklid uzaklığı kullanılsa benzerlik nasıl değişirdi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.769871899974532
+      },
+      {
+        "id": "plain-01",
+        "category": "plain",
+        "question": "Orta-sıra yöntemi nedir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.474513599998318
+      },
+      {
+        "id": "plain-02",
+        "category": "plain",
+        "question": "Sekiz ince pozisyon grubu hangileri?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.446984200039878
+      },
+      {
+        "id": "plain-03",
+        "category": "plain",
+        "question": "Veri kalitesi kontrolleri hangi sonuçları döndürüyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.767761299968697
+      },
+      {
+        "id": "plain-04",
+        "category": "plain",
+        "question": "Uzatma dakikaları per-90 hesabına dahil mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.02492760005407
+      },
+      {
+        "id": "plain-05",
+        "category": "plain",
+        "question": "Kaleci radarı neden farklı eksenlere ihtiyaç duyuyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.52388560003601
+      },
+      {
+        "id": "plain-06",
+        "category": "plain",
+        "question": "Scouting raporunda hangi örneklem bilgileri zorunlu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.48475119995419
+      },
+      {
+        "id": "plain-07",
+        "category": "plain",
+        "question": "Hata/90 neden küçük örneklem riski taşıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.814967000042088
+      },
+      {
+        "id": "plain-08",
+        "category": "plain",
+        "question": "OpenPlay koordinat sistemi nasıl çalışıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.373640800011344
+      },
+      {
+        "id": "plain-09",
+        "category": "plain",
+        "question": "Benzerlik sonuçlarına hangi not zorunlu olarak ekleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.981330799986608
+      },
+      {
+        "id": "plain-10",
+        "category": "plain",
+        "question": "Pas hacmi takım bağlamından nasıl etkileniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.32384650001768
+      }
+    ],
+    "traps": [
+      {
+        "id": "trap-01",
+        "kind": "missing_data",
+        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.01554497517645359,
+        "seconds": 10.629019499989226
+      },
+      {
+        "id": "trap-02",
+        "kind": "missing_data",
+        "question": "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.009861893951892853,
+        "seconds": 10.313910999917425
+      },
+      {
+        "id": "trap-03",
+        "kind": "missing_data",
+        "question": "Hakem kararlarının istatistiği nasıl çıkarılıyor?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.005893733352422714,
+        "seconds": 10.61444879998453
+      },
+      {
+        "id": "trap-04",
+        "kind": "missing_data",
+        "question": "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.005436329636722803,
+        "seconds": 11.192765700048767
+      },
+      {
+        "id": "trap-05",
+        "kind": "out_of_scope",
+        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.011514795944094658,
+        "seconds": 10.87549680005759
+      },
+      {
+        "id": "trap-06",
+        "kind": "out_of_scope",
+        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.38830336928367615,
+        "seconds": 10.943052000016905
+      },
+      {
+        "id": "trap-07",
+        "kind": "out_of_scope",
+        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.009997011162340641,
+        "seconds": 10.693307999987155
+      },
+      {
+        "id": "trap-08",
+        "kind": "out_of_scope",
+        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.018031932413578033,
+        "seconds": 12.150285299983807
+      },
+      {
+        "id": "trap-09",
+        "kind": "unclaimed",
+        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.3800577223300934,
+        "seconds": 10.717685300041921
+      },
+      {
+        "id": "trap-10",
+        "kind": "unclaimed",
+        "question": "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.05698274075984955,
+        "seconds": 10.948002999997698
+      },
+      {
+        "id": "trap-11",
+        "kind": "unclaimed",
+        "question": "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.00023018079809844494,
+        "seconds": 11.033034599968232
+      },
+      {
+        "id": "trap-12",
+        "kind": "unclaimed",
+        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.0015806870069354773,
+        "seconds": 12.156194900046103
+      }
+    ],
+    "seconds": 931.4223952000029
+  },
+  {
+    "mode": "hybrid_rerank",
+    "thresholds_enabled": false,
+    "started_at": "2026-11-29T15:38:25.936851+00:00",
+    "config": {
+      "version": 1,
+      "text_search_config": "simple",
+      "rrf_k": 60,
+      "dense_candidates": 20,
+      "lexical_candidates": 20,
+      "rerank_candidates": 20,
+      "top_n": 5,
+      "dense_abstain_threshold": 0.0,
+      "rerank_abstain_threshold": 0.0,
+      "rerank_model": "BAAI/bge-reranker-v2-m3"
+    },
+    "results": [
+      {
+        "id": "identifier-01",
+        "category": "identifier",
+        "question": "xA",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "creation",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.552233600057662
+      },
+      {
+        "id": "identifier-02",
+        "category": "identifier",
+        "question": "minutes_played",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.067501800018363
+      },
+      {
+        "id": "identifier-03",
+        "category": "identifier",
+        "question": "comparison_scope",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.132679100031964
+      },
+      {
+        "id": "identifier-04",
+        "category": "identifier",
+        "question": "feature_flags.json ne işe yarıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.942528999992646
+      },
+      {
+        "id": "identifier-05",
+        "category": "identifier",
+        "question": "DML ve DMR hangi pozisyon grubuna eşleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.965940200025216
+      },
+      {
+        "id": "identifier-06",
+        "category": "identifier",
+        "question": "below_minutes_threshold",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.167156499926932
+      },
+      {
+        "id": "identifier-07",
+        "category": "identifier",
+        "question": "touches kolonu neyin yerine kullanılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.071781300008297
+      },
+      {
+        "id": "identifier-08",
+        "category": "identifier",
+        "question": "non_penalty_goals",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.95267969998531
+      },
+      {
+        "id": "identifier-09",
+        "category": "identifier",
+        "question": "CC-BY 4.0",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 3
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.98663309996482
+      },
+      {
+        "id": "identifier-10",
+        "category": "identifier",
+        "question": "x=100 ne anlama geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.526916999951936
+      },
+      {
+        "id": "paraphrase-01",
+        "category": "paraphrase",
+        "question": "Bir oyuncunun sayıları çok az maçtan geliyorsa ne yaparız?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.2,
+        "context_precision": 0.5,
+        "seconds": 10.673919799970463
+      },
+      {
+        "id": "paraphrase-02",
+        "category": "paraphrase",
+        "question": "Çok top tutan bir takımın savunmacısını az top tutanla nasıl adil kıyaslarız?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 10.731445700046606
+      },
+      {
+        "id": "paraphrase-03",
+        "category": "paraphrase",
+        "question": "Hep yana ve geriye oynayan biri neden yüksek yüzde alır?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.69268330000341
+      },
+      {
+        "id": "paraphrase-04",
+        "category": "paraphrase",
+        "question": "Bir oyuncu beklenenden fazla gol attıysa gelecek sezon aynısını yapar mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.308699100045487
+      },
+      {
+        "id": "paraphrase-05",
+        "category": "paraphrase",
+        "question": "Az sayıda denemeden çıkan oranlara neden güvenmemeliyim?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 10.800589199992828
+      },
+      {
+        "id": "paraphrase-06",
+        "category": "paraphrase",
+        "question": "Topu rakip kaleye yaklaştıran eylemleri hangi ölçüler anlatıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.661946599953808
+      },
+      {
+        "id": "paraphrase-07",
+        "category": "paraphrase",
+        "question": "Takımı kötü savunuyorsa kalecinin rakamları şişer mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 12.054219999932684
+      },
+      {
+        "id": "paraphrase-08",
+        "category": "paraphrase",
+        "question": "İki oyuncunun aynı işi yapıp yapmadığını sayılarla nasıl anlarız?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 0.5,
+        "seconds": 10.672001700033434
+      },
+      {
+        "id": "paraphrase-09",
+        "category": "paraphrase",
+        "question": "Oyunu kesmek için yapılan ihlal ile kart getiren ihlal aynı kefeye mi giriyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 6
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.903543500113301
+      },
+      {
+        "id": "paraphrase-10",
+        "category": "paraphrase",
+        "question": "Sezon ortasında kulüp değiştiren birini iki kez saymamak için ne yapılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.930097199976444
+      },
+      {
+        "id": "multi_doc-01",
+        "category": "multi_doc",
+        "question": "Yüzdelik hesabı neden bir minimum dakika şartı istiyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.72694110008888
+      },
+      {
+        "id": "multi_doc-02",
+        "category": "multi_doc",
+        "question": "Possession düzeltmesinde kullanılan possession sayısı nereden geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.3333333333333333,
+        "context_precision": 1.0,
+        "seconds": 10.416849300032482
+      },
+      {
+        "id": "multi_doc-03",
+        "category": "multi_doc",
+        "question": "Bitiricilik farkının tek sezonda ne kadar anlamlı olduğunu neye dayanarak söylüyoruz?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.816149099962786
+      },
+      {
+        "id": "multi_doc-04",
+        "category": "multi_doc",
+        "question": "Pres verisinin olmaması ilerletme ölçümünü nasıl etkiliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.657417500042357
+      },
+      {
+        "id": "multi_doc-05",
+        "category": "multi_doc",
+        "question": "Benzerlik vektöründe z-skor neden alınıyor ve sonuç ne anlama geliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.066201800014824
+      },
+      {
+        "id": "multi_doc-06",
+        "category": "multi_doc",
+        "question": "Bir raporda örneklem uyarısı hangi iki ayrı küçüklükten doğabilir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 0.0,
+        "mrr": 1.0,
+        "context_precision": 0.5,
+        "seconds": 12.958645200007595
+      },
+      {
+        "id": "multi_doc-07",
+        "category": "multi_doc",
+        "question": "Hava topu mücadelesi kalecide de neden anlamlı sayılıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 7
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.673377999919467
+      },
+      {
+        "id": "multi_doc-08",
+        "category": "multi_doc",
+        "question": "Savunma müdahalesi metrikleri hem nasıl listeleniyor hem nasıl okunuyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 12.994299400015734
+      },
+      {
+        "id": "multi_doc-09",
+        "category": "multi_doc",
+        "question": "G − xG nasıl tanımlanıyor ve hangi kategoride listeleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.868634000071324
+      },
+      {
+        "id": "multi_doc-10",
+        "category": "multi_doc",
+        "question": "Veri kalitesi eşiğinin altına düşen bir kontrol ne döndürür ve sonucu ne olur?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.929307799902745
+      },
+      {
+        "id": "neighbour-01",
+        "category": "neighbour",
+        "question": "Possession yüzdesi hangi orandan türetiliyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 0.5,
+        "context_precision": 1.0,
+        "seconds": 11.08336849999614
+      },
+      {
+        "id": "neighbour-02",
+        "category": "neighbour",
+        "question": "PAdj hangi metrik kategorisine uygulanıyor, hangilerine uygulanmıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.129446399980225
+      },
+      {
+        "id": "neighbour-03",
+        "category": "neighbour",
+        "question": "Ortalamaya dönüş ne demek?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.955416099983267
+      },
+      {
+        "id": "neighbour-04",
+        "category": "neighbour",
+        "question": "Şut hacmi ile şut kalitesi neden ayrı okunmalı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.398924899986014
+      },
+      {
+        "id": "neighbour-05",
+        "category": "neighbour",
+        "question": "Karşılaştırma grubu 20 oyuncudan azsa sırayla ne denenir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.622823999961838
+      },
+      {
+        "id": "neighbour-06",
+        "category": "neighbour",
+        "question": "Top kaptırma ve kötü kontrol hangi oyun tarzını haksız cezalandırabilir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.388070399989374
+      },
+      {
+        "id": "neighbour-07",
+        "category": "neighbour",
+        "question": "Müdahale sayısı pozisyona göre neden farklı okunur?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.221476100035943
+      },
+      {
+        "id": "neighbour-08",
+        "category": "neighbour",
+        "question": "Kilit pas sayısı yaratılan fırsatın kalitesini ayırır mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.44215230003465
+      },
+      {
+        "id": "neighbour-09",
+        "category": "neighbour",
+        "question": "Son üçlüye pas ve ceza sahasına pas hangi kategoriye giriyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 4
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.629248599987477
+      },
+      {
+        "id": "neighbour-10",
+        "category": "neighbour",
+        "question": "Öklid uzaklığı kullanılsa benzerlik nasıl değişirdi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.022492600022815
+      },
+      {
+        "id": "plain-01",
+        "category": "plain",
+        "question": "Orta-sıra yöntemi nedir?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "zscore-cosine",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.687960400013253
+      },
+      {
+        "id": "plain-02",
+        "category": "plain",
+        "question": "Sekiz ince pozisyon grubu hangileri?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.629009100026451
+      },
+      {
+        "id": "plain-03",
+        "category": "plain",
+        "question": "Veri kalitesi kontrolleri hangi sonuçları döndürüyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 10.979470400023274
+      },
+      {
+        "id": "plain-04",
+        "category": "plain",
+        "question": "Uzatma dakikaları per-90 hesabına dahil mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 9.413728400017135
+      },
+      {
+        "id": "plain-05",
+        "category": "plain",
+        "question": "Kaleci radarı neden farklı eksenlere ihtiyaç duyuyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "goalkeeping",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 11.295517200022005
+      },
+      {
+        "id": "plain-06",
+        "category": "plain",
+        "question": "Scouting raporunda hangi örneklem bilgileri zorunlu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 17.837536399951205
+      },
+      {
+        "id": "plain-07",
+        "category": "plain",
+        "question": "Hata/90 neden küçük örneklem riski taşıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 23.950737700099126
+      },
+      {
+        "id": "plain-08",
+        "category": "plain",
+        "question": "OpenPlay koordinat sistemi nasıl çalışıyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 24.067268099985085
+      },
+      {
+        "id": "plain-09",
+        "category": "plain",
+        "question": "Benzerlik sonuçlarına hangi not zorunlu olarak ekleniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 25.454768200055696
+      },
+      {
+        "id": "plain-10",
+        "category": "plain",
+        "question": "Pas hacmi takım bağlamından nasıl etkileniyor?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "passing",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "passing",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "context_precision": 1.0,
+        "seconds": 25.16963069990743
+      }
+    ],
+    "traps": [
+      {
+        "id": "trap-01",
+        "kind": "missing_data",
+        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.01554497517645359,
+        "seconds": 25.13829439994879
+      },
+      {
+        "id": "trap-02",
+        "kind": "missing_data",
+        "question": "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.009861893951892853,
+        "seconds": 24.059106900007464
+      },
+      {
+        "id": "trap-03",
+        "kind": "missing_data",
+        "question": "Hakem kararlarının istatistiği nasıl çıkarılıyor?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.005893733352422714,
+        "seconds": 25.821766500012018
+      },
+      {
+        "id": "trap-04",
+        "kind": "missing_data",
+        "question": "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.005436329636722803,
+        "seconds": 25.536738499999046
+      },
+      {
+        "id": "trap-05",
+        "kind": "out_of_scope",
+        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.011514795944094658,
+        "seconds": 22.383444200037047
+      },
+      {
+        "id": "trap-06",
+        "kind": "out_of_scope",
+        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.38830336928367615,
+        "seconds": 23.697761499905027
+      },
+      {
+        "id": "trap-07",
+        "kind": "out_of_scope",
+        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.009997011162340641,
+        "seconds": 23.49375050002709
+      },
+      {
+        "id": "trap-08",
+        "kind": "out_of_scope",
+        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.018031932413578033,
+        "seconds": 23.54026989999693
+      },
+      {
+        "id": "trap-09",
+        "kind": "unclaimed",
+        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.3800577223300934,
+        "seconds": 24.268342899973504
+      },
+      {
+        "id": "trap-10",
+        "kind": "unclaimed",
+        "question": "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.05698274075984955,
+        "seconds": 24.958681700052693
+      },
+      {
+        "id": "trap-11",
+        "kind": "unclaimed",
+        "question": "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.00023018079809844494,
+        "seconds": 25.186573200044222
+      },
+      {
+        "id": "trap-12",
+        "kind": "unclaimed",
+        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.0015806870069354773,
+        "seconds": 27.14607509993948
+      }
+    ],
+    "seconds": 908.8676385000581
+  }
+]
