@@ -1149,6 +1149,6 @@ Cross-encoder sorgu biçiminden **hiç etkilenmedi**: altı tanımlayıcı sorgu
 
 *Dürüstlük notu.* 50 chunk'lık korpusta recall@5 kolay bir testtir — beş pasaj korpusun onda biri. Bu sayıların işi retrieval kalitesini kanıtlamak değil, Gün 13 ajanı bu araca bağlandığında regresyonu yakalamaktır; rapor bunu kendi başlığında yazıyor. Duvar saati toplamları aynı iş için koşular arasında 5,5 kat değişti (619 sn ve 3398 sn); sorgu başına medyanlar kararlı (~10 sn), toplamlar değil.
 
-*Testler.* 545 birim + 186 veritabanı testi yeşil; `make eval-rag-gold` ilk koşuda bulgusuz (68 chunk referansı canlı korpusta çözüldü, kalibrasyon yeniden kullanımı yok, biçim başına 10 soru).
+*Testler.* 545 birim + 187 veritabanı testi yeşil; `make eval-rag-gold` ilk koşuda bulgusuz (68 chunk referansı canlı korpusta çözüldü, kalibrasyon yeniden kullanımı yok, biçim başına 10 soru).
 
 **Tarih.** 2026-11-29
