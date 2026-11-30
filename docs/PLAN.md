@@ -31,7 +31,7 @@ CI yerelde doğrulandı; GitHub Actions'ta henüz koşmadı.
 | 8 | Benzerlik: özellik seçimi, lig içi z-skor, kosinüs, PCA | Pozisyona özel vektörler pgvector'da; `similar_players(...)`; 3 ağırlık konfigürasyonu (eşit / rol / PCA) | Pozisyon tutarlılığı: ayrık roller (GK, CB, FB) ≥ %90, sürekli roller (DM/CM/AM, W/FW) için hedef yok — nedeni ölçülüp belgelenmiş olmak yeterli (bkz. D-032); 10 sorgu elle incelenmiş; kazanan DECISIONS'ta; sorgu < 200 ms |
 | 9 | RAG korpus tasarımı, chunking, metadata | `kb/` ~20 metodoloji notu + veri sözlüğü + metrik sözlüğü; `make ingest-kb` | ≥ 25 doküman; her chunk'ta kaynak ve konu; kopya yok |
 | 10 | Hybrid search, RRF, reranker, cevapsızlık | `methodology_search` | Her cevapta atıf; korpus dışı soruda uydurma yok |
-| 11 | RAG değerlendirmesi | 50 soruluk altın set; ablation (dense / hybrid / +reranker); MLflow | Recall@5 ≥ %85; faithfulness ≥ 0,85; tuzak reddetme ≥ %80 |
+| 11 | RAG değerlendirmesi | 50 soruluk altın set; ablation (dense / hybrid / +reranker); MLflow | Recall@5 ≥ %85; tuzak reddetme ≥ %80 (faithfulness Gün 17'ye taşındı, bkz. plan değişikliği 2026-11-29) |
 | 12 | FastAPI, Streamlit, uçtan uca test | `/sql`, `/players/{id}/profile`, `/players/{id}/similar`, `/kb/ask`; Streamlit oyuncu sayfası | Uçtan uca testler yeşil; README güncel |
 
 ### Gün 10 durumu (2026-11-26) — tamamlandı
@@ -52,6 +52,25 @@ vermiyordu), ve ilk kalibrasyon setinin yalnız tam cümlelerden oluşup var olm
 0,0231 aralığı "ölçmesi" — o sayı düzeltildi, savunulmadı.
 484 birim + 179 db testi yeşil. Ayrıntı D-035.
 
+### Gün 11 durumu (2026-11-29) — tamamlandı
+**Kabul kriteri karşılandı: recall@5 %94,0 (eşik %85) ve tuzak reddetme %83,3 = 10/12
+(eşik %80)** — `hybrid_rerank`, eşikler açık. 50 soru + 12 tuzak, 372 sorgu, **maliyet $0**
+(hiç LLM çağrısı yok, iki model de lokal).
+
+**Eşleştirilmiş eşik koşuları kendilerini ödedi.** Eşik açıkken reranker en *kötü* recall'a
+sahip görünüyor (%94 vs dense %96); eşik kapalıyken en *iyisi* (%98, MRR 0,947). Aradaki 4
+puan yanlış susma ve iki vakanın ikisi de `paraphrase` sorusu. Tek koşu "reranker recall'ı
+bozuyor" derdi, sıralamaya yaptığının tam tersi.
+
+**Retrieval aşaması bu ölçekte maliyet optimizasyonu, kalite mekanizması değil.** Reranker'a
+10, 20 ya da korpusun **tamamı** olan 50 aday vermek aynı sonucu veriyor (%94,0 / 0,937);
+değişen yalnız süre (797 / 931 / 2773 sn). Full-text de ölçülebilir katkı vermiyor
+(hybrid %96 = dense %96).
+
+**En büyük düzeltme yine benchmark'ta oldu:** tuzak sayısı 8/12 → 10/12, yalnızca dört yanlış
+yazılmış tuzağı düzelterek; sistemde tek satır değişmedi. Kural çıktı: bir tuzak bir şeyin
+*var olup olmadığını* sormalı, *nasıl çalıştığını* değil. Ayrıntı D-036.
+
 ## Hafta 3 — Ajan, scouting raporları, xG analizi → `v0.3`
 
 | Gün | Öğrenme | Görev | Kabul kriteri |
@@ -60,7 +79,7 @@ vermiyordu), ve ilk kalibrasyon setinin yalnız tam cümlelerden oluşup var olm
 | 14 | Rapor standardı, structured output, "LLM sayı üretmez" | `ScoutingReport` Pydantic şeması; Streamlit rapor görünümü | Şema doğrulama %100; düşük dakikada uyarılı rapor |
 | 15 | G−xG, xG/şut, ortalamaya dönüş, şut simülasyonu | `xg_analysis(player)` + şut haritası | Simülasyon ortalaması xG toplamıyla ±%1; hücum yönü doğru |
 | 16 | Ajan değerlendirmesi | 30 görevlik benchmark; Langfuse; `make eval-agent` | Araç seçimi ≥ %85; görev başarısı ≥ %70; adım/süre/maliyet raporlu |
-| 17 | Rapor kalitesi ölçümü | Sayısal doğrulayıcı, zorunlu alan kontrolü, rubrik judge; `make eval-reports` | 20 raporda sayısal doğruluk ≥ %98; zorunlu alanlar %100 |
+| 17 | Rapor kalitesi ölçümü | Sayısal doğrulayıcı, zorunlu alan kontrolü, rubrik judge; `make eval-reports` | 20 raporda sayısal doğruluk ≥ %98; zorunlu alanlar %100; **faithfulness ≥ 0,85** (Gün 11'den taşındı) |
 | 18 | **Gözetimli ML: kendi xG modelin** — özellik mühendisliği, sınıf dengesizliği, kalibrasyon, eğitim/test ayrımı | `ml/xg/`: 2014/15–2024/25 şutlarıyla eğit, 2025–26 ile test; lojistik regresyon (temel) + LightGBM; `make train-xg` | Log loss ve Brier skoru her iki modelde raporlu; kalibrasyon eğrisi çizili; OpenPlay xG ile karşılaştırma tablosu; model 2025–26'da OpenPlay xG'den kötü değilse gerekçesi yazılı |
 
 ## Hafta 4 — Güvenlik temelleri, CI, izleme, yayın → `v1.0`
@@ -73,6 +92,15 @@ vermiyordu), ve ilk kalibrasyon setinin yalnız tam cümlelerden oluşup var olm
 | 22 | Deployment | VM veya Cloud Run; `/health`; arayüzde OpenPlay atfı | Demo 30 sn içinde ilk cevabı verir |
 | 23 | Teknik anlatım | README, DECISIONS tamamlama, 2–3 dk demo videosu | Bir başkası README ile 15 dk'da yerelde çalıştırabilir |
 | 24 | Tampon ve kapanış | Eksikler; opsiyonel PitchAPI çapraz kontrolü; CV maddeleri | Tüm çıkış kriterleri yeşil; `v1.0` tag'i |
+
+## Plan değişikliği (2026-11-29)
+**Faithfulness ≥ 0,85 kriteri Gün 11'den Gün 17'ye taşındı.** Gerekçe: faithfulness, üretilmiş
+bir cevabın iddialarının getirilen pasajlarca desteklenip desteklenmediğini ölçer. Gün 10
+bilinçli olarak sentez yapmayan, pasaj bulup atıf veren bir araç kurdu (D-035) — yani Gün
+11'de metriğin ölçeceği bir nesne yoktu. Gün 17 zaten rapor kalitesini ölçüyor ve orada
+gerçek üretilmiş metin var. Gün 11, retrieval'a bakan iki Ragas metriğini (context recall,
+context precision) kendi adlarıyla ölçüyor ve LLM çağrısı yapmadığı için bedava, dolayısıyla
+Gün 13 bir şeyi değiştirdiğinde yeniden koşulabilir.
 
 ## Opsiyonel (MVP'ye bağımlı değil; yalnızca tampon günlerde)
 - PitchAPI çapraz kontrolü (20 maç), StatsBomb tarihsel analiz, rol bazlı skor şablonları.

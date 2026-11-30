@@ -1095,3 +1095,60 @@ Cross-encoder sorgu biçiminden **hiç etkilenmedi**: altı tanımlayıcı sorgu
 *Testler.* 484 birim + 179 veritabanı testi yeşil; `tests/test_rag_fts_db.py` ve `test_rag_dense_db.py` artık CI'nın `gold` işinde koşuyor (veritabanı ister, model istemez — kendi fixture satırlarını yazıyorlar), yani deponun en kırılgan SQL'i tek bir makineye bağlı değil.
 
 **Tarih.** 2026-11-26
+
+---
+
+## D-036: RAG değerlendirmesi — saf retrieval, beş sorgu biçimi, eşleştirilmiş eşik koşuları
+
+**Bağlam.** Gün 10 `methodology_search`'ü kurdu ama hakkında tek bir şey ölçtü: susma eşiklerinin nerede olduğu. Hangi pasajları döndürdüğü, hangi sırayla döndürdüğü ve iki retriever ile cross-encoder'ın maliyetlerini hak edip etmediği ölçülmemişti. Bu şimdi gerekiyordu, çünkü kötü retrieval hata vermez — makul görünen yanlış pasaj döndürür, ve Gün 10 tam bu biçimde iki sessiz bozulma sevk etti (leksik yarı soru biçimli sorgularda hiçbir şey döndürmüyordu; her reranker puanı ikinci bir sigmoidle 0,500–0,731 aralığına eziliyordu). İkisi de gerçek çıktıya bakılarak bulundu, testle değil. Gün 13'ün ajanı bu araca bağlanmadan önce bir regresyon ağı gerekiyordu.
+
+**Karar.**
+
+- **Saf retrieval değerlendirmesi; faithfulness Gün 17'ye taşındı.** Faithfulness *üretilmiş bir cevabın* iddialarını pasajlara karşı puanlar; Gün 10 bilinçli olarak sentez yapmayan, bulup atıf veren bir araç kurdu (D-035), dolayısıyla metriğin ölçeceği bir nesne yok. Ragas'ın dört başlık metriğinden retrieval'a bakan ikisi (context precision, context recall) kapsamda. Sonuç: bu gün **hiç LLM çağrısı yapmıyor**, bedava ve istendiği kadar yeniden koşulabilir — Gün 6'nın `--category`/`--only` bayraklarını yazdıran kota kısıtı burada yok.
+- **50 cevaplanabilir soru, beş sorgu biçimine 10'ar** (`evals/rag/questions.yaml`): `identifier` (dense'in en zayıf olduğu yer), `paraphrase` (leksiğin yardım edemediği yer), `multi_doc` (`requires_all`, iki not birlikte), `neighbour` (sistemin Gün 10'da karıştırdığı komşu konular), `plain` (temel çizgi). Biçim körlüğü sıradan bir ölçüm hatası değil, **ölçümün kendisini geçersiz kılan** bir hata: Gün 10'un kalibrasyon seti tamamen tam cümleydi ve var olmayan bir 0,0231'lik kosinüs aralığı "ölçtü".
+- **Etiketler chunk düzeyinde ve elle `kb/` okunarak üretildi.** `metric-glossary.md` tek başına 8 chunk; konu düzeyinde etiket onların herhangi birini doğru sayar. Etiketi retriever'ın çıktısından almak benchmark'ı kendi kendini ölçer hale getirir ve tanım gereği ~%100 verir.
+- **12 tuzak ayrı dosyada**, susma üzerinden puanlanıyor ve recall paydasının dışında (Gün 6'da `unanswerable` kategorisinin paydadan düşmesiyle aynı mantık). **Gün 10'un kalibrasyon dosyasının tamamı hariç tutuldu** — yalnız 13 tuzak değil, 16 kapsanan soru da: onlar eşikleri ayarladı, eşikler susmayı belirliyor, susma `recall@5`'i belirliyor.
+- **`wrong_tool` türü yok.** "Bu oyuncunun kaç asisti var?" bir SQL sorusu ama `metric-glossary:1` asist metriğini anlatıyor; reddetmek niyet sınıflandırması ister ve araçta öyle bir mekanizma yok. Araç seçimi doğruluğu Gün 16'nın kriteri.
+- **Dört metrik tanımı çivilendi**, her biri adlandırılmış bir testle (prosa ile değil): `context_precision@5 = isabet / min(5, altın_sayısı)` — ham `isabet/5` iki altın chunk'lı bir soruyu en iyi durumda 0,4'te tutar ve havuzlanmış ortalama, retrieval kalitesini değil soru başına altın chunk sayısını ölçerdi; `mrr@5` ıskalamada 0 katkı verir (dışlamak tam da başarısız koşuları kayırır); `trap_rejection` mod başına; gecikme medyan + p95, ortalama değil.
+- **Her mod iki kez koşuyor: eşik açık ve kapalı.** Gerekçesi ölçülmüş: `dense`'in 0,5000 eşiği kendi en kötü kapsanan sorusunun (0,5099) kıl payı altında, `hybrid_rerank`'in 0,0753'ü kendi 0,1386'sının çok altında — yani modlar yanlış susmaya karşı eşit korumalı değil. Tek koşu "daha iyi sıralıyor" ile "daha az susuyor"u ayırt edemez. İkisinin recall farkı (`abstention_cost`) kendi kolonu olarak raporlanıyor.
+- **MLflow, yerel sqlite** (`mlflow.db`, git dışı). `./mlruns` değil: MLflow 3.18 dosya tabanlı backend'i "bakım modunda" diye reddediyor. Kullanımdan kaldırılmış bir backend'e dizin düzeni uğruna girmek, kütüphanenin uzaklaştığı şeyi seçmek olurdu.
+- **Tarama tek-faktörlü**, çapraz çarpım değil: 3×3×3×2 = 54 nokta × 62 sorgu × ~14 sn ≈ **13,6 saat**, uygulanamaz. 6 nokta ≈ 75 dakika. Bedeli etkileşimlerin görünmez kalması; bir boyut önemli çıkarsa odaklı bir takip ucuz.
+- **`make eval-rag-gold` CI'da koşuyor** (model gerektirmez), `make eval-rag` koşmuyor.
+
+**Değerlendirilen alternatifler.**
+- *Faithfulness için araca küçük bir "okuyucu" eklemek* — kriteri yerinde tutardı ama Gün 10'un sentez yapmama kararını kısmen geri alır, para harcar, ve pasaj döndüren bir aracın bedava ölçülebilirliğini kaybeder.
+- *Konu düzeyinde etiketler* — ucuz ama `metric-glossary`'nin 8 chunk'ını birbirine denk sayar.
+- *Tam çapraz çarpım tarama* — etkileşimleri görürdü, 13,6 saat sürerdi.
+- *MLflow dosya deposu*, `MLFLOW_ALLOW_FILE_STORE=true` ile — çalışırdı, kullanımdan kaldırılmış bir yola yerleşmek olurdu.
+- *Tuzak eşiğini %80'in altına çekmek* kriter tutmadığında — reddedildi; sorun eşikte değil tuzaklarda çıktı (aşağıda).
+
+**Sonuç/ölçüm.** 50 soru + 12 tuzak, 372 sorgu, maliyet $0.
+
+| süit | recall@5 | MRR@5 | precision@5 | tuzak reddi | gecikme medyan |
+| --- | --- | --- | --- | --- | --- |
+| dense (eşik açık) | %96,0 (48/50) | 0,937 | %94,3 | 1/12 | 0,23 sn |
+| dense (kapalı) | %96,0 | 0,937 | %94,3 | 0/12 | 0,23 sn |
+| hybrid (açık) | %96,0 (48/50) | 0,932 | %94,0 | 1/12 | 0,22 sn |
+| hybrid (kapalı) | %96,0 | 0,932 | %94,0 | 0/12 | 0,22 sn |
+| **hybrid_rerank (açık)** | **%94,0 (47/50)** | 0,937 | %93,0 | **10/12** | 9,77 sn (p95 10,12) |
+| hybrid_rerank (kapalı) | **%98,0 (49/50)** | **0,947** | **%95,0** | 0/12 | 9,97 sn |
+
+**Kabul kriteri karşılandı: recall@5 %94,0 (eşik %85), tuzak reddetme %83,3 = 10/12 (eşik %80).**
+
+*Eşleştirilmiş koşular kendilerini ödedi.* Yalnız eşik-açık tabloya bakan biri reranker'ın **en kötü** recall'a sahip olduğunu söyler (%94 vs %96). Eşik-kapalı tablo **en iyi** olduğunu söyler (%98, ve en iyi MRR 0,947). Aradaki 4 puan `abstention_cost`: reranker'ın eşiği 50 kapsanan sorudan 2'sine yanlışlıkla susuyor, ve **ikisi de `paraphrase`** — korpusun kendi kelimelerini hiç kullanmayan biçim. Tek koşuluk bir ablation "reranker recall'ı bozuyor" sonucuna varırdı, sıralamaya yaptığının tam tersi. Gün 13 için doğrudan uygulanabilir bulgu: kullanıcı kendi kelimeleriyle sorduğunda araç yanlışlıkla susuyor.
+
+*Retrieval aşaması bu ölçekte bir kalite mekanizması değil, maliyet optimizasyonu.* Reranker'a 10, 20 veya 50 aday vermek — korpusun beşte biri, beşte ikisi ya da **tamamı** — recall ve MRR'da birebir aynı sonucu veriyor (%94,0 / 0,937); değişen yalnız süre (797 / 931 / **2773** sn). Yani cross-encoder korpusun hepsine bakarsa da aynı cevabı buluyor; iki retriever'ın işi onun kaç pasaj okuyacağını sınırlamak. Bu, "full-text ölçülebilir katkı vermiyor" bulgusunun (hybrid %96 = dense %96, MRR'da hibrit bir tık geride) kökünü açıklıyor: eksik olan leksik yarı değil, 50 chunk'ta kalite başlığının kendisi.
+
+*Susma yalnız reranker'da var:* 1/12'ye karşı 10/12. D-035'in "kosinüs susmayı taşıyamıyor" bulgusu, eşikleri belirlemeyen bağımsız bir sette doğrulandı.
+
+*En büyük düzeltme yine benchmark'ta oldu.* İlk koşu 8/12 verdi ve dört başarısızlığın tamamı tek bir kusuru paylaşıyordu — benim kusurum, sistemin değil: tuzakları **"X nasıl çalışıyor"** kipinde yazmışım, oysa korpus o yöntemleri gerçekten anlatıyor. "2024/25 sezonunun metrikleri nasıl hesaplanıyor?" **0,5084** aldı, çünkü per-90 hesabı korpusta uzun uzun yazılı ve sezon niteleyicisi belgelenmiş bir yöntemi belgelenmemiş yapmıyor. Susan iki niteleyici tuzağı ise **"geçerli mi / dahil mi"** diye soruyordu (0,0115 · 0,0100) — hiçbir chunk'ın iddia etmediği şey. Kural: **bir tuzak, bir şeyin var olup olmadığını sormalı, nasıl çalıştığını değil.** Dördü yeniden yazıldı, orijinal ifade ve puanı her `why` alanında saklı; sayı 8/12 → **10/12** oldu ve sistemde tek satır değişmedi. Gün 6'nın dersi üçüncü kez: en büyük kazanç benchmark'ı düzeltmekten geliyor.
+
+*Kalan iki tuzak bir korpus boşluğu, retrieval kusuru değil.* "2024/25 sezonu verisi mevcut mu?" (0,3883) ve "kendi eğittiği bir xG modeli var mı?" (0,3801) kapsam soruyor; `kb/` yöntemleri belgeliyor ama **kendi sınırlarını hiç yazmıyor** — "yalnız 2025/26" ve "kendi xG modeli yok" `CLAUDE.md`'de duruyor, korpusta durmuyor. Reranker pasajların sezon/xG ile alakalı olduğuna doğru karar veriyor. `kb/`'ye bir kapsam notu eklemek ikisini de reddedilemez tuzaktan *doğru cevaplanan soruya* çevirir; şimdi yapılmadı çünkü yeniden chunk'lama altın setin 68 etiketini ölçümün ortasında çürütür. Gün 12 bulgusu.
+
+*Hiçbir parametre varsayılanları yenmedi.* Altı tarama noktası ±1 soru (2 puan) aralığında oynadı; `config/rag.yaml` değiştirilmedi. Raporun kendi yazdığı uyarı burada bağlayıcı: 50 soruda bir soru iki puandır, biçim başına (n=10) bir soru on puandır.
+
+*Dürüstlük notu.* 50 chunk'lık korpusta recall@5 kolay bir testtir — beş pasaj korpusun onda biri. Bu sayıların işi retrieval kalitesini kanıtlamak değil, Gün 13 ajanı bu araca bağlandığında regresyonu yakalamaktır; rapor bunu kendi başlığında yazıyor. Duvar saati toplamları aynı iş için koşular arasında 5,5 kat değişti (619 sn ve 3398 sn); sorgu başına medyanlar kararlı (~10 sn), toplamlar değil.
+
+*Testler.* 543 birim + 186 veritabanı testi yeşil; `make eval-rag-gold` ilk koşuda bulgusuz (68 chunk referansı canlı korpusta çözüldü, kalibrasyon yeniden kullanımı yok, biçim başına 10 soru).
+
+**Tarih.** 2026-11-29
