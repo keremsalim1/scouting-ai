@@ -182,6 +182,21 @@ def test_abstention_cost_is_the_recall_difference_between_the_paired_runs():
     assert abstention_cost(on, off) == pytest.approx(0.5)
 
 
+def test_abstention_cost_refuses_a_mismatched_pair():
+    # the module's contract is that a number never gets mislabelled; pairing
+    # dense-on with rerank-off would produce a plausible meaningless figure
+    on = _suite(mode="dense", thresholds_enabled=True)
+    off = _suite(mode="hybrid_rerank", thresholds_enabled=False)
+    with pytest.raises(ValueError, match="mode"):
+        abstention_cost(on, off)
+
+
+def test_abstention_cost_refuses_two_runs_of_the_same_setting():
+    on = _suite(mode="dense", thresholds_enabled=True)
+    with pytest.raises(ValueError, match="thresholds"):
+        abstention_cost(on, on)
+
+
 def test_markdown_reports_counts_next_to_percentages():
     # 50 questions means one question is two points; a bare percentage invites
     # reading noise as a result

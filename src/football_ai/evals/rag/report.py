@@ -80,7 +80,27 @@ def latency(suite: SuiteResult) -> tuple[float, float]:
 
 
 def abstention_cost(on: SuiteResult, off: SuiteResult) -> float:
-    """Recall lost to abstention: the whole point of running each mode twice."""
+    """Recall lost to abstention: the whole point of running each mode twice.
+
+    Guarded because an unguarded version produces a plausible meaningless
+    number: pair `dense` thresholds-on with `hybrid_rerank` thresholds-off and
+    you get a difference that reads like an abstention cost but is mostly a
+    mode difference. This module's contract is that a number never gets
+    mislabelled, and a silent footgun here would break it from the inside.
+    """
+    if on.mode != off.mode:
+        msg = (
+            f"abstention_cost needs one mode, got {on.mode!r} and {off.mode!r}; "
+            "the difference would be a mode comparison wearing an abstention "
+            "label"
+        )
+        raise ValueError(msg)
+    if on.thresholds_enabled == off.thresholds_enabled:
+        msg = (
+            "abstention_cost needs one thresholds-on and one thresholds-off "
+            f"suite, got thresholds_enabled={on.thresholds_enabled} twice"
+        )
+        raise ValueError(msg)
     return score(off.results).recall - score(on.results).recall
 
 
