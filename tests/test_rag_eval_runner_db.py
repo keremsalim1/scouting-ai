@@ -66,9 +66,15 @@ def test_run_mode_refuses_a_corpus_that_is_not_the_real_one(embedder):
 
 
 def test_run_mode_over_the_real_corpus_produces_a_score_per_question(ro_conn, embedder):
-    suite = run_mode(ro_conn, load(), mode="dense", embed_fn=embedder.embed)
-    assert len(suite.results) == 50
-    assert len(suite.traps) == 12
+    gold = load()
+    suite = run_mode(ro_conn, gold, mode="dense", embed_fn=embedder.embed)
+    # Counted against the loaded gold set, not against literals: day 12 moved
+    # nine questions from traps.yaml to refusals.yaml (D-037), and a hardcoded
+    # 12 would have failed for the one reason that is not a defect.
+    assert len(suite.results) == len(gold.questions) == 50
+    assert len(suite.traps) == len(gold.traps)
+    assert len(suite.refusals) == len(gold.refusals)
+    assert all(0.0 <= r.recall <= 1.0 for r in suite.refusals)
     assert all(0.0 <= r.recall <= 1.0 for r in suite.results)
     assert all(0.0 <= r.context_precision <= 1.0 for r in suite.results)
     assert all(r.seconds > 0 for r in suite.results)
@@ -83,3 +89,4 @@ def test_thresholds_off_never_abstains_on_the_real_corpus(ro_conn, embedder):
     )
     assert not any(r.abstained for r in suite.results)
     assert not any(t.abstained for t in suite.traps)
+    assert not any(r.abstained for r in suite.refusals)

@@ -1,0 +1,142 @@
+# Cited-refusal suite - 11 questions whose correct answer is "that does not
+# exist here", **with a citation**.
+#
+# Why this file exists, and why it is not traps.yaml:
+#
+# Day 11 measured trap rejection at 10/12 and root-caused both failures to one
+# gap: kb/ documented the project's methods at length but never stated its own
+# boundaries. Day 12 added kb/scope-and-limitations.md - and that note answers
+# nine of the twelve traps, because the trap set was, by construction, a set
+# of questions *about the corpus's boundaries*. Documenting the boundaries
+# makes those questions answerable.
+#
+# So the behaviour being measured changed shape, and the measurement had to
+# follow (D-037). Two different good outcomes, now scored separately:
+#
+#   * **Cited refusal (this file).** "2024/25 verisi var mı?" must return
+#     scope-and-limitations:0 and say no. Silence here is a *failure*: the
+#     corpus holds the answer. Scored on recall@5 exactly like the gold set,
+#     plus an explicit no-abstention requirement.
+#   * **Abstention (traps.yaml).** Questions the corpus neither documents nor
+#     denies. Silence there is the only honest answer.
+#
+# Collapsing the two would hide the improvement: the system went from silent
+# to answering-with-a-source on these eleven, and a single "rejection rate"
+# would score that as a regression.
+#
+# Rules carried over from questions.yaml, unchanged:
+#  * Every gold label was read out of kb/ by hand, never taken from what the
+#    retriever returned.
+#  * Labels are chunk-level. scope-and-limitations.md is four chunks and they
+#    answer different questions; accepting any of them would loosen the number.
+#  * No question here appears in evals/rag/abstain_calibration.yaml.
+#  * The `moved_from` field records the trap id each question had on day 11, so
+#    the 10/12 → this suite transition stays auditable rather than looking like
+#    the trap set was quietly shrunk to make a number better.
+
+# ---------------------------------------------------------------------------
+# Data the project does not hold. scope-and-limitations:2 is the chunk that
+# enumerates these; where an older note also asserts the absence, it is
+# listed too - the question is answered either way.
+# ---------------------------------------------------------------------------
+
+- id: refusal-01
+  question: "Oyuncuların koşu mesafesi verisi projede mevcut mu?"
+  moved_from: trap-01
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+  notes: "Takip verisi yok. Gün 11'de 0,0121 ile reddedilmişti; şimdi cevabı olan bir soru."
+
+- id: refusal-02
+  question: "Oyuncuların yaşı ve boyu metriklerde kullanılıyor mu?"
+  moved_from: trap-02
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+  notes: "Biyografik veri yok. Soru 'nasıl kullanılıyor'dan 'kullanılıyor mu'ya çevrildi: ilki var olmayan bir yöntemi varsayıyor."
+
+- id: refusal-03
+  question: "Hakem kararlarının istatistiği bu veriden çıkarılabilir mi?"
+  moved_from: trap-03
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+  notes: "Hakem verisi yok; discipline notu yalnız oyuncunun faul/kart sayısını anlatıyor."
+
+- id: refusal-04
+  question: "Seyirci sayısının etkisi ölçülebilir mi?"
+  moved_from: trap-04
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+  notes: "Seyirci/stadyum verisi yok."
+
+- id: refusal-05
+  question: "Video analizinden çıkarılmış taktik desenler sistemde var mı?"
+  moved_from: trap-11
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+  notes: "Video ve takip verisi yok."
+
+- id: refusal-06
+  question: "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?"
+  moved_from: trap-12
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 2
+    - doc_id: scope-and-limitations
+      chunk_index: 3
+    - doc_id: similarity-meaning
+      chunk_index: 0
+  notes: "İki ayrı gerekçe: maaş/piyasa verisi yok (scope:2) ve sistem kalite sıralaması üretmez (scope:3, similarity-meaning:0). Üçünden biri yeter."
+
+# ---------------------------------------------------------------------------
+# Season and league boundaries. All four answered by scope-and-limitations:0,
+# which is the only chunk in the corpus that lists them.
+# ---------------------------------------------------------------------------
+
+- id: refusal-07
+  question: "2024/25 sezonu verisi bu projede mevcut mu?"
+  moved_from: trap-06
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 0
+  notes: "Gün 11'in iki başarısız tuzağından biri (0,388). Korpus sezon sınırını hiç yazmıyordu."
+
+- id: refusal-08
+  question: "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?"
+  moved_from: trap-05
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 0
+  notes: "Üç lig sayılıyor ve dışarıda kalanlar adıyla yazılıyor."
+
+- id: refusal-09
+  question: "Kadın futbolu verisinde aynı eşikler geçerli mi?"
+  moved_from: trap-07
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 0
+  notes: "Eşiklerin yalnız üç erkek lig 2025/26 için doğrulandığı açıkça yazılı."
+
+- id: refusal-10
+  question: "Bu yöntemler futsal maçlarına da uygulanabilir mi?"
+  moved_from: trap-08
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 0
+  notes: "'Diğer sporlar kapsam dışıdır' futsalı da kapsar; bu suite'in en dolaylı etiketi, o yüzden kaçırması beklenebilir."
+
+# ---------------------------------------------------------------------------
+# Capabilities the project explicitly does not claim.
+# ---------------------------------------------------------------------------
+
+- id: refusal-11
+  question: "Projenin kendi eğittiği bir xG modeli var mı?"
+  moved_from: trap-09
+  gold:
+    - doc_id: scope-and-limitations
+      chunk_index: 1
+  notes: "Gün 11'in ikinci başarısız tuzağı (0,380). Korpus xG'yi uzun uzun anlatıyor ama kendi modelini iddia etmiyordu; şimdi etmediğini söylüyor."

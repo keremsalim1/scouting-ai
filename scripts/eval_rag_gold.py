@@ -6,8 +6,8 @@
 `--no-db` exists because CI applies migrations but never runs `make
 ingest-kb`, so there is no corpus to resolve chunk references against. The
 structural half - calibration reuse, unsatisfiable `requires_all`, duplicate
-text, shape and kind coverage - needs neither a database nor a model and is
-exactly the half that catches authoring mistakes.
+text across all three suites, shape coverage and suite sizes - needs neither a
+database nor a model and is exactly the half that catches authoring mistakes.
 
 Exits 1 on any finding. A gold set that fails this is not a gold set.
 """
@@ -54,7 +54,10 @@ def main() -> None:
         finally:
             conn.close()
 
-    print(f"questions: {len(gold.questions)}  traps: {len(gold.traps)}")
+    print(
+        f"questions: {len(gold.questions)}  refusals: {len(gold.refusals)}  "
+        f"traps: {len(gold.traps)}"
+    )
     for shape, questions in sorted(gold.by_category().items()):
         print(f"  {shape:<12} {len(questions)}")
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from football_ai.evals.rag.goldset import GoldSet, Question, Trap, parse
+from football_ai.evals.rag.goldset import GoldSet, Question, Refusal, Trap, parse
 from football_ai.evals.rag.validate import structural_findings
 
 
@@ -31,16 +31,41 @@ def _t(**overrides: Any) -> dict[str, Any]:
     return base
 
 
-def _goldset(questions: list[Question] | None = None, traps: list[Trap] | None = None) -> GoldSet:
-    return GoldSet(questions=tuple(questions or ()), traps=tuple(traps or ()))
+def _r(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "id": "refusal-01",
+        "question": "Koşu mesafesi verisi var mı?",
+        "gold": [{"doc_id": "scope-and-limitations", "chunk_index": 2}],
+        "moved_from": "trap-01",
+        "notes": "n",
+    }
+    base.update(overrides)
+    return base
 
 
-def _parsed(questions: list[dict] | None = None, traps: list[dict] | None = None):
-    return parse(questions or [], traps or [])
+def _goldset(
+    questions: list[Question] | None = None,
+    traps: list[Trap] | None = None,
+    refusals: list[Refusal] | None = None,
+) -> GoldSet:
+    return GoldSet(
+        questions=tuple(questions or ()),
+        traps=tuple(traps or ()),
+        refusals=tuple(refusals or ()),
+    )
+
+
+def _parsed(
+    questions: list[dict] | None = None,
+    traps: list[dict] | None = None,
+    refusals: list[dict] | None = None,
+):
+    return parse(questions or [], traps or [], refusals or [])
 
 
 def _clean_goldset() -> GoldSet:
-    from football_ai.evals.rag.goldset import SHAPES, TRAP_KINDS
+    from football_ai.evals.rag.goldset import SHAPES
+    from football_ai.evals.rag.validate import MIN_REFUSALS, MIN_TRAPS
 
     questions = [
         _q(id=f"{shape}-{i:02d}", category=shape, question=f"{shape} {i}")
@@ -48,11 +73,14 @@ def _clean_goldset() -> GoldSet:
         for i in range(1, 11)
     ]
     traps = [
-        _t(id=f"trap-{kind}-{i:02d}", kind=kind, question=f"{kind} {i}")
-        for kind in TRAP_KINDS
-        for i in range(1, 5)
+        _t(id=f"trap-{i:02d}", kind="unclaimed", question=f"trap {i}")
+        for i in range(1, MIN_TRAPS + 1)
     ]
-    return _parsed(questions, traps)
+    refusals = [
+        _r(id=f"refusal-{i:02d}", question=f"refusal {i}", moved_from=f"trap-{i:02d}")
+        for i in range(1, MIN_REFUSALS + 1)
+    ]
+    return _parsed(questions, traps, refusals)
 
 
 def test_flags_a_question_reused_from_the_calibration_set():
@@ -112,14 +140,47 @@ def test_reports_shape_coverage_counts():
     assert any("identifier" in f for f in findings)
 
 
-def test_reports_trap_kind_coverage():
+def test_reports_a_trap_set_too_small_to_measure():
+    """Day 12 replaced the per-kind count with a floor on the total.
+
+    The scope note made nine of twelve traps answerable, and padding the
+    vacated kinds back to four would mean writing traps for questions the
+    corpus now answers - exactly the defect day 11 found and fixed.
+    """
     gold = _clean_goldset()
-    without_unclaimed = GoldSet(
-        questions=gold.questions,
-        traps=tuple(t for t in gold.traps if t.kind != "unclaimed"),
+    thin = GoldSet(questions=gold.questions, traps=gold.traps[:2], refusals=gold.refusals)
+    findings = structural_findings(thin, calibration=frozenset(), top_n=5)
+    assert any("at least" in f and "traps" in f for f in findings)
+
+
+def test_reports_a_refusal_suite_too_small_to_measure():
+    gold = _clean_goldset()
+    thin = GoldSet(questions=gold.questions, traps=gold.traps, refusals=gold.refusals[:3])
+    findings = structural_findings(thin, calibration=frozenset(), top_n=5)
+    assert any("refusals.yaml" in f for f in findings)
+
+
+def test_flags_a_refusal_reused_from_the_calibration_set():
+    gold = _clean_goldset()
+    findings = structural_findings(
+        gold, calibration=frozenset({gold.refusals[0].question}), top_n=5
     )
-    findings = structural_findings(without_unclaimed, calibration=frozenset(), top_n=5)
-    assert any("unclaimed" in f for f in findings)
+    assert any(gold.refusals[0].id in f and "calibration" in f for f in findings)
+
+
+def test_flags_a_question_that_is_both_a_refusal_and_a_trap():
+    # The two suites score opposite outcomes - citation and silence - so a
+    # text in both can never be answered correctly.
+    shared = "Kendi xG modeli var mı?"
+    gold = _parsed([], [_t(question=shared)], [_r(question=shared)])
+    findings = structural_findings(gold, calibration=frozenset(), top_n=5)
+    assert any("a refusal and a trap" in f for f in findings)
+
+
+def test_flags_a_refusal_without_provenance():
+    gold = _parsed([], [], [_r(moved_from="  ")])
+    findings = structural_findings(gold, calibration=frozenset(), top_n=5)
+    assert any("moved_from" in f for f in findings)
 
 
 def test_a_clean_set_has_no_findings():

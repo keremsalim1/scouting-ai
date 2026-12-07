@@ -26,7 +26,12 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from football_ai.evals.rag.goldset import SHAPES, TRAP_KINDS, GoldChunk
-from football_ai.evals.rag.runner import QuestionResult, SuiteResult, TrapResult
+from football_ai.evals.rag.runner import (
+    QuestionResult,
+    RefusalResult,
+    SuiteResult,
+    TrapResult,
+)
 from football_ai.rag.config import RagConfig
 
 
@@ -70,9 +75,30 @@ def trap_rejection_by_kind(suite: SuiteResult) -> dict[str, tuple[int, int]]:
     }
 
 
+def cited_refusal(suite: SuiteResult) -> tuple[int, int]:
+    """How many "that does not exist" questions were answered *with a source*.
+
+    Reported separately from trap rejection because the two measure opposite
+    correct behaviours. Day 12 (D-037) split them when the scope note turned
+    nine traps into answerable questions: silence on a refusal question is now
+    a failure, and a single rejection rate would have scored the corpus
+    getting better as the system getting worse.
+    """
+    return sum(1 for r in suite.refusals if r.cited), len(suite.refusals)
+
+
+def refusal_abstentions(suite: SuiteResult) -> tuple[int, int]:
+    """False silences: the corpus answers these, the threshold hid it."""
+    return sum(1 for r in suite.refusals if r.abstained), len(suite.refusals)
+
+
 def latency(suite: SuiteResult) -> tuple[float, float]:
     """Median and nearest-rank p95 over every query in the suite."""
-    samples = sorted([r.seconds for r in suite.results] + [t.seconds for t in suite.traps])
+    samples = sorted(
+        [r.seconds for r in suite.results]
+        + [t.seconds for t in suite.traps]
+        + [r.seconds for r in suite.refusals]
+    )
     if not samples:  # pragma: no cover - a suite always has queries
         return 0.0, 0.0
     index = min(len(samples) - 1, round(0.95 * (len(samples) - 1)))
@@ -136,6 +162,16 @@ def _result_payload(result: QuestionResult) -> dict:
     return payload
 
 
+def _refusal_payload(result: RefusalResult) -> dict:
+    payload = dataclasses.asdict(result)
+    payload["returned"] = [_chunk_payload(c) for c in result.returned]
+    # `cited` is a property, so asdict drops it. Written out because the
+    # headline number of this suite must be readable from the JSON without
+    # re-deriving it.
+    payload["cited"] = result.cited
+    return payload
+
+
 def to_json(suites: Sequence[SuiteResult]) -> str:
     payload = [
         {
@@ -145,6 +181,7 @@ def to_json(suites: Sequence[SuiteResult]) -> str:
             "config": dataclasses.asdict(suite.config),
             "results": [_result_payload(r) for r in suite.results],
             "traps": [dataclasses.asdict(t) for t in suite.traps],
+            "refusals": [_refusal_payload(r) for r in suite.refusals],
             "seconds": suite.seconds,
         }
         for suite in suites
@@ -172,6 +209,16 @@ def from_json(text: str) -> tuple[SuiteResult, ...]:
                 config=RagConfig(**raw["config"]),
                 results=results,
                 traps=tuple(TrapResult(**t) for t in raw["traps"]),
+                refusals=tuple(
+                    RefusalResult(
+                        **{
+                            **{k: v for k, v in r.items() if k != "cited"},
+                            "returned": tuple(GoldChunk(**chunk) for chunk in r["returned"]),
+                        }
+                    )
+                    # Older reports (before D-037) have no refusals key.
+                    for r in raw.get("refusals", [])
+                ),
                 seconds=raw["seconds"],
             )
         )
@@ -187,6 +234,8 @@ def _suite_section(
 ) -> list[str]:
     scores = score(suite.results)
     rejected, total = trap_rejection(suite)
+    cited, refusal_total = cited_refusal(suite)
+    silenced, _ = refusal_abstentions(suite)
     median, p95 = latency(suite)
     setting = "thresholds on" if suite.thresholds_enabled else "thresholds off"
 
@@ -199,7 +248,11 @@ def _suite_section(
         f"| MRR@5 | {scores.mrr:.3f} | {scores.n} |",
         f"| context precision@5 | {_pct(scores.context_precision)} | {scores.n} |",
         f"| trap rejection | {_pct(rejected / total) if total else 'n/a'} | {rejected}/{total} |",
-        f"| latency median / p95 | {median:.2f} s / {p95:.2f} s | {scores.n + total} queries |",
+        f"| cited refusal | {_pct(cited / refusal_total) if refusal_total else 'n/a'} "
+        f"| {cited}/{refusal_total} |",
+        f"| false silence on refusals | {silenced}/{refusal_total} | — |",
+        f"| latency median / p95 | {median:.2f} s / {p95:.2f} s "
+        f"| {scores.n + total + refusal_total} queries |",
         "",
     ]
 
@@ -212,6 +265,14 @@ def _suite_section(
             f"(threshold {_pct(trap_threshold)}).",
             "",
         ]
+        if refusal_total:
+            lines += [
+                f"Cited refusal is reported, not gated: the suite was created on "
+                f"day 12 and has no prior measurement to set a threshold "
+                f"against. With n={refusal_total} one question is "
+                f"{100 / refusal_total:.0f} points.",
+                "",
+            ]
 
     per_shape = by_category(suite)
     lines += ["| shape | recall@5 | MRR@5 | precision@5 | n |", "| --- | --- | --- | --- | --- |"]
@@ -244,15 +305,26 @@ def to_markdown(
     lines = [
         "# RAG retrieval evaluation",
         "",
-        "Gold set: 50 answerable questions in five query shapes, plus 12 traps "
-        "scored on abstention and held out of the recall denominator.",
+        "Three suites, three correct behaviours. **Answerable questions** (five "
+        "query shapes) are scored on recall / MRR / precision. **Cited refusals** "
+        'are questions whose answer is "that does not exist here"; the right '
+        "outcome is an answer *with* the passage that says so, and silence is a "
+        "failure. **Traps** are questions the corpus neither documents nor "
+        "denies, where silence is the only honest answer. Both of the latter "
+        "stay out of the recall denominator.",
+        "",
+        "The refusal suite exists because day 12's `kb/scope-and-limitations.md` "
+        "turned nine of day 11's twelve traps into answerable questions — the "
+        "trap set was by construction a set of questions about the corpus's "
+        "boundaries, so documenting the boundaries answered them (D-037). "
+        "Collapsing the two would score that improvement as a regression.",
         "",
         "**One question is two percentage points.** A pooled difference under "
         "roughly five points between modes is noise, and a per-shape number "
         "(n=10) moves ten points per question. Counts are printed beside every "
         "percentage for that reason.",
         "",
-        "Recall@5 over a 50-chunk corpus is an easy test — five of fifty is a "
+        "Recall@5 over a ~50-chunk corpus is an easy test — five passages are a "
         "tenth of the corpus. These numbers are a regression net under "
         "`methodology_search`, not proof of retrieval quality.",
         "",

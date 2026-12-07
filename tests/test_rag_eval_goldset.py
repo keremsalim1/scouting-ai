@@ -1,4 +1,4 @@
-"""evals/rag/questions.yaml and traps.yaml: parsing and validation."""
+"""evals/rag/questions.yaml, refusals.yaml and traps.yaml: parsing."""
 
 from __future__ import annotations
 
@@ -113,3 +113,58 @@ def test_calibration_questions_reads_the_real_file():
     # the real file has 16 + 13; if it ever shrinks silently, the held-out
     # guarantee in task 3 quietly weakens
     assert len(calibration_questions()) == 29
+
+
+def _ref(**overrides: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "id": "refusal-01",
+        "question": "2024/25 sezonu verisi mevcut mu?",
+        "gold": [{"doc_id": "scope-and-limitations", "chunk_index": 0}],
+        "moved_from": "trap-06",
+        "notes": "kapsam notu",
+    }
+    base.update(overrides)
+    return base
+
+
+def test_a_refusal_parses_with_its_gold_chunks_and_provenance():
+    gold = parse([], [], [_ref()])
+    only = gold.refusals[0]
+    assert only.gold == (GoldChunk("scope-and-limitations", 0),)
+    assert only.moved_from == "trap-06"
+    # Not one of the five query shapes: these are all "does X exist?", and a
+    # sixth bar on the per-shape table would mean nothing.
+    assert only.category == "refusal"
+    assert gold.by_category() == {}
+
+
+def test_a_refusal_without_gold_is_refused():
+    # Gold labels are the whole difference from a trap. Without one there is
+    # no way to tell "answered with the scope note" from "answered somehow".
+    with pytest.raises(ValueError, match="gold"):
+        parse([], [], [_ref(gold=[])])
+
+
+def test_a_refusal_without_moved_from_is_refused():
+    with pytest.raises(ValueError, match="moved_from"):
+        parse([], [], [{k: v for k, v in _ref().items() if k != "moved_from"}])
+
+
+def test_an_id_reused_across_the_three_files_is_refused():
+    # The report joins per-question rows by id; a collision would silently
+    # merge two suites' results.
+    with pytest.raises(ValueError, match="duplicate id"):
+        parse([_q(id="shared")], [_t(id="other")], [_ref(id="shared")])
+
+
+def test_the_real_three_files_load_together():
+    from football_ai.evals.rag.goldset import load
+
+    gold = load()
+    assert len(gold.questions) == 50
+    assert len(gold.refusals) >= 8
+    assert len(gold.traps) >= 4
+    # Every refusal names the trap it replaced, and no two name the same one:
+    # that is the audit trail for the 12 → 4 trap change (D-037).
+    origins = [r.moved_from for r in gold.refusals]
+    assert len(origins) == len(set(origins))

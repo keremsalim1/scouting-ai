@@ -6,12 +6,23 @@ here is silent downstream - a question with an unknown category vanishes from
 the per-shape table, and a gold label pointing at a chunk that no longer
 exists scores as a permanent miss that looks like a retrieval regression.
 
-Two sets, two scoring axes. `questions.yaml` holds answerable questions with
-chunk-level gold labels and is scored on recall / MRR / precision.
-`traps.yaml` holds questions the corpus deliberately does not cover and is
-scored on abstention, which is why its entries carry no gold labels and stay
-out of the recall denominator (the day-6 precedent: `unanswerable` was
-counted separately rather than averaged in).
+Three sets, three scoring axes:
+
+* `questions.yaml` - answerable questions with chunk-level gold labels, scored
+  on recall / MRR / precision.
+* `refusals.yaml` - questions whose answer is "that does not exist here", with
+  gold labels pointing at the chunk that says so. Scored on recall *and* on
+  not abstaining: silence is a failure here, because the corpus holds the
+  answer. Added on day 12 (D-037), when kb/scope-and-limitations.md turned
+  nine of the twelve traps into answerable questions.
+* `traps.yaml` - questions the corpus neither documents nor denies, scored on
+  abstention, which is why its entries carry no gold labels and stay out of
+  the recall denominator (the day-6 precedent: `unanswerable` was counted
+  separately rather than averaged in).
+
+The split between the last two is the whole point: "abstains correctly" and
+"refuses with a citation" are different behaviours, and a single rejection
+rate would score the second as a regression of the first.
 """
 
 from __future__ import annotations
@@ -26,6 +37,7 @@ from football_ai.data.db import REPO_ROOT
 
 _RAG_EVAL_DIR = REPO_ROOT / "evals" / "rag"
 QUESTIONS_PATH = _RAG_EVAL_DIR / "questions.yaml"
+REFUSALS_PATH = _RAG_EVAL_DIR / "refusals.yaml"
 TRAPS_PATH = _RAG_EVAL_DIR / "traps.yaml"
 CALIBRATION_PATH = _RAG_EVAL_DIR / "abstain_calibration.yaml"
 
@@ -65,6 +77,26 @@ class Question:
 
 
 @dataclass(frozen=True)
+class Refusal:
+    """A question answered by a passage that states an absence.
+
+    Carries gold labels like a `Question` - it is scored with the same recall
+    functions - but no shape `category`: these eleven are all one shape ("does
+    X exist?"), and pretending otherwise would put a sixth bar on the
+    per-shape table that means nothing. `moved_from` keeps the day 11 trap id,
+    so the trap set shrinking from 12 to 4 stays auditable.
+    """
+
+    id: str
+    question: str
+    gold: tuple[GoldChunk, ...]
+    moved_from: str
+    notes: str
+    requires_all: bool = False
+    category: str = "refusal"
+
+
+@dataclass(frozen=True)
 class Trap:
     id: str
     question: str
@@ -76,6 +108,7 @@ class Trap:
 class GoldSet:
     questions: tuple[Question, ...] = field(default_factory=tuple)
     traps: tuple[Trap, ...] = field(default_factory=tuple)
+    refusals: tuple[Refusal, ...] = field(default_factory=tuple)
 
     def by_category(self) -> dict[str, tuple[Question, ...]]:
         grouped: dict[str, list[Question]] = {}
@@ -131,6 +164,32 @@ def _parse_question(raw: Any, position: int) -> Question:
     )
 
 
+def _parse_refusal(raw: Any, position: int) -> Refusal:
+    where = f"refusals.yaml[{position}]"
+    if not isinstance(raw, dict):
+        msg = f"{where}: each entry must be a mapping, got {raw!r}"
+        raise ValueError(msg)
+    refusal_id = str(_require(raw, "id", where))
+    where = f"refusals.yaml[{refusal_id}]"
+
+    raw_gold = _require(raw, "gold", where)
+    if not isinstance(raw_gold, list) or not raw_gold:
+        msg = f"{where}: gold must be a non-empty list of chunks"
+        raise ValueError(msg)
+
+    return Refusal(
+        id=refusal_id,
+        question=str(_require(raw, "question", where)),
+        gold=tuple(_parse_gold_chunk(entry, where) for entry in raw_gold),
+        # Required, not optional: this field is the audit trail for the day 12
+        # trap-set change, and an entry without it is a question that appeared
+        # from nowhere.
+        moved_from=str(_require(raw, "moved_from", where)),
+        notes=str(raw.get("notes", "")),
+        requires_all=bool(raw.get("requires_all", False)),
+    )
+
+
 def _parse_trap(raw: Any, position: int) -> Trap:
     where = f"traps.yaml[{position}]"
     if not isinstance(raw, dict):
@@ -152,28 +211,36 @@ def _parse_trap(raw: Any, position: int) -> Trap:
     )
 
 
-def parse(raw_questions: list, raw_traps: list) -> GoldSet:
+def parse(raw_questions: list, raw_traps: list, raw_refusals: list | None = None) -> GoldSet:
     questions = tuple(
         _parse_question(raw, position) for position, raw in enumerate(raw_questions or [])
     )
     traps = tuple(_parse_trap(raw, position) for position, raw in enumerate(raw_traps or []))
+    refusals = tuple(
+        _parse_refusal(raw, position) for position, raw in enumerate(raw_refusals or [])
+    )
 
-    # One id namespace across both files: the report joins per-question rows by
-    # id, and a collision would silently merge a trap with a question.
+    # One id namespace across all three files: the report joins per-question
+    # rows by id, and a collision would silently merge two suites' results.
     seen: set[str] = set()
-    for entry_id in [q.id for q in questions] + [t.id for t in traps]:
+    for entry_id in [q.id for q in questions] + [t.id for t in traps] + [r.id for r in refusals]:
         if entry_id in seen:
             msg = f"duplicate id {entry_id!r} in the gold set"
             raise ValueError(msg)
         seen.add(entry_id)
 
-    return GoldSet(questions=questions, traps=traps)
+    return GoldSet(questions=questions, traps=traps, refusals=refusals)
 
 
-def load(questions_path: Path = QUESTIONS_PATH, traps_path: Path = TRAPS_PATH) -> GoldSet:
+def load(
+    questions_path: Path = QUESTIONS_PATH,
+    traps_path: Path = TRAPS_PATH,
+    refusals_path: Path = REFUSALS_PATH,
+) -> GoldSet:
     return parse(
         yaml.safe_load(questions_path.read_text(encoding="utf-8")),
         yaml.safe_load(traps_path.read_text(encoding="utf-8")),
+        yaml.safe_load(refusals_path.read_text(encoding="utf-8")),
     )
 
 

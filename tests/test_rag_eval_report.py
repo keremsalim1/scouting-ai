@@ -11,16 +11,23 @@ from football_ai.evals.rag.goldset import GoldChunk
 from football_ai.evals.rag.report import (
     abstention_cost,
     by_category,
+    cited_refusal,
     from_json,
     latency,
     mode_agreement,
+    refusal_abstentions,
     score,
     to_json,
     to_markdown,
     trap_rejection,
     trap_rejection_by_kind,
 )
-from football_ai.evals.rag.runner import QuestionResult, SuiteResult, TrapResult
+from football_ai.evals.rag.runner import (
+    QuestionResult,
+    RefusalResult,
+    SuiteResult,
+    TrapResult,
+)
 from football_ai.rag.config import load as load_config
 
 
@@ -64,11 +71,30 @@ def _t(
     )
 
 
+def _f(
+    id: str = "refusal-1",
+    abstained: bool = False,
+    recall: float = 1.0,
+    seconds: float = 0.5,
+) -> RefusalResult:
+    return RefusalResult(
+        id=id,
+        question="2024/25 verisi var mı?",
+        mode="dense",
+        returned=(GoldChunk("scope-and-limitations", 0),),
+        abstained=abstained,
+        recall=recall,
+        mrr=recall,
+        seconds=seconds,
+    )
+
+
 def _suite(
     mode: str = "dense",
     thresholds_enabled: bool = True,
     results: list[QuestionResult] | None = None,
     traps: list[TrapResult] | None = None,
+    refusals: list[RefusalResult] | None = None,
     **_overrides: Any,
 ) -> SuiteResult:
     return SuiteResult(
@@ -78,8 +104,70 @@ def _suite(
         config=load_config(),
         results=tuple(results if results is not None else [_r()]),
         traps=tuple(traps if traps is not None else [_t()]),
+        refusals=tuple(refusals if refusals is not None else [_f()]),
         seconds=1.0,
     )
+
+
+def test_cited_refusal_needs_both_an_answer_and_the_source():
+    """Three ways to get this question wrong, two of which look fine.
+
+    Abstaining scores 0 because the corpus holds the answer; answering
+    without the gold chunk scores 0 because the claim would be uncited. Only
+    answered-and-sourced counts.
+    """
+    suite = _suite(
+        refusals=[
+            _f(id="a", abstained=False, recall=1.0),
+            _f(id="b", abstained=True, recall=0.0),
+            _f(id="c", abstained=False, recall=0.0),
+        ]
+    )
+    assert cited_refusal(suite) == (1, 3)
+    assert refusal_abstentions(suite) == (1, 3)
+
+
+def test_an_abstention_is_never_cited_even_with_recall():
+    # Belt and braces: a scorer that only looked at recall would call a
+    # silenced question correct if the gold chunk happened to be in `returned`.
+    suite = _suite(refusals=[_f(abstained=True, recall=1.0)])
+    assert cited_refusal(suite) == (0, 1)
+
+
+def test_latency_includes_refusal_queries():
+    suite = _suite(
+        results=[_r(seconds=1.0)],
+        traps=[_t(seconds=1.0)],
+        refusals=[_f(seconds=9.0)],
+    )
+    median, p95 = latency(suite)
+    assert (median, p95) == (1.0, 9.0)
+
+
+def test_a_suite_without_refusals_reports_na_not_zero_percent():
+    # Pre-D-037 runs have no refusal suite. Rendering 0% would read as total
+    # failure of a measurement that was never taken.
+    suite = _suite(refusals=[])
+    assert cited_refusal(suite) == (0, 0)
+    markdown = to_markdown([suite], recall_threshold=0.85, trap_threshold=0.8)
+    assert "| cited refusal | n/a |" in markdown
+
+
+def test_refusals_survive_the_json_round_trip():
+    suite = _suite(refusals=[_f(id="refusal-07", abstained=False, recall=1.0)])
+    restored = from_json(to_json([suite]))[0]
+    assert restored.refusals[0].id == "refusal-07"
+    assert restored.refusals[0].cited is True
+    assert restored.refusals[0].returned == (GoldChunk("scope-and-limitations", 0),)
+
+
+def test_old_reports_without_refusals_still_load():
+    import json
+
+    payload = json.loads(to_json([_suite()]))
+    del payload[0]["refusals"]
+    restored = from_json(json.dumps(payload))[0]
+    assert restored.refusals == ()
 
 
 def test_score_averages_the_three_metrics_and_counts():
@@ -147,6 +235,7 @@ def test_latency_includes_trap_queries():
     suite = _suite(
         results=[_r(seconds=1.0)],
         traps=[_t(seconds=9.0)],
+        refusals=[],
     )
     median, _ = latency(suite)
     assert median == pytest.approx(5.0)

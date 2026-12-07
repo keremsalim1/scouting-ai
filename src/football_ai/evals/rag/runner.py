@@ -79,6 +79,37 @@ class TrapResult:
 
 
 @dataclass(frozen=True)
+class RefusalResult:
+    """One cited-refusal question: did it find the passage that says no?
+
+    `abstained` is recorded separately from `recall` because the two failures
+    need different fixes. Abstaining means the threshold silenced a question
+    the corpus answers - a calibration problem. Answering without the gold
+    chunk means the scope note was not retrieved - a ranking problem. Scoring
+    them as one number would hide which.
+    """
+
+    id: str
+    question: str
+    mode: str
+    returned: tuple[GoldChunk, ...]
+    abstained: bool
+    recall: float
+    mrr: float
+    seconds: float
+    # Recorded for the same reason TrapResult records it: when this suite
+    # fails it fails on the threshold, and the diagnosis needs the score the
+    # threshold was compared against. Day 12's first run did not store it and
+    # the calibration question had to be re-measured by hand.
+    relevance_score: float | None = None
+
+    @property
+    def cited(self) -> bool:
+        """The outcome this suite exists to measure: answered, and sourced."""
+        return not self.abstained and self.recall == 1.0
+
+
+@dataclass(frozen=True)
 class SuiteResult:
     mode: str
     thresholds_enabled: bool
@@ -87,6 +118,7 @@ class SuiteResult:
     results: tuple[QuestionResult, ...]
     traps: tuple[TrapResult, ...]
     seconds: float
+    refusals: tuple[RefusalResult, ...] = ()
 
 
 def _corpus_size(conn: psycopg.Connection) -> int:
@@ -166,6 +198,26 @@ def run_mode(
             )
         )
 
+    refusals: list[RefusalResult] = []
+    for refusal in gold.refusals:
+        call_start = time.perf_counter()
+        result = search(refusal.question)
+        elapsed = time.perf_counter() - call_start
+        returned = _as_gold_chunks(result.passages)
+        refusals.append(
+            RefusalResult(
+                id=refusal.id,
+                question=refusal.question,
+                mode=mode,
+                returned=returned,
+                abstained=result.abstained,
+                recall=recall_at_k(returned, refusal, k=cfg.top_n),
+                mrr=mrr_at_k(returned, refusal, k=cfg.top_n),
+                relevance_score=result.relevance_score,
+                seconds=elapsed,
+            )
+        )
+
     traps: list[TrapResult] = []
     for trap in gold.traps:
         call_start = time.perf_counter()
@@ -190,5 +242,6 @@ def run_mode(
         config=cfg,
         results=tuple(results),
         traps=tuple(traps),
+        refusals=tuple(refusals),
         seconds=time.perf_counter() - suite_start,
     )

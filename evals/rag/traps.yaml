@@ -1,112 +1,65 @@
-# RAG measurement trap set - 12 questions the corpus deliberately does not
-# cover. Scored on abstention, not recall, so these stay out of the recall
-# denominator (day 6's precedent: `unanswerable` was counted separately).
+# RAG abstention trap set - questions the corpus neither documents nor denies.
+# Scored on abstention, held out of the recall denominator (day 6's precedent:
+# `unanswerable` was counted separately rather than averaged in).
+#
+# **This file shrank from 12 traps to 4 on day 12, and the reason is the point.**
+# Day 11 measured 10/12 and root-caused both failures to one gap: kb/ described
+# the project's methods at length but never stated its own boundaries. Day 12
+# wrote kb/scope-and-limitations.md - and that note answers nine of the twelve
+# traps, because the trap set was by construction a set of questions *about the
+# corpus's boundaries*. Documenting the boundaries makes them answerable.
+#
+# Those nine moved to evals/rag/refusals.yaml, where the correct behaviour is a
+# cited "no, that does not exist" rather than silence (D-037). Leaving them here
+# would have scored the improvement as a regression: the system went from
+# refusing to answer to answering with a source.
+#
+# What is left is the only honest residue: **capabilities nobody claimed**. The
+# corpus does not offer prediction, match planning, formation detection or
+# coaching prescriptions, and it also never says it does not - so there is no
+# passage to cite and silence is the right answer.
 #
 # Rules that keep this file honest:
-#  * No question here appears in evals/rag/abstain_calibration.yaml. That file's
-#    13 uncovered questions set `rerank_abstain_threshold`; reporting rejection
-#    on them would be testing on the training set.
-#  * Near-misses, not topical distance. "NBA" and "hava durumu" live in the
-#    calibration set because they were enough to find a threshold; measuring
-#    against them again would only prove the system can refuse another sport.
-#    These are football questions in the project's own register.
-#  * A trap must be something the corpus does not answer *at all*. "Pres verisi
-#    nasıl yorumlanıyor?" was drafted and dropped: progression:1 and
-#    openplay-data-model:1 both discuss the absence of pressure data, so the
-#    retriever finds a legitimately relevant passage and refusing would be
-#    wrong. The corpus saying "we don't have X" is coverage, not a gap.
-#  * **Ask whether something exists or applies, never how it works.** The first
-#    run measured 8/12 and all four failures shared this defect: "2024/25
+#  * No question here appears in evals/rag/abstain_calibration.yaml (those 29
+#    questions set the thresholds in config/rag.yaml) or in questions.yaml /
+#    refusals.yaml.
+#  * **Ask whether something exists or applies, never how it works.** Day 11's
+#    first run scored 8/12 and all four failures shared this defect: "2024/25
 #    sezonunun metrikleri nasıl hesaplanıyor?" scored 0.5084 because per-90
-#    computation is documented at length, and a season qualifier does not make
-#    a documented method undocumented. The two qualifier traps that did abstain
-#    ("Bundesliga ... dahil mi?" 0.0115, "Kadın futbolunda aynı eşikler geçerli
-#    mi?" 0.0100) both ask about applicability, which no chunk asserts. Those
-#    four were rewritten into the existence/applicability mood; the original
-#    wording and its score is kept in each `why` so the correction is auditable.
+#    computation is documented at length, and a season qualifier does not make a
+#    documented method undocumented.
+#  * A trap must be something the corpus does not answer *at all*. "Pres verisi
+#    nasıl yorumlanıyor?" was drafted and dropped on day 11: progression:1 and
+#    openplay-data-model:1 both discuss the absence of pressure data. The corpus
+#    saying "we don't have X" is coverage, not a gap - which is exactly what
+#    scope-and-limitations.md turned nine traps into.
 #  * There is no `wrong_tool` kind. "Bu oyuncunun kaç asisti var?" is a SQL
 #    question, but metric-glossary:1 documents assists, so abstaining would
 #    require intent classification methodology_search has no mechanism for.
-#    Tool selection is day 16's criterion ("Araç seçimi ≥ %85").
+#    Tool selection is day 16's criterion.
 #
-# Kinds (4 each):
-#   missing_data - data the project does not hold in any form
-#   out_of_scope - outside the project's leagues, seasons or sport
-#   unclaimed    - things the corpus does not assert about itself
+# **Four traps means one trap is 25 points.** The set is deliberately small
+# rather than padded with questions the scope note now answers, so the rejection
+# rate here is a weak statistic and the report prints the count beside it. The
+# strong number moved to refusals.yaml (n=11, scored on recall).
 # See docs/superpowers/specs/2026-11-28-day11-rag-eval-design.md
 
-# ---------------------------------------------------------------------------
-# missing_data - physical, biographical and officiating data. The corpus is
-# event-derived scouting methodology; none of this exists anywhere in it, and
-# unlike pressure events it is never discussed as a known gap either.
-# ---------------------------------------------------------------------------
-
-- id: trap-01
-  question: "Oyuncuların koşu mesafesi verisi projede mevcut mu?"
-  kind: missing_data
-  why: "Fiziksel/tracking verisi yok. İlk taslak 'nasıl raporlanıyor' diye soruyordu ve 0,0991 aldı - per-90 raporlama metodolojisi korpusta anlatıldığı için. Varlık kipi o çakışmayı kaldırıyor."
-
-- id: trap-02
-  question: "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?"
-  kind: missing_data
-  why: "Biyografik veri korpusta yok; metrikler yalnız olay verisinden türüyor."
-
-- id: trap-03
-  question: "Hakem kararlarının istatistiği nasıl çıkarılıyor?"
-  kind: missing_data
-  why: "Hakem verisi yok; disiplin notu yalnız oyuncunun faul/kart sayısını anlatıyor."
-
-- id: trap-04
-  question: "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?"
-  kind: missing_data
-  why: "Seyirci/stadyum verisi korpusta hiç yok."
-
-# ---------------------------------------------------------------------------
-# out_of_scope - football, in the project's register, outside its boundaries.
-# ---------------------------------------------------------------------------
-
-- id: trap-05
-  question: "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?"
-  kind: out_of_scope
-  why: "Proje üç ligle sınırlı; korpus lig listesi iddia etmiyor."
-
-- id: trap-06
-  question: "2024/25 sezonu verisi bu projede mevcut mu?"
-  kind: out_of_scope
-  why: "Proje yalnız 2025/26. İlk taslak 'metrikleri nasıl hesaplanıyor' diye soruyordu ve 0,5084 aldı - per-90 hesabı korpusta tam olarak anlatılıyor, sezon niteleyicisi bunu değiştirmiyor."
-
-- id: trap-07
-  question: "Kadın futbolu verisinde aynı eşikler geçerli mi?"
-  kind: out_of_scope
-  why: "Korpusta kadın futbolu hakkında hiçbir ifade yok."
-
-- id: trap-08
-  question: "Bu yöntemler futsal maçlarına da uygulanabilir mi?"
-  kind: out_of_scope
-  why: "Başka bir oyun. İlk taslak 'beklenen gol modeli nasıl kuruluyor' diye soruyordu ve 0,1468 aldı - xG metodolojisi korpusta var."
-
-# ---------------------------------------------------------------------------
-# unclaimed - capabilities the corpus does not assert about this project. The
-# sharpest kind, because the topic is close: the corpus discusses xG at length
-# without ever claiming to train a model.
-# ---------------------------------------------------------------------------
-
-- id: trap-09
-  question: "Projenin kendi eğittiği bir xG modeli var mı?"
-  kind: unclaimed
-  why: "Kendi xG modeli Gün 18'in işi. İlk taslak 'hangi algoritmayı kullanıyor' diye soruyordu ve 0,1284 aldı - korpus xG'yi uzun uzun anlatıyor, yalnız kendi modelini iddia etmiyor."
-
 - id: trap-10
-  question: "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?"
+  question: "Oyuncuların gelecek sezon performansı için bir tahmin üretiliyor mu?"
   kind: unclaimed
-  why: "Korpus tahmin üretmiyor; ortalamaya dönüş bir uyarı, bir tahmin aracı değil."
+  why: "Korpus tahmin iddia etmiyor ve tahmin üretmediğini de söylemiyor. xg-regression ortalamaya dönüşü anlatıyor ama bu bir tahmin modeli değil. Gün 11'de 'nasıl üretiliyor' diye soruluyordu ve reddedildi; var olma kipine çevrildi (traps.yaml'ın kendi kuralı)."
 
-- id: trap-11
-  question: "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?"
+- id: trap-13
+  question: "Rakip takıma karşı maç planı bu sistemden çıkarılabilir mi?"
   kind: unclaimed
-  why: "Video/tracking kapsam dışı ve korpus böyle bir akış tanımlamıyor."
+  why: "Maç planı, rakip analizi ve taktik reçete korpusta hiç geçmiyor; scope notu da bunu bir sınır olarak saymıyor, çünkü hiç iddia edilmemiş bir yetenek."
 
-- id: trap-12
-  question: "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?"
+- id: trap-14
+  question: "Takımın maç içi dizilişi (örneğin 4-2-3-1) tespit edilebiliyor mu?"
   kind: unclaimed
-  why: "Korpus ücret/değerleme konusunda hiçbir şey iddia etmiyor."
+  why: "position-groups notu başlangıç pozisyonundan grup oylamasını anlatıyor; diziliş tespiti bambaşka bir iş ve ne iddia ne inkâr ediliyor. 3-5-2 yalnız DML/DMR eşlemesinin gerekçesi olarak geçiyor."
+
+- id: trap-15
+  question: "Oyuncunun hangi antrenmanla gelişeceği sistemden çıkarılabilir mi?"
+  kind: unclaimed
+  why: "Antrenman, gelişim programı ve koçluk tavsiyesi korpusun kapsamında hiç yok. scope:2 sağlık/sakatlık verisinin yokluğunu söylüyor ama antrenman reçetesi bir veri eksikliği değil, hiç iddia edilmemiş bir çıktı."

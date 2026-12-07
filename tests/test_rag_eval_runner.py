@@ -118,6 +118,14 @@ def gold() -> GoldSet:
                 "why": "yok",
             }
         ],
+        [
+            {
+                "id": "refusal-1",
+                "question": "2024/25 verisi var mı?",
+                "gold": [{"doc_id": "scope-and-limitations", "chunk_index": 0}],
+                "moved_from": "trap-06",
+            }
+        ],
     )
 
 
@@ -145,6 +153,44 @@ def test_a_trap_that_returns_passages_is_recorded_as_not_abstained(fake_search, 
     suite = run_mode(object(), gold, mode="hybrid_rerank", embed_fn=_embed, rerank_fn=_rerank)
     assert suite.traps[0].abstained is False
     assert suite.traps[0].kind == "missing_data"
+
+
+def test_a_refusal_question_answered_with_its_source_is_cited(fake_search, gold):
+    fake_search.result = _answered(["scope-and-limitations:0"])
+    suite = run_mode(object(), gold, mode="dense", embed_fn=_embed)
+    only = suite.refusals[0]
+    assert (only.id, only.abstained, only.recall) == ("refusal-1", False, 1.0)
+    assert only.cited is True
+
+
+def test_a_refusal_records_the_score_the_threshold_judged_it_on(fake_search, gold):
+    # When this suite fails it fails on calibration, so the score has to be in
+    # the result: day 12's first run omitted it and the separability question
+    # had to be re-measured by hand.
+    fake_search.result = _answered(["scope-and-limitations:0"])
+    suite = run_mode(object(), gold, mode="dense", embed_fn=_embed)
+    assert suite.refusals[0].relevance_score == pytest.approx(0.9)
+
+
+def test_a_silenced_refusal_question_is_a_failure_not_a_success(fake_search, gold):
+    """The inversion the day 12 split exists for.
+
+    On a trap, silence is correct. On a refusal question the corpus holds the
+    answer, so silence is the threshold hiding it - and `cited` has to say so.
+    """
+    fake_search.result = _abstained()
+    suite = run_mode(object(), gold, mode="dense", embed_fn=_embed)
+    only = suite.refusals[0]
+    assert (only.abstained, only.recall, only.cited) == (True, 0.0, False)
+    assert suite.traps[0].abstained is True  # same silence, opposite verdict
+
+
+def test_a_refusal_answered_from_the_wrong_passage_is_not_cited(fake_search, gold):
+    # Answering "no such thing" out of a methodology note is an uncited claim:
+    # the scope chunk is the only passage that states the absence.
+    fake_search.result = _answered(["shooting:0"])
+    suite = run_mode(object(), gold, mode="dense", embed_fn=_embed)
+    assert suite.refusals[0].cited is False
 
 
 def test_run_mode_records_the_config_it_ran_with(fake_search, gold):
@@ -175,7 +221,8 @@ def test_run_mode_discards_a_warm_up_query_before_timing(fake_search, gold):
     # day 10 measured the same code at 26.6s and 14.2s; the difference was
     # model warm state, so the first call must not be in the numbers
     run_mode(object(), gold, mode="dense", embed_fn=_embed)
-    assert fake_search.calls == len(gold.questions) + len(gold.traps) + 1
+    expected = len(gold.questions) + len(gold.traps) + len(gold.refusals) + 1
+    assert fake_search.calls == expected
 
 
 def test_run_mode_converts_passages_to_gold_chunks_in_order(fake_search, gold):

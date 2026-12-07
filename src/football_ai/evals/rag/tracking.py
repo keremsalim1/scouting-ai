@@ -21,7 +21,13 @@ import dataclasses
 from typing import Any
 
 from football_ai.data.db import REPO_ROOT
-from football_ai.evals.rag.report import latency, score, trap_rejection
+from football_ai.evals.rag.report import (
+    cited_refusal,
+    latency,
+    refusal_abstentions,
+    score,
+    trap_rejection,
+)
 from football_ai.evals.rag.runner import SuiteResult
 
 EXPERIMENT = "rag-retrieval"
@@ -54,16 +60,24 @@ def params_for(suite: SuiteResult) -> dict[str, Any]:
 def metrics_for(suite: SuiteResult) -> dict[str, float]:
     scores = score(suite.results)
     rejected, total = trap_rejection(suite)
+    cited, refusal_total = cited_refusal(suite)
+    silenced, _ = refusal_abstentions(suite)
     median, p95 = latency(suite)
     return {
         "recall_at_5": scores.recall,
         "mrr_at_5": scores.mrr,
         "context_precision_at_5": scores.context_precision,
         "trap_rejection": rejected / total if total else 0.0,
+        # Logged with its denominator: the refusal suite was created on day 12
+        # and an experiment list that shows only the rate would compare a
+        # pre-split run (n=0) against a post-split one as if both measured it.
+        "cited_refusal": cited / refusal_total if refusal_total else 0.0,
+        "refusal_false_silence": silenced / refusal_total if refusal_total else 0.0,
         "latency_median_s": median,
         "latency_p95_s": p95,
         "questions": float(scores.n),
         "traps": float(total),
+        "refusals": float(refusal_total),
     }
 
 
