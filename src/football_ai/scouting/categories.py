@@ -14,6 +14,8 @@ keeper too, so it fills the slot rather than an arbitrary filler.
 
 from __future__ import annotations
 
+from itertools import chain
+
 POSITION_CATEGORIES: dict[str, tuple[str, ...]] = {
     "GK": ("goalkeeping", "passing", "duels"),
     "CB": ("defending", "duels", "passing", "progression"),
@@ -24,3 +26,25 @@ POSITION_CATEGORIES: dict[str, tuple[str, ...]] = {
     "W": ("creation", "shooting", "duels", "progression"),
     "FW": ("shooting", "creation", "duels"),
 }
+
+# Day 3 assigns `position_group = 'UNK'` when no starting position can be
+# determined: 130 player-seasons, all `position_source = 'unknown'`, none over
+# 231 minutes. Indexing the mapping directly raised `KeyError: 'UNK'` for all
+# of them, which meant `player_profile` - and therefore
+# `GET /players/{id}/profile` - crashed with a 500 rather than degrading. Day
+# 14's report measurement found it by building a report for a stratified
+# sample of every (position group x qualified) cell instead of one player.
+#
+# The fallback is every category except `discipline`, the same exclusion the
+# mapping above makes. Narrowing to a guessed role would print a role-specific
+# axis set for a player whose role is precisely what is not known; showing
+# everything measured, next to `position_source = 'unknown'`, says what is
+# actually true.
+UNKNOWN_POSITION_CATEGORIES: tuple[str, ...] = tuple(
+    sorted(set(chain.from_iterable(POSITION_CATEGORIES.values())))
+)
+
+
+def radar_categories(position_group: str) -> tuple[str, ...]:
+    """The categories to report for a position group, never a KeyError."""
+    return POSITION_CATEGORIES.get(position_group, UNKNOWN_POSITION_CATEGORIES)

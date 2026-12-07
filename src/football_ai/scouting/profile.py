@@ -23,11 +23,13 @@ from football_ai.scouting.calc import (
     category_score,
     possession_adjust,
 )
-from football_ai.scouting.categories import POSITION_CATEGORIES
+from football_ai.scouting.categories import radar_categories as categories_for
 
+# Turkish for the same reason as `sample_warning` below: it is displayed, not
+# logged.
 _POSSESSION_UNKNOWN_NOTE = (
-    "opponent possession is unknown for this player's matches; "
-    "defending metrics are not possession-adjusted"
+    "bu oyuncunun maçlarında rakip possession bilinmiyor; "
+    "savunma metrikleri possession'a göre düzeltilmedi"
 )
 
 
@@ -98,10 +100,15 @@ def player_profile(
         sample_warning = None
         metric_rows = _qualified_metric_rows(conn, player_id, comp, season)
     else:
+        # Turkish, unlike every other string in this package: this one is not
+        # a log line or an exception message, it is rendered verbatim on the
+        # Streamlit page and inside the day 14 markdown report, and an English
+        # sentence in the middle of a Turkish report is the kind of seam a
+        # reader reads as carelessness about the numbers next to it.
         sample_warning = (
-            f"minutes_played ({minutes_played}) is below the {min_minutes_threshold}-minute "
-            "threshold used for percentile comparisons; values below are shown without "
-            "a percentile."
+            f"Oynadığı süre ({minutes_played} dakika) yüzdelik karşılaştırmaları için "
+            f"kullanılan {min_minutes_threshold} dakikalık eşiğin altında; aşağıdaki "
+            "değerler yüzdelik verilmeden gösterilir."
         )
         metric_rows = _below_threshold_metric_rows(
             conn, player_id, comp, season, position_group, metrics_config
@@ -128,7 +135,10 @@ def player_profile(
         )
         metrics_by_category.setdefault(row["category"], []).append(metric_value)
 
-    radar_categories = list(POSITION_CATEGORIES[position_group])
+    # `categories_for`, not a direct lookup: 130 player-seasons carry
+    # position_group = 'UNK' and indexing raised KeyError, which turned a
+    # degradable case into a 500 (found by day 14's report sampling).
+    radar_categories = list(categories_for(position_group))
     categories = [
         CategoryScore(
             category=category,
