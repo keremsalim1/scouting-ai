@@ -240,6 +240,123 @@ def test_similar_refuses_a_sub_threshold_player(
     assert "900" in response.json()["detail"]
 
 
+def test_report_end_to_end_is_complete_without_an_llm(
+    client: TestClient, qualified: tuple[int, str, str]
+) -> None:
+    """Day 14's report with `narrative=false`: no provider involved at all.
+
+    Asserted as its own test because it is the property that makes the report
+    a standard rather than a feature: every mandatory field is a database
+    read, so the artefact exists whether or not an API key does.
+    """
+    player_id, comp, season = qualified
+    response = client.get(
+        f"/players/{player_id}/report", params={"comp": comp, "season": season, "n_similar": 3}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["narrative"] is None
+    assert body["qualified"] is True
+    assert body["minutes_played"] >= 900
+    assert body["matches"] > 0
+    assert body["limitations"]
+    assert body["data_attribution"] == "openplay (Noah Bair)"
+    assert len(body["similarity"]["profiles"]) == 3
+    assert "oyuncu kalitesi değildir" in body["similarity"]["note"]
+    assert body["coverage"]["checks"] or body["coverage"]["note"]
+    ranked = [
+        metric
+        for category in body["categories"]
+        for metric in category["metrics"]
+        if metric["percentile"] is not None
+    ]
+    assert ranked
+    assert all(metric["comparison_group_size"] > 0 for metric in ranked)
+    assert all(metric["definition"] and metric["formula"] for metric in ranked)
+
+
+def test_report_for_a_sub_threshold_player_is_warned_not_refused(
+    client: TestClient, sub_threshold: tuple[int, str, str]
+) -> None:
+    """Unlike `/similar`, this is a 200. See the endpoint's docstring."""
+    player_id, comp, season = sub_threshold
+    response = client.get(f"/players/{player_id}/report", params={"comp": comp, "season": season})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["qualified"] is False
+    assert body["sample_warning"]
+    assert all(
+        metric["percentile"] is None
+        for category in body["categories"]
+        for metric in category["metrics"]
+    )
+    assert body["similarity"]["profiles"] == []
+    assert body["similarity"]["unavailable_reason"]
+
+
+def test_report_narrative_is_attached_and_audited(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, qualified: tuple[int, str, str]
+) -> None:
+    """The prose path, with the provider scripted to invent a number.
+
+    The fabricated "99 gol" is the point: the endpoint must serve the report
+    *and* declare the violation, because suppressing either half is how an
+    unverifiable sentence reaches a reader.
+    """
+    from football_ai.scouting import narrative as narrative_module
+
+    class StubNarrativeClient:
+        model = "stub-narrative"
+
+        def complete(self, messages: list[dict[str, str]]) -> str:
+            return json.dumps(
+                {
+                    "summary": "Sezonda 99 gol attı.",
+                    "role": "Test rolü.",
+                    "strengths": ["Test gücü."],
+                    "weaknesses": ["Test zayıflığı."],
+                    "sample_comment": None,
+                },
+                ensure_ascii=False,
+            )
+
+    monkeypatch.setattr(narrative_module, "LiteLLMNarrativeClient", StubNarrativeClient)
+    player_id, comp, season = qualified
+    response = client.get(
+        f"/players/{player_id}/report",
+        params={"comp": comp, "season": season, "narrative": True},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["narrative"]["model"] == "stub-narrative"
+    assert body["narrative_unsupported_numbers"] == ["99"]
+
+
+def test_report_narrative_failure_is_502_and_does_not_hide(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, qualified: tuple[int, str, str]
+) -> None:
+    from football_ai.scouting import narrative as narrative_module
+
+    class BrokenClient:
+        model = "broken"
+
+        def complete(self, messages: list[dict[str, str]]) -> str:
+            return "sorry, no JSON here"
+
+    monkeypatch.setattr(narrative_module, "LiteLLMNarrativeClient", BrokenClient)
+    player_id, comp, season = qualified
+    response = client.get(
+        f"/players/{player_id}/report",
+        params={"comp": comp, "season": season, "narrative": True},
+    )
+    assert response.status_code == 502
+
+
+def test_report_for_an_unknown_player_is_404(client: TestClient) -> None:
+    response = client.get("/players/99999999/report", params={"comp": "Premier League"})
+    assert response.status_code == 404
+
+
 def test_kb_ask_end_to_end_cites_every_passage(client: TestClient) -> None:
     response = client.post("/kb/ask", json={"query": "per-90 nasıl hesaplanıyor?"})
     assert response.status_code == 200
@@ -324,6 +441,7 @@ def test_openapi_documents_every_endpoint(client: TestClient) -> None:
         "/players",
         "/players/{player_id}/profile",
         "/players/{player_id}/similar",
+        "/players/{player_id}/report",
         "/kb/ask",
         "/agent",
     }

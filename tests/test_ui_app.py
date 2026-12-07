@@ -159,6 +159,49 @@ def test_a_sub_threshold_profile_shows_the_warning_instead_of_a_radar(
     assert any("900" in warning.value for warning in app.warning)
 
 
+def test_the_report_tab_renders_the_markdown_report(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    from test_scouting_report import report as build_report
+
+    monkeypatch.setattr(
+        ui_client, "get_report", lambda *a, **k: build_report().model_dump(mode="json")
+    )
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="player-search").input("Test").run()
+    app.button(key="report-run").click().run()
+    assert not app.exception
+    rendered = " ".join(block.value for block in app.markdown)
+    # The mandatory elements are on screen, not just in the JSON.
+    assert "Scouting raporu" in rendered
+    assert "oyuncu kalitesi değildir" in rendered
+    assert "Grup n" in rendered
+    assert "Sınırlamalar" in rendered
+    assert not app.error
+
+
+def test_the_report_tab_shouts_when_the_prose_contains_an_unsupported_number(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    """The one failure this project treats as disqualifying must be loud."""
+    from test_scouting_report import report as build_report
+
+    from football_ai.scouting.report import ReportNarrative, attach_narrative
+
+    narrated = attach_narrative(
+        build_report(),
+        ReportNarrative(summary="Sezonda 99 gol attı.", role="Santrfor.", strengths=["Güçlü."]),
+    )
+    monkeypatch.setattr(ui_client, "get_report", lambda *a, **k: narrated.model_dump(mode="json"))
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="player-search").input("Test").run()
+    app.button(key="report-run").click().run()
+    assert not app.exception
+    assert any("99" in error.value for error in app.error)
+
+
 def test_the_sql_tab_shows_the_query_next_to_the_rows(
     monkeypatch: pytest.MonkeyPatch, stub_api: None
 ) -> None:

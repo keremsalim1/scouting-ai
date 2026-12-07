@@ -18,7 +18,7 @@ PSQL_DB ?= football
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
-        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke
+        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -44,6 +44,7 @@ help:
 	@echo "eval-sql-smoke  one question per category: quick regression, 8 requests"
 	@echo "agent      one question through the LangGraph agent: make agent Q=\"...\""
 	@echo "agent-smoke     10 smoke questions + reports/agent_smoke.md (real model calls)"
+	@echo "report     scouting report to reports/scouting/: make report PLAYER=\"Rodri\" [NARRATIVE=1]"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
 	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
@@ -140,6 +141,11 @@ agent:
 # limit. Writes reports/agent_smoke.md. Costs real model calls.
 agent-smoke:
 	$(UV) run python scripts/agent_smoke.py $(ARGS)
+
+# One day-14 scouting report as markdown. The evidence half needs no LLM key;
+# NARRATIVE=1 adds the model-written commentary and costs one call.
+report:
+	$(UV) run python scripts/report.py $(if $(COMP),--comp $(COMP),) $(if $(NARRATIVE),--narrative,) $(ARGS) -- "$(PLAYER)"
 
 eval-sql:
 	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG)

@@ -59,7 +59,9 @@ from football_ai.metrics import load as load_metrics
 from football_ai.rag.config import VALID_MODES
 from football_ai.rag.retrieval import MethodologySearchResult, methodology_search
 from football_ai.rag.search import EmptyCorpusError, TextSearchConfigMismatchError
+from football_ai.scouting.narrative import NarrativeUnavailable, write_narrative
 from football_ai.scouting.profile import PlayerNotFoundError, PlayerProfile, player_profile
+from football_ai.scouting.report import ScoutingReport, scouting_report
 from football_ai.scouting.similarity import (
     WEIGHTINGS,
     PlayerNotQualifiedError,
@@ -253,6 +255,60 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except StaleVectorsError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get(
+        "/players/{player_id}/report",
+        response_model=ScoutingReport,
+        tags=["scouting"],
+    )
+    def report(
+        conn: ReadOnlyConn,
+        comp: CompCode,
+        season: SeasonCode,
+        player_id: int = Path(ge=1),
+        n_similar: int = Query(default=5, ge=1, le=25),
+        narrative: bool = Query(
+            default=False,
+            description=(
+                "Add the model-written commentary. Off by default: the evidence "
+                "report is free and deterministic, the commentary costs a call."
+            ),
+        ),
+    ) -> ScoutingReport:
+        """Day 14's report. Evidence always; prose only when asked for.
+
+        The default is off because the two halves have different costs and
+        different failure modes. The evidence half is a database read that
+        cannot fail halfway; the prose half is a provider call that can be
+        rate-limited, and a report standard that only renders when an LLM is
+        reachable is not a standard.
+
+        There is no 422 here, unlike `/players/{id}/similar`. A player below
+        the minutes threshold is exactly the case day 14's acceptance
+        criterion names: the report is produced, the percentiles are null and
+        the sample warning says why. Refusing would delete the one artefact
+        that explains the refusal.
+
+        A narrative that will not parse after one repair is a 502: the caller
+        asked for commentary, and the same report without the flag returns
+        the evidence immediately.
+        """
+        try:
+            built = scouting_report(conn, player_id, comp, season, n_similar=n_similar)
+        except PlayerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+        if not narrative:
+            return built
+        try:
+            return write_narrative(built)
+        except generate.QuotaExhausted as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except NarrativeUnavailable as exc:
+            # 502 rather than a silent evidence-only report: the caller asked
+            # for the commentary and has to know it is missing. The evidence
+            # is one request away without the flag.
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
 
     @app.post("/kb/ask", response_model=MethodologySearchResult, tags=["rag"])
     def kb_ask(payload: KbRequest, conn: ReadOnlyConn, cache: Models) -> MethodologySearchResult:

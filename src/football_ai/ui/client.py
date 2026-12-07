@@ -128,6 +128,35 @@ def get_similar(
     )
 
 
+def get_report(
+    player_id: int,
+    comp: str,
+    season: str,
+    *,
+    n_similar: int = 5,
+    narrative: bool = False,
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    """Day 14's report. The narrative flag is what makes this call cost money.
+
+    The evidence-only report is a database read, so it keeps the default
+    timeout; asking for the commentary adds one provider call and is given the
+    same headroom as `/sql` (measured at 28.9 s on day 12).
+    """
+    return request(
+        "GET",
+        f"/players/{player_id}/report",
+        params={
+            "comp": comp,
+            "season": season,
+            "n_similar": n_similar,
+            "narrative": narrative,
+        },
+        timeout=180.0 if narrative else None,
+        client=client,
+    )
+
+
 def ask_sql(question: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
     return request("POST", "/sql", json={"question": question}, client=client)
 

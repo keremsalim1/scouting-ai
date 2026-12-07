@@ -72,6 +72,35 @@ def test_similar_defaults_to_role_weighting() -> None:
     ui_client.get_similar(1, "Serie A", "2025/26", client=_client(handler))
 
 
+def test_report_defaults_to_the_free_evidence_only_call() -> None:
+    # The default must be the half that costs nothing and cannot fail on a
+    # provider: a report standard that needs an API key is not a standard.
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.params["narrative"] == "false"
+        assert request.url.params["n_similar"] == "5"
+        return httpx.Response(200, json={})
+
+    ui_client.get_report(1, "eng", "2025/26", client=_client(handler))
+
+
+def test_report_with_a_narrative_gets_more_headroom() -> None:
+    seen: dict[str, object] = {}
+
+    def spy(method: str, path: str, **kwargs: object) -> dict[str, str]:
+        seen.update(kwargs)
+        return {}
+
+    original = ui_client.request
+    try:
+        ui_client.request = spy  # type: ignore[assignment]
+        ui_client.get_report(1, "eng", "2025/26", narrative=False)
+        assert seen["timeout"] is None
+        ui_client.get_report(1, "eng", "2025/26", narrative=True)
+        assert seen["timeout"] == 180.0
+    finally:
+        ui_client.request = original  # type: ignore[assignment]
+
+
 def test_api_detail_reaches_the_user_verbatim() -> None:
     # 422 from /similar carries the reason the question cannot be answered.
     # Replacing it with "bir hata oluştu" would delete the only part the

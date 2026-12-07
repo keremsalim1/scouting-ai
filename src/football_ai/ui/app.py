@@ -28,6 +28,8 @@ import streamlit as st
 from football_ai.naming import COMP_NAMES, comp_name, season_label
 from football_ai.scouting.profile import PlayerProfile
 from football_ai.scouting.radar import plot_radar
+from football_ai.scouting.render import render_markdown
+from football_ai.scouting.report import ScoutingReport
 from football_ai.ui import client
 
 # Names for the dropdown, codes for the API. The mapping is imported, not
@@ -146,6 +148,58 @@ def _similar_tab(player_id: int, comp: str) -> None:
     # Mandatory on every similarity result (D-032), so it is printed from the
     # payload rather than retyped here: one wording, defined server-side.
     st.info(payload["similarity_note"])
+
+
+def _report_tab(player_id: int, comp: str) -> None:
+    """Day 14's report, rendered from the same markdown `make report` writes.
+
+    The commentary is a checkbox and it is off by default. Two reasons, in
+    order: the evidence report is free and deterministic, and the one thing
+    this page has to make visible is that the numbers do not depend on the
+    model being reachable.
+    """
+    columns = st.columns([1, 1, 2])
+    count = columns[0].slider("Benzer oyuncu", 3, 15, 5, key="report-n")
+    narrative = columns[1].checkbox(
+        "Yorum metni ekle",
+        value=False,
+        help="Bir LLM çağrısı harcar. Sayılar her durumda araçlardan gelir.",
+        key="report-narrative",
+    )
+    if not st.button("Rapor üret", key="report-run"):
+        return
+
+    with st.spinner("Rapor kuruluyor..."):
+        try:
+            payload = client.get_report(
+                player_id, comp, SEASON, n_similar=count, narrative=narrative
+            )
+        except client.ApiError as exc:
+            st.error(str(exc))
+            return
+
+    report = ScoutingReport.model_validate(payload)
+    if report.narrative_unsupported_numbers:
+        # The loudest element on the page, by design: a number in the prose
+        # that no tool produced is the one failure this project treats as
+        # disqualifying, and a caption would let the reader trust the
+        # paragraph they just read.
+        st.error(
+            "Sayısal doğrulama başarısız — anlatıdaki şu sayılar hiçbir araç "
+            f"çıktısında yok: {', '.join(report.narrative_unsupported_numbers)}"
+        )
+    if report.sample_warning:
+        st.warning(report.sample_warning)
+
+    markdown = render_markdown(report)
+    st.download_button(
+        "Markdown indir",
+        data=markdown,
+        file_name=f"scouting_{report.player_id}_{report.comp}_{report.season}.md",
+        mime="text/markdown",
+        key="report-download",
+    )
+    st.markdown(markdown)
 
 
 def _sql_tab() -> None:
@@ -295,14 +349,19 @@ def main() -> None:
         except client.ApiError as exc:
             st.caption(f"API: {exc}")
 
-    agent_tab, profile_tab, similar_tab, sql_tab, kb_tab = st.tabs(
-        ["Ajan", "Profil", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
+    agent_tab, profile_tab, report_tab, similar_tab, sql_tab, kb_tab = st.tabs(
+        ["Ajan", "Profil", "Rapor", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
     )
     with agent_tab:
         _agent_tab()
     with profile_tab:
         if selected:
             _profile_tab(selected["player_id"], selected["comp"])
+        else:
+            st.info("Soldan bir oyuncu seçin.")
+    with report_tab:
+        if selected:
+            _report_tab(selected["player_id"], selected["comp"])
         else:
             st.info("Soldan bir oyuncu seçin.")
     with similar_tab:
