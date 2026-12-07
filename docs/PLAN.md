@@ -71,6 +71,37 @@ değişen yalnız süre (797 / 931 / 2773 sn). Full-text de ölçülebilir katk�
 yazılmış tuzağı düzelterek; sistemde tek satır değişmedi. Kural çıktı: bir tuzak bir şeyin
 *var olup olmadığını* sormalı, *nasıl çalıştığını* değil. Ayrıntı D-036.
 
+
+### Gün 12 durumu (2026-12-07) — tamamlandı
+**Kabul kriteri karşılandı: uçtan uca testler yeşil, README güncel.** Beş uç + `/health`
+(`/sql`, `/players`, `/players/{id}/profile`, `/players/{id}/similar`, `/kb/ask`) ve Streamlit
+oyuncu sayfası. Ölçüm canlı uvicorn üzerinden: profil 610 ms (<1 sn), benzerlik 253 ms,
+`/kb/ask` dense 0,3–0,7 sn / `hybrid_rerank` 27–39 sn, gerçek modelle `/sql` 28,9 sn.
+25 birim + 14 uçtan uca API testi, 6 headless Streamlit testi (`AppTest`).
+
+**Bir yanlış varsayım uçtan uca testle yakalandı.** API'yi `comp = "Premier League"`,
+`season = "2025/26"` varsayarak yazdım; veri `eng` ve `2526` saklıyor. Bu sessiz de
+başarısız olabilirdi — var olan oyuncuya 404, beş satır yerine sıfır. Çeviri artık
+`api/naming.py`'de bir kez yapılıyor ve belirsizi reddediyor (`"2025"` bir sezonun hangi
+yarısı olduğunu söylemiyor).
+
+**Gün 11'in bıraktığı korpus boşluğu kapatıldı ve ölçümü ikiye böldü.** `kb/` kendi
+sınırlarını yazmıyordu; `kb/scope-and-limitations.md` eklendi (migration 010, yeni `scope`
+konusu — 008'in check constraint'i notu ingest'te reddederek işini yaptı). Notu 12 tuzağa
+karşı okuyunca **dokuzu cevaplanabilir** çıktı: tuzak seti tanımı gereği korpusun
+sınırlarını soruyordu, sınırları belgelemek hepsini cevaplıyor. Ölçüm iki suite'e ayrıldı —
+**atıflı ret** (11 soru, cevap "bu yok" ve kaynak gösterilmeli, susma başarısızlık) ve
+**susma** (4 tuzak, hiç iddia edilmemiş yetenekler). Tek bir "reddetme oranı" korpusun
+iyileşmesini sistemin bozulması gibi puanlardı.
+
+Yeniden ölçüm (54 chunk, `hybrid_rerank`, 65 sorgu × 2 koşu, $0): **recall@5 %94,0 (eşik
+%85) ve tuzak reddetme 4/4 (eşik %80)** — kabul kriteri korundu. Atıflı ret 5/11, *ama
+sıralama 10/11'de kapsam chunk'ını birinci sıraya koyuyor*; altı başarısızlığın altısı da
+susma, yani kalibrasyon. Eşiği düşürmek çözüm değil ve bu ölçüldü: ret ve tuzak puanları
+örtüşüyor (ret 0,0008–0,9998, tuzak 0,0017–0,0631), dolayısıyla 4/4 tuzağı reddedip 11/11
+reti geçiren bir eşik yok. Belgelenmiş yokluğu belgelenmemişten ayırmak pasajı okuyan
+üretim adımının işi — **Gün 13 girdisi**. 634 birim + 201 db testi yeşil. Ayrıntı D-037.
+
 ## Hafta 3 — Ajan, scouting raporları, xG analizi → `v0.3`
 
 | Gün | Öğrenme | Görev | Kabul kriteri |

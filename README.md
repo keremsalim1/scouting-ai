@@ -10,7 +10,10 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 6 complete — text-to-SQL at 91.7% on a 40-question benchmark.**
+Status: **Day 12 complete — FastAPI + Streamlit over the whole engine.**
+Five endpoints (`/sql`, `/players`, `/players/{id}/profile`,
+`/players/{id}/similar`, `/kb/ask`) plus a player page; 634 unit and 201
+database tests green.
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## Data
@@ -95,6 +98,8 @@ Run `make help` for the current list.
 | `make eval-rag-gold` | validate the RAG gold set: no model (what CI runs) |
 | `make eval-rag` | 50-question retrieval ablation, 3 modes × thresholds on/off, free |
 | `make eval-rag-sweep` | one-factor sweep of `rrf_k`, candidate depth, rerank depth |
+| `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
+| `make ui` | Streamlit player page — needs `make api` in another terminal |
 | `make test` | unit tests (no database, no dataset) |
 | `make test-data` | tests against the real OpenPlay dataset |
 | `make test-db` | tests against the loaded database |
@@ -462,6 +467,96 @@ being retried.
 Runs made under an older prompt live in `reports/eval_sql_archive/`. Mixing
 them with current runs would let `--merge` stitch two different prompts into
 one number, which would be worse than any measurement error on this page.
+
+## Day 12 — API and UI
+
+Two processes, one data path:
+
+```
+make api     # FastAPI on 127.0.0.1:8000  (reads Postgres, loads the two models)
+make ui      # Streamlit on 8501          (talks only to the API, never to the db)
+```
+
+The UI never opens a database connection. One path to the data means one place
+where the privilege boundary, the sample warnings and the error mapping are
+enforced; two paths means the second one silently falls behind, and the one
+that falls behind is always the one nothing measures.
+
+| Endpoint | What it is | Measured latency |
+| --- | --- | --- |
+| `GET /health` | corpus and vector counts, not just "process alive" | 7 ms |
+| `GET /players?q=` | name → `player_id`, so nothing downstream guesses an id | ~30 ms |
+| `GET /players/{id}/profile` | day 7's `PlayerProfile`, radar categories included | 610 ms |
+| `GET /players/{id}/similar` | day 8's neighbours, `weighting=role\|equal\|pca` | 253 ms |
+| `POST /kb/ask` | day 10's retrieval; `mode=hybrid_rerank` (default) / `hybrid` / `dense` | 0.3 s dense, 27–39 s reranked |
+| `POST /sql` | day 5's guarded text-to-SQL, query returned with the rows | 28.9 s (`gemini-3.1-flash-lite`) |
+
+Measured over HTTP against a live uvicorn, single samples on a laptop also
+running Docker. The reranked path is slow by design and the cost is known
+(D-035); the UI offers `dense` for anyone who needs a sub-second answer, and
+says what that trades away.
+
+**Competition and season are normalized at the boundary, and refused when
+ambiguous.** The data stores `eng` / `esp` / `ita` and `2526`; humans write
+"Premier League" and "2025/26". `api/naming.py` translates once and raises on
+anything it cannot translate, because `comp = 'Premier League'` matches no rows
+rather than erroring — a 404 for a player who exists. `season = "2025"` is
+refused rather than guessed: it names neither half of a season boundary.
+
+**Every failure says whose problem it is.** 404 no such player in that
+competition and season · **422 the player exists but is below the minutes
+threshold, so the answer would be noise** · 503 the data is not built
+(`make build-vectors`, `make ingest-kb`) or Postgres is down · 400 the guard
+refused the generated SQL, with the refusal attached · 502 the provider failed
+· 429 quota. An empty 200 is never an answer, and an abstention from `/kb/ask`
+is a 200 because day 10 measured it as correct behaviour.
+
+**The scope note split the RAG trap set in two.** Day 11 left a measured gap:
+`kb/` documented the project's methods at length but never its own boundaries,
+so "is there 2024/25 data?" retrieved genuinely related passages and could not
+be refused. Day 12 added `kb/scope-and-limitations.md` (migration 010, for the
+new `scope` topic — 008's check constraint did its job and rejected the note at
+ingest rather than widening the corpus silently). That note answers **nine of
+the twelve traps**, because the trap set was by construction a set of questions
+*about the corpus's boundaries*.
+
+So the measurement split into two suites, because two different behaviours are
+now correct: **cited refusal** (`evals/rag/refusals.yaml`, 11 questions — answer
+"that does not exist" *with the passage that says so*; silence is a failure) and
+**abstention** (`traps.yaml`, 4 questions — capabilities nobody claimed, where
+silence is the only honest answer). A single rejection rate would have scored
+the corpus getting better as the system getting worse.
+
+Re-measured on the 54-chunk corpus (`hybrid_rerank`, 65 queries × 2 threshold
+runs, $0):
+
+| | thresholds on | off |
+| --- | --- | --- |
+| recall@5 (50 questions) | **94.0%** (47/50) | 96.0% |
+| trap rejection (4) | **4/4** | 0/4 |
+| cited refusal (11) | **5/11** | 10/11 |
+
+The acceptance gate holds (recall ≥ 85%, trap rejection ≥ 80%). The interesting
+number is 5/11: **ranking puts the scope chunk at rank 1 for 10 of 11** (MRR
+1.00), so all six failures are the threshold silencing a question the corpus
+answers. One metric would have read that as "retrieval cannot find the scope
+note" and sent the fix to the wrong place.
+
+**Lowering the threshold is not the fix, and that was measured.** Cross-encoder
+scores: refusals 0.0008–0.9998, traps 0.0017–0.0631 — four refusal questions
+score *below* the highest trap, so no threshold rejects 4/4 traps and admits
+11/11 refusals. This is the same shape as day 10's cosine finding: the
+cross-encoder scores topical relevance, and "a documented absence" looks like
+"an undocumented absence" to it. Telling them apart needs the step that *reads*
+the passage — day 13's agent. `config/rag.yaml` is unchanged.
+
+**What is tested, and how.** 25 unit tests drive the app with every dependency
+overridden (error mapping, defaults, the row-limit contract); 14 end-to-end
+tests run against the real database with the LLM and both embedding models
+stubbed — CI has neither an API key nor 2.8 GB of weights, and `make eval-sql`
+/ `make eval-rag` already measure what those produce. The Streamlit page runs
+headlessly under Streamlit's own `AppTest`, which is the only thing that would
+catch a renamed response field in a widget call.
 
 ## Day 1 — data validation
 

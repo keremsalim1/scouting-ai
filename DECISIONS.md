@@ -1152,3 +1152,57 @@ Cross-encoder sorgu biçiminden **hiç etkilenmedi**: altı tanımlayıcı sorgu
 *Testler.* 545 birim + 187 veritabanı testi yeşil; `make eval-rag-gold` ilk koşuda bulgusuz (68 chunk referansı canlı korpusta çözüldü, kalibrasyon yeniden kullanımı yok, biçim başına 10 soru).
 
 **Tarih.** 2026-11-29
+
+## D-037: FastAPI + Streamlit; ve kapsam notu tuzak setini ikiye bölünce yapılan şey
+
+**Bağlam.** Gün 4–11 ölçülmüş araçlar üretti ama hepsi Python fonksiyonu olarak duruyordu: `player_profile`, `similar_players`, `methodology_search` ve korumalı text-to-SQL yolu. Gün 12 bunların önüne tek bir giriş kapısı koyuyor. Yeni yetenek yok; yeni olan şey **sınırların nerede çizildiği**.
+
+**Karar.**
+
+- **İki ayrıcalık düzeyi API'de de ayrı kalır.** Şemayı tarif eden bağlantı `football_etl` (katalog gerekiyor), üretilen SQL'i koşan bağlantı `football_ro`. İkisi `deps.py`'de ayrı bağımlılık; yalnız birini içe alan bir modül yanlışlıkla yazma yetkisi edinemez (D-013'ün aynısı, HTTP katmanında).
+- **Bağlantı istek başına, havuz yok.** Profil çağrısı ~330 ms ve sorgular salt-okunur; havuz ölçülebilir bir şey kazandırmadan iş parçacıkları arasında yanlış paylaşılabilecek ikinci bir nesne ekler.
+- **Gömme ve reranker modelleri süreç ömürlü ve tembel.** Birlikte ~600 MB. İstek başına kurmak `/kb/ask`'i kullanılamaz yapar; import anında kurmak `--help`'i, birim testlerini ve `/health` probunu hiç kullanmayacakları bir indirmeye ortak eder. Kilitli, çünkü uvicorn senkron uçları iş parçacığı havuzunda koşturuyor ve eşzamanlı iki ilk istek iki modeli yükleyip birini çöpe atar.
+- **Her hata kodu sorunun kimin olduğunu söyler.** 404 "o lig-sezonda böyle bir oyuncu yok"; **422** "oyuncu var ama dakika eşiğinin altında, cevap gürültü olur" (Gün 8); 503 "veri kurulmamış — `make build-vectors` / `make ingest-kb`"; 400 guard'ın reddettiği SQL, ret sebebi ekli; 502 sağlayıcı arızası; 429 kota. **Boş 200 asla cevap değildir.**
+- **502 ile 400'ü ayıran şey `attempts` listesinin boşluğu**, hata metni değil — Gün 6'nın `infra_error` sinyalinin aynısı. Hiç deneme kaydı yoksa cevap hiç gelmedi: kullanıcının sorusunu suçlamak onu var olmayan bir prompt hatasını düzeltmeye gönderir.
+- **Susma 200 döner.** `/kb/ask`'in `abstained: true` dönmesi Gün 10'un ölçülmüş doğru davranışıdır; hata kodu vermek onu arıza gibi gösterir.
+- **Satır limiti istemciye açılmaz.** Yanıtta raporlanır, istekte kabul edilmez: kendi limitini yükseltebilen bir istemci `passes` tablosunun tamamını isteyebilir.
+- **Streamlit veritabanına hiç bağlanmaz, API'yi HTTP ile çağırır.** İki yol iki doğrulama noktası demektir ve geride kalan hep ölçülmeyen taraftır. Radar API'den gelen JSON `PlayerProfile`'a doğrulanıp UI'da çizilir: figürün tek tanımı kalır ve matplotlib backend'i süreç giriş noktasında zorlanır, kütüphanede import yan etkisi olarak değil.
+- **`/players` ucu planda yoktu, eklendi.** Diğer her uç `player_id` alıyor; adı id'ye çeviren bir yol olmadan UI "Rodri hangi id" sorusuna bir LLM çağrısı harcar ya da id'leri sabitler — ki tam yeniden yükleyen ETL onları geçersiz kılar. Saf arama, analiz yok. `player_season` okur, `player_season_club` değil: lig içinde kulüp değiştiren bir oyuncu iki kez listelenmez (D-014).
+
+**Ölçüm.** Canlı uvicorn üzerinden, HTTP dahil: `/health` 7 ms, `/players` ~30 ms, `/players/{id}/profile` 610 ms (kabul kriteri <1 sn), `/players/{id}/similar` 253 ms, `/kb/ask` dense 0,3–0,7 sn, `hybrid_rerank` 27–39 sn (ilk çağrı reranker yüklemesini de ödüyor; Gün 10'un 14,2 sn ortalamasından yüksek, makine aynı anda Docker + test koşuyordu). Gerçek modelle bir uçtan uca `/sql`: 28,9 sn, `comp = 'ita'` doğru, 5 satır, 0 onarım.
+
+**Bulgu: gösterim biçimi ile saklanan biçim arasındaki sınır tek bir yerde olmalı.** API'yi `comp = "Premier League"`, `season = "2025/26"` varsayarak yazdım; veri `eng` ve `2526` saklıyor. Uçtan uca test bunu ilk koşuda yakaladı — ama *sessiz* biçimde yakalayabilirdi: var olan bir oyuncu için 404, 5 yerine 0 satır. Gün 5'in şema prompt'u bu tuzağı zaten biliyor ("`comp = 'Premier League'` hatadan beterdir, sessiz boş sonuç verir"). Çeviri `api/naming.py`'de bir kez yapılır ve **tahmin etmeden reddeder**: `"2025"` bir sezonun hangi yarısı olduğunu söylemediği için hata verir, iki yıl ardışık olmak zorundadır (`25/26/27` → red).
+
+**Bulgu: kapsam notu tuzak setinin tamamını cevaplanabilir yaptı.** D-036 Gün 12 için şunu yazmıştı: bir kapsam notu kalan iki tuzağı doğru cevaplanan soruya çevirir. Not yazıldı (`kb/scope-and-limitations.md`, migration 010 yeni `scope` konusu için — 008'in check constraint'i tam bu sürtünme için vardı ve işini yaptı, ingest'te reddetti) ve notu 12 tuzağa karşı tek tek okuyunca **dokuzu** cevaplanabilir çıktı. Sebep yapısal: tuzak seti tanımı gereği **korpusun sınırlarını soran** sorulardan oluşuyordu; sınırları belgelemek hepsini cevaplar.
+
+Buradan çıkan karar **ölçümü ikiye bölmek**, çünkü ortada iki farklı doğru davranış var ve tek bir "reddetme oranı" ikincisini birincisinin regresyonu gibi puanlar:
+
+- **Atıflı ret** (`evals/rag/refusals.yaml`, 11 soru): cevabı "bu yok" olan sorular, **kaynak göstererek**. Altın etiketler kapsam notunun chunk'larına işaret eder; recall ile puanlanır **ve susma burada başarısızlıktır** — korpus cevabı tutuyor. İki başarısızlık ayrı sayılır: susmak eşik kalibrasyonu sorunudur, kapsam chunk'ı olmadan cevaplamak sıralama sorunudur.
+- **Susma** (`traps.yaml`, 12 → 4 soru): korpusun ne belgelediği ne de inkâr ettiği sorular — hiç iddia edilmemiş yetenekler (tahmin, maç planı, diziliş tespiti, antrenman reçetesi). Cite edilecek pasaj yok, susmak tek dürüst cevap.
+- **Boşalan tuzak türleri geri doldurulmadı.** Dört tuzak, bir tuzağın 25 puan ettiği anlamına gelir ve rapor sayıyı oranın yanına basar. Alternatif, korpusun artık cevapladığı sorulara tuzak yazmaktı — Gün 11'in kaldırdığı kusurun aynısı. Doğrulayıcıdaki "tür başına 4 tuzak" kuralı bu yüzden "toplamda en az 4" oldu; her `refusals.yaml` satırı `moved_from` ile hangi tuzağın yerine geçtiğini yazmak zorunda, yani 12 → 4 değişimi denetlenebilir.
+
+**Sonuç/ölçüm.** `make eval-rag` ile `hybrid_rerank`, eşik açık/kapalı, 65 sorgu × 2 koşu, 2019 sn, maliyet $0. Korpus 50 → **54 chunk** (23 doküman), `duplicates_skipped=0`.
+
+| | eşik açık | eşik kapalı |
+| --- | --- | --- |
+| recall@5 (50 soru) | **%94,0** (47/50) | %96,0 (48/50) |
+| MRR@5 | 0,937 | 0,943 |
+| context precision@5 | %93,0 | %94,0 |
+| tuzak reddetme (4) | **4/4** | 0/4 |
+| atıflı ret (11) | **5/11** | 10/11 |
+
+Kabul kriteri karşılandı: recall@5 %94,0 (eşik %85), tuzak reddetme 4/4 (eşik %80). Kapsam notu ana altın seti bozmadı (%94,0 → %94,0; eşik kapalıyken %98 → %96, iki soru, yani raporun kendi kuralıyla gürültü sınırında).
+
+**Ve ikiye bölmenin bedelini hemen ödediği yer burası: atıflı ret 5/11, ama sıralama 10/11'de kapsam chunk'ını birinci sıraya koyuyor (MRR 1,00).** Altı başarısızlığın altısı da susma; retrieval doğru pasajı buluyor ve eşik onu bastırıyor. Tek metrik olsaydı bu "retrieval kapsam notunu bulamıyor" diye okunurdu ve yanlış yerde düzeltme arardım. (Tek gerçek sıralama ıskalaması `refusal-10`, futsal — `refusals.yaml`'da "bu suite'in en dolaylı etiketi, kaçırması beklenebilir" diye yazılmıştı.)
+
+**Eşik düşürmek çözüm değil, ve bu ölçüldü.** On bir ret sorusu ile dört tuzağın cross-encoder puanları (eşik kapalı, tek koşu): ret 0,0008–0,9998, tuzak 0,0017–0,0631. **Dört ret sorusu en yüksek tuzağın altında puan alıyor** — dağılımlar örtüşüyor, yani 4/4 tuzağı reddedip 11/11 reti geçiren bir eşik yok. Bu Gün 10'un kosinüs bulgusunun aynı biçimi: o zaman "kosinüs susmayı taşıyamaz, reranker taşır" çıkmıştı; şimdi **reranker da var-olma sorularında taşıyamıyor**. Sebep yapısal: cross-encoder `(soru, pasaj)` konu alakası puanlıyor, "seyirci sayısının etkisi ölçülebilir mi?" (0,0130) ile "rakip takıma karşı maç planı çıkarılabilir mi?" (0,0055) bir alaka modeline neredeyse aynı görünüyor — ikisinde de korpusta o konuyu *anlatan* pasaj yok. Fark ontolojik: biri belgelenmiş bir yokluk, diğeri hiç belgelenmemiş. Bir yokluk listesinin "seyirci" ile alakası zayıf ölçülüyor, oysa doğru chunk birinci sırada.
+
+**Dolayısıyla `config/rag.yaml` değiştirilmedi.** Ölçüm "hiçbir eşik doğru değil" diyor; başka bir yanlış noktaya geçmek için sebep olmazdı. Belgelenmiş yokluğu belgelenmemişten ayırmak bir eşik işi değil, **pasajı okuyup "kapsam notu seyirci verisi yok diyor" diyebilen üretim adımının işi** — yani Gün 13 ajanının. Retrieval pasajı veriyor (1. sırada), kararı ajan verecek. Gün 13 girdisi: ajan kapsam notunu bağlamında gördüğünde eşiğin işi küçülür.
+
+*Bir ölçüm aracı eksiği düzeltildi.* `RefusalResult` ilk koşuda `relevance_score` saklamıyordu ve yukarıdaki ayırt-edilebilirlik sorusu elle yeniden ölçülmek zorunda kaldı. `TrapResult` ile aynı gerekçe: bu suite başarısız olduğunda eşikten başarısız oluyor, teşhis eşiğin karşılaştırdığı sayıyı istiyor.
+
+*Gün 8'in gecikme testi tek örneklemliydi, düzeltildi.* `test_query_completes_under_200ms` ilk kez bugün kırmızı oldu; sebep kod değil, kendisiydi. 30 ısınmış çağrı: min 110 ms, **medyan 156 ms**, p95 219 ms, maks 250 ms — tek örnekleme dayanan eşik yaklaşık altı koşuda bir düşüyor ve Gün 12 önüne 14 test ekleyince düştü. Artık beş çağrının medyanını ölçüyor; "sorgu 200 ms'nin altında" iddiası da zaten bu.
+
+**Testler.** 634 birim + 201 veritabanı testi yeşil; `make eval-rag-gold` bulgusuz (50 soru + 11 atıflı ret + 4 tuzak, 61 chunk referansı canlı korpusta çözüldü).
+
+**Tarih.** 2026-12-07

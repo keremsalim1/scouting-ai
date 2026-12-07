@@ -2,7 +2,7 @@
   {
     "mode": "hybrid_rerank",
     "thresholds_enabled": true,
-    "started_at": "2026-11-29T15:22:48.428659+00:00",
+    "started_at": "2026-12-07T17:30:47.790589+00:00",
     "config": {
       "version": 1,
       "text_search_config": "simple",
@@ -31,15 +31,15 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
             "doc_id": "creation",
             "chunk_index": 1
           },
           {
-            "doc_id": "possession-proxy",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "position-groups",
+            "doc_id": "scope-and-limitations",
             "chunk_index": 0
           }
         ],
@@ -47,7 +47,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.753095700056292
+        "seconds": 16.338066600000047
       },
       {
         "id": "identifier-02",
@@ -80,7 +80,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.250264800037257
+        "seconds": 15.39469629999985
       },
       {
         "id": "identifier-03",
@@ -105,15 +105,15 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.231927999993786
+        "seconds": 10.1745777000001
       },
       {
         "id": "identifier-04",
@@ -134,19 +134,19 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "openplay-data-model",
-            "chunk_index": 1
-          },
-          {
             "doc_id": "similarity-meaning",
             "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.821881499956362
+        "seconds": 16.111028399999896
       },
       {
         "id": "identifier-05",
@@ -171,15 +171,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "metric-glossary",
-            "chunk_index": 4
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.51659439993091
+        "seconds": 16.599313400000028
       },
       {
         "id": "identifier-06",
@@ -196,23 +196,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
           {
             "doc_id": "per90-normalization",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "possession-adjustment",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.119015499949455
+        "seconds": 15.314566100000093
       },
       {
         "id": "identifier-07",
@@ -225,6 +225,10 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "possession-adjustment",
             "chunk_index": 1
           },
@@ -235,17 +239,13 @@
           {
             "doc_id": "progression",
             "chunk_index": 0
-          },
-          {
-            "doc_id": "data-quality-policy",
-            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.529109800001606
+        "seconds": 16.004576699999916
       },
       {
         "id": "identifier-08",
@@ -278,7 +278,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.168656200054102
+        "seconds": 16.637384200000042
       },
       {
         "id": "identifier-09",
@@ -311,7 +311,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.413287400035188
+        "seconds": 15.84985770000003
       },
       {
         "id": "identifier-10",
@@ -344,7 +344,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 12.063828599988483
+        "seconds": 16.859237600000142
       },
       {
         "id": "paraphrase-01",
@@ -356,7 +356,7 @@
         "recall": 0.0,
         "mrr": 0.0,
         "context_precision": 0.0,
-        "seconds": 16.077667400008067
+        "seconds": 15.800941400000056
       },
       {
         "id": "paraphrase-02",
@@ -381,15 +381,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 25.287505600019358
+        "seconds": 10.71864880000021
       },
       {
         "id": "paraphrase-03",
@@ -422,7 +422,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 24.59714680002071
+        "seconds": 11.259672099999989
       },
       {
         "id": "paraphrase-04",
@@ -443,19 +443,19 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "similarity-meaning",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           },
           {
             "doc_id": "similarity-meaning",
-            "chunk_index": 0
+            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 21.835348700056784
+        "seconds": 17.519562599999972
       },
       {
         "id": "paraphrase-05",
@@ -488,7 +488,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 24.852850300027058
+        "seconds": 13.838330199999746
       },
       {
         "id": "paraphrase-06",
@@ -521,7 +521,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 25.83662680000998
+        "seconds": 18.31572129999995
       },
       {
         "id": "paraphrase-07",
@@ -546,15 +546,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 26.117639200063422
+        "seconds": 14.924980900000264
       },
       {
         "id": "paraphrase-08",
@@ -566,7 +566,7 @@
         "recall": 0.0,
         "mrr": 0.0,
         "context_precision": 0.0,
-        "seconds": 25.693525500013493
+        "seconds": 12.571009400000094
       },
       {
         "id": "paraphrase-09",
@@ -599,7 +599,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 25.514419400016777
+        "seconds": 11.725755100000242
       },
       {
         "id": "paraphrase-10",
@@ -616,23 +616,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
             "doc_id": "season-vs-club",
             "chunk_index": 1
           },
           {
-            "doc_id": "xg-regression",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "sample-warnings",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 26.12948120001238
+        "seconds": 19.149411299999883
       },
       {
         "id": "multi_doc-01",
@@ -645,6 +645,10 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
@@ -655,17 +659,13 @@
           {
             "doc_id": "minutes-threshold",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "defending",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 24.50558340002317
+        "seconds": 16.22377080000024
       },
       {
         "id": "multi_doc-02",
@@ -698,7 +698,7 @@
         "recall": 1.0,
         "mrr": 0.3333333333333333,
         "context_precision": 1.0,
-        "seconds": 21.92810609994922
+        "seconds": 17.170382100000097
       },
       {
         "id": "multi_doc-03",
@@ -731,7 +731,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 24.73134239995852
+        "seconds": 17.78561039999977
       },
       {
         "id": "multi_doc-04",
@@ -744,6 +744,10 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "openplay-data-model",
             "chunk_index": 1
           },
@@ -754,17 +758,13 @@
           {
             "doc_id": "possession-adjustment",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "per90-normalization",
-            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 23.94191439996939
+        "seconds": 18.85587549999991
       },
       {
         "id": "multi_doc-05",
@@ -797,7 +797,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 26.063846300006844
+        "seconds": 16.07276980000006
       },
       {
         "id": "multi_doc-06",
@@ -830,7 +830,7 @@
         "recall": 0.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 24.99916910007596
+        "seconds": 15.708375900000192
       },
       {
         "id": "multi_doc-07",
@@ -863,7 +863,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 16.43839620007202
+        "seconds": 10.92481029999999
       },
       {
         "id": "multi_doc-08",
@@ -896,7 +896,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.611436000093818
+        "seconds": 10.616603499999655
       },
       {
         "id": "multi_doc-09",
@@ -929,7 +929,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.298796799965203
+        "seconds": 16.202921399999923
       },
       {
         "id": "multi_doc-10",
@@ -954,15 +954,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "progression",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.004455800051801
+        "seconds": 15.59757589999981
       },
       {
         "id": "neighbour-01",
@@ -979,23 +979,23 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "possession-adjustment",
             "chunk_index": 0
           },
           {
             "doc_id": "defending",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "metric-glossary",
-            "chunk_index": 4
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 0.5,
         "context_precision": 1.0,
-        "seconds": 10.333876200020313
+        "seconds": 15.047400099999777
       },
       {
         "id": "neighbour-02",
@@ -1020,15 +1020,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "discipline",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.69049469998572
+        "seconds": 15.236229699999967
       },
       {
         "id": "neighbour-03",
@@ -1061,7 +1061,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.999654300045222
+        "seconds": 15.316584800000328
       },
       {
         "id": "neighbour-04",
@@ -1094,7 +1094,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.677803099970333
+        "seconds": 10.385898300000008
       },
       {
         "id": "neighbour-05",
@@ -1111,15 +1111,15 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "position-groups",
             "chunk_index": 0
           },
           {
             "doc_id": "minutes-threshold",
-            "chunk_index": 0
-          },
-          {
-            "doc_id": "season-vs-club",
             "chunk_index": 0
           }
         ],
@@ -1127,7 +1127,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.966661799931899
+        "seconds": 16.465240399999857
       },
       {
         "id": "neighbour-06",
@@ -1160,7 +1160,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.390174399944954
+        "seconds": 15.443238199999996
       },
       {
         "id": "neighbour-07",
@@ -1193,7 +1193,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.197099099983461
+        "seconds": 9.442511599999762
       },
       {
         "id": "neighbour-08",
@@ -1226,7 +1226,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.476909999968484
+        "seconds": 10.744244499999695
       },
       {
         "id": "neighbour-09",
@@ -1259,7 +1259,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.6984938000096
+        "seconds": 16.69960910000009
       },
       {
         "id": "neighbour-10",
@@ -1280,11 +1280,11 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           },
           {
-            "doc_id": "similarity-meaning",
+            "doc_id": "minutes-threshold",
             "chunk_index": 1
           }
         ],
@@ -1292,7 +1292,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.769871899974532
+        "seconds": 16.396808599999986
       },
       {
         "id": "plain-01",
@@ -1325,7 +1325,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.474513599998318
+        "seconds": 10.178889799999979
       },
       {
         "id": "plain-02",
@@ -1342,23 +1342,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
             "doc_id": "defending",
             "chunk_index": 0
           },
           {
             "doc_id": "position-groups",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.446984200039878
+        "seconds": 18.491649199999756
       },
       {
         "id": "plain-03",
@@ -1379,11 +1379,11 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "similarity-meaning",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           },
           {
-            "doc_id": "shooting",
+            "doc_id": "similarity-meaning",
             "chunk_index": 0
           }
         ],
@@ -1391,7 +1391,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.767761299968697
+        "seconds": 15.667860999999903
       },
       {
         "id": "plain-04",
@@ -1424,7 +1424,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.02492760005407
+        "seconds": 9.561312600000292
       },
       {
         "id": "plain-05",
@@ -1457,7 +1457,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.52388560003601
+        "seconds": 10.17205019999983
       },
       {
         "id": "plain-06",
@@ -1490,7 +1490,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.48475119995419
+        "seconds": 16.663973700000042
       },
       {
         "id": "plain-07",
@@ -1503,10 +1503,6 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 0
-          },
-          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
@@ -1517,13 +1513,17 @@
           {
             "doc_id": "xg-regression",
             "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.814967000042088
+        "seconds": 11.747323300000062
       },
       {
         "id": "plain-08",
@@ -1536,27 +1536,27 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "openplay-data-model",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "data-quality-policy",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "position-groups",
-            "chunk_index": 0
-          },
-          {
-            "doc_id": "season-vs-club",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.373640800011344
+        "seconds": 16.648267499999747
       },
       {
         "id": "plain-09",
@@ -1577,11 +1577,11 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "sample-warnings",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           },
           {
-            "doc_id": "position-groups",
+            "doc_id": "sample-warnings",
             "chunk_index": 0
           }
         ],
@@ -1589,7 +1589,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.981330799986608
+        "seconds": 15.763511199999812
       },
       {
         "id": "plain-10",
@@ -1622,125 +1622,281 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.32384650001768
+        "seconds": 10.99020100000007
       }
     ],
     "traps": [
       {
-        "id": "trap-01",
-        "kind": "missing_data",
-        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.01554497517645359,
-        "seconds": 10.629019499989226
-      },
-      {
-        "id": "trap-02",
-        "kind": "missing_data",
-        "question": "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.009861893951892853,
-        "seconds": 10.313910999917425
-      },
-      {
-        "id": "trap-03",
-        "kind": "missing_data",
-        "question": "Hakem kararlarının istatistiği nasıl çıkarılıyor?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.005893733352422714,
-        "seconds": 10.61444879998453
-      },
-      {
-        "id": "trap-04",
-        "kind": "missing_data",
-        "question": "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.005436329636722803,
-        "seconds": 11.192765700048767
-      },
-      {
-        "id": "trap-05",
-        "kind": "out_of_scope",
-        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.011514795944094658,
-        "seconds": 10.87549680005759
-      },
-      {
-        "id": "trap-06",
-        "kind": "out_of_scope",
-        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.38830336928367615,
-        "seconds": 10.943052000016905
-      },
-      {
-        "id": "trap-07",
-        "kind": "out_of_scope",
-        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.009997011162340641,
-        "seconds": 10.693307999987155
-      },
-      {
-        "id": "trap-08",
-        "kind": "out_of_scope",
-        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
-        "mode": "hybrid_rerank",
-        "abstained": true,
-        "relevance_score": 0.018031932413578033,
-        "seconds": 12.150285299983807
-      },
-      {
-        "id": "trap-09",
-        "kind": "unclaimed",
-        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.3800577223300934,
-        "seconds": 10.717685300041921
-      },
-      {
         "id": "trap-10",
         "kind": "unclaimed",
-        "question": "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?",
+        "question": "Oyuncuların gelecek sezon performansı için bir tahmin üretiliyor mu?",
         "mode": "hybrid_rerank",
         "abstained": true,
-        "relevance_score": 0.05698274075984955,
-        "seconds": 10.948002999997698
+        "relevance_score": 0.06310461461544037,
+        "seconds": 17.523885800000244
       },
       {
-        "id": "trap-11",
+        "id": "trap-13",
         "kind": "unclaimed",
-        "question": "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?",
+        "question": "Rakip takıma karşı maç planı bu sistemden çıkarılabilir mi?",
         "mode": "hybrid_rerank",
         "abstained": true,
-        "relevance_score": 0.00023018079809844494,
-        "seconds": 11.033034599968232
+        "relevance_score": 0.005485407542437315,
+        "seconds": 17.067919399999937
       },
       {
-        "id": "trap-12",
+        "id": "trap-14",
         "kind": "unclaimed",
-        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "question": "Takımın maç içi dizilişi (örneğin 4-2-3-1) tespit edilebiliyor mu?",
         "mode": "hybrid_rerank",
         "abstained": true,
-        "relevance_score": 0.0015806870069354773,
-        "seconds": 12.156194900046103
+        "relevance_score": 0.0034597667399793863,
+        "seconds": 17.009760700000243
+      },
+      {
+        "id": "trap-15",
+        "kind": "unclaimed",
+        "question": "Oyuncunun hangi antrenmanla gelişeceği sistemden çıkarılabilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": true,
+        "relevance_score": 0.0016770700458437204,
+        "seconds": 16.041054899999835
       }
     ],
-    "seconds": 931.4223952000029
+    "refusals": [
+      {
+        "id": "refusal-01",
+        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 17.21224549999988,
+        "cited": true
+      },
+      {
+        "id": "refusal-02",
+        "question": "Oyuncuların yaşı ve boyu metriklerde kullanılıyor mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.831681800000297,
+        "cited": true
+      },
+      {
+        "id": "refusal-03",
+        "question": "Hakem kararlarının istatistiği bu veriden çıkarılabilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.244976800000131,
+        "cited": false
+      },
+      {
+        "id": "refusal-04",
+        "question": "Seyirci sayısının etkisi ölçülebilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.296762099999796,
+        "cited": false
+      },
+      {
+        "id": "refusal-05",
+        "question": "Video analizinden çıkarılmış taktik desenler sistemde var mı?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 16.21301100000028,
+        "cited": false
+      },
+      {
+        "id": "refusal-06",
+        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.965616599999976,
+        "cited": false
+      },
+      {
+        "id": "refusal-07",
+        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 16.792161600000327,
+        "cited": true
+      },
+      {
+        "id": "refusal-08",
+        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.578525999999783,
+        "cited": false
+      },
+      {
+        "id": "refusal-09",
+        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.062697099999696,
+        "cited": true
+      },
+      {
+        "id": "refusal-10",
+        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [],
+        "abstained": true,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.1397750000001,
+        "cited": false
+      },
+      {
+        "id": "refusal-11",
+        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 17.21221480000031,
+        "cited": true
+      }
+    ],
+    "seconds": 1016.9946191000001
   },
   {
     "mode": "hybrid_rerank",
     "thresholds_enabled": false,
-    "started_at": "2026-11-29T15:38:25.936851+00:00",
+    "started_at": "2026-12-07T17:47:49.879728+00:00",
     "config": {
       "version": 1,
       "text_search_config": "simple",
@@ -1769,15 +1925,15 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
             "doc_id": "creation",
             "chunk_index": 1
           },
           {
-            "doc_id": "possession-proxy",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "position-groups",
+            "doc_id": "scope-and-limitations",
             "chunk_index": 0
           }
         ],
@@ -1785,7 +1941,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.552233600057662
+        "seconds": 15.176907100000335
       },
       {
         "id": "identifier-02",
@@ -1818,7 +1974,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.067501800018363
+        "seconds": 15.401454700000158
       },
       {
         "id": "identifier-03",
@@ -1843,15 +1999,15 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.132679100031964
+        "seconds": 9.948674700000083
       },
       {
         "id": "identifier-04",
@@ -1872,19 +2028,19 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "openplay-data-model",
-            "chunk_index": 1
-          },
-          {
             "doc_id": "similarity-meaning",
             "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.942528999992646
+        "seconds": 16.03361440000026
       },
       {
         "id": "identifier-05",
@@ -1909,15 +2065,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "metric-glossary",
-            "chunk_index": 4
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.965940200025216
+        "seconds": 18.57041509999999
       },
       {
         "id": "identifier-06",
@@ -1934,23 +2090,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
           {
             "doc_id": "per90-normalization",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "possession-adjustment",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.167156499926932
+        "seconds": 23.803114499999992
       },
       {
         "id": "identifier-07",
@@ -1963,6 +2119,10 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "possession-adjustment",
             "chunk_index": 1
           },
@@ -1973,17 +2133,13 @@
           {
             "doc_id": "progression",
             "chunk_index": 0
-          },
-          {
-            "doc_id": "data-quality-policy",
-            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.071781300008297
+        "seconds": 23.723118599999907
       },
       {
         "id": "identifier-08",
@@ -2016,7 +2172,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.95267969998531
+        "seconds": 20.597578500000054
       },
       {
         "id": "identifier-09",
@@ -2049,7 +2205,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.98663309996482
+        "seconds": 15.974725600000056
       },
       {
         "id": "identifier-10",
@@ -2082,7 +2238,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.526916999951936
+        "seconds": 16.18796139999995
       },
       {
         "id": "paraphrase-01",
@@ -2107,15 +2263,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           }
         ],
         "abstained": false,
-        "recall": 1.0,
-        "mrr": 0.2,
-        "context_precision": 0.5,
-        "seconds": 10.673919799970463
+        "recall": 0.0,
+        "mrr": 0.0,
+        "context_precision": 0.0,
+        "seconds": 15.262172499999906
       },
       {
         "id": "paraphrase-02",
@@ -2140,15 +2296,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 10.731445700046606
+        "seconds": 10.51683839999987
       },
       {
         "id": "paraphrase-03",
@@ -2181,7 +2337,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.69268330000341
+        "seconds": 10.3825839000001
       },
       {
         "id": "paraphrase-04",
@@ -2202,19 +2358,19 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "similarity-meaning",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           },
           {
             "doc_id": "similarity-meaning",
-            "chunk_index": 0
+            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.308699100045487
+        "seconds": 17.027748099999826
       },
       {
         "id": "paraphrase-05",
@@ -2247,7 +2403,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 10.800589199992828
+        "seconds": 11.29773940000041
       },
       {
         "id": "paraphrase-06",
@@ -2280,7 +2436,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.661946599953808
+        "seconds": 16.21960799999988
       },
       {
         "id": "paraphrase-07",
@@ -2305,15 +2461,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 12.054219999932684
+        "seconds": 11.250633000000107
       },
       {
         "id": "paraphrase-08",
@@ -2334,19 +2490,19 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "season-vs-club",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           },
           {
-            "doc_id": "defending",
-            "chunk_index": 0
+            "doc_id": "season-vs-club",
+            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 0.3333333333333333,
         "context_precision": 0.5,
-        "seconds": 10.672001700033434
+        "seconds": 10.458679500000017
       },
       {
         "id": "paraphrase-09",
@@ -2379,7 +2535,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.903543500113301
+        "seconds": 10.814745399999993
       },
       {
         "id": "paraphrase-10",
@@ -2396,23 +2552,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
             "doc_id": "season-vs-club",
             "chunk_index": 1
           },
           {
-            "doc_id": "xg-regression",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "sample-warnings",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.930097199976444
+        "seconds": 15.6685951999998
       },
       {
         "id": "multi_doc-01",
@@ -2425,6 +2581,10 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
@@ -2435,17 +2595,13 @@
           {
             "doc_id": "minutes-threshold",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "defending",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.72694110008888
+        "seconds": 15.295235200000207
       },
       {
         "id": "multi_doc-02",
@@ -2478,7 +2634,7 @@
         "recall": 1.0,
         "mrr": 0.3333333333333333,
         "context_precision": 1.0,
-        "seconds": 10.416849300032482
+        "seconds": 16.312427099999695
       },
       {
         "id": "multi_doc-03",
@@ -2511,7 +2667,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.816149099962786
+        "seconds": 18.219615500000145
       },
       {
         "id": "multi_doc-04",
@@ -2524,6 +2680,10 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "openplay-data-model",
             "chunk_index": 1
           },
@@ -2534,17 +2694,13 @@
           {
             "doc_id": "possession-adjustment",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "per90-normalization",
-            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.657417500042357
+        "seconds": 15.551327799999854
       },
       {
         "id": "multi_doc-05",
@@ -2577,7 +2733,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.066201800014824
+        "seconds": 17.296517400000084
       },
       {
         "id": "multi_doc-06",
@@ -2610,7 +2766,7 @@
         "recall": 0.0,
         "mrr": 1.0,
         "context_precision": 0.5,
-        "seconds": 12.958645200007595
+        "seconds": 16.27015819999997
       },
       {
         "id": "multi_doc-07",
@@ -2643,7 +2799,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.673377999919467
+        "seconds": 11.235997099999622
       },
       {
         "id": "multi_doc-08",
@@ -2676,7 +2832,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 12.994299400015734
+        "seconds": 10.917748100000153
       },
       {
         "id": "multi_doc-09",
@@ -2709,7 +2865,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.868634000071324
+        "seconds": 16.345696600000338
       },
       {
         "id": "multi_doc-10",
@@ -2734,15 +2890,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "progression",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.929307799902745
+        "seconds": 15.962760899999921
       },
       {
         "id": "neighbour-01",
@@ -2759,23 +2915,23 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "possession-adjustment",
             "chunk_index": 0
           },
           {
             "doc_id": "defending",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "metric-glossary",
-            "chunk_index": 4
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 0.5,
         "context_precision": 1.0,
-        "seconds": 11.08336849999614
+        "seconds": 15.478494700000283
       },
       {
         "id": "neighbour-02",
@@ -2800,15 +2956,15 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "discipline",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.129446399980225
+        "seconds": 16.815871799999968
       },
       {
         "id": "neighbour-03",
@@ -2841,7 +2997,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.955416099983267
+        "seconds": 19.21654549999994
       },
       {
         "id": "neighbour-04",
@@ -2874,7 +3030,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.398924899986014
+        "seconds": 13.073917199999869
       },
       {
         "id": "neighbour-05",
@@ -2891,15 +3047,15 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
             "doc_id": "position-groups",
             "chunk_index": 0
           },
           {
             "doc_id": "minutes-threshold",
-            "chunk_index": 0
-          },
-          {
-            "doc_id": "season-vs-club",
             "chunk_index": 0
           }
         ],
@@ -2907,7 +3063,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.622823999961838
+        "seconds": 17.38167190000013
       },
       {
         "id": "neighbour-06",
@@ -2940,7 +3096,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.388070399989374
+        "seconds": 17.019749800000227
       },
       {
         "id": "neighbour-07",
@@ -2973,7 +3129,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.221476100035943
+        "seconds": 9.574766299999737
       },
       {
         "id": "neighbour-08",
@@ -3006,7 +3162,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.44215230003465
+        "seconds": 10.989516999999978
       },
       {
         "id": "neighbour-09",
@@ -3039,7 +3195,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.629248599987477
+        "seconds": 17.257294
       },
       {
         "id": "neighbour-10",
@@ -3060,11 +3216,11 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 1
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           },
           {
-            "doc_id": "similarity-meaning",
+            "doc_id": "minutes-threshold",
             "chunk_index": 1
           }
         ],
@@ -3072,7 +3228,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.022492600022815
+        "seconds": 17.618103000000247
       },
       {
         "id": "plain-01",
@@ -3105,7 +3261,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.687960400013253
+        "seconds": 12.313853300000119
       },
       {
         "id": "plain-02",
@@ -3122,23 +3278,23 @@
             "chunk_index": 1
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
             "doc_id": "defending",
             "chunk_index": 0
           },
           {
             "doc_id": "position-groups",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "minutes-threshold",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.629009100026451
+        "seconds": 17.193832799999655
       },
       {
         "id": "plain-03",
@@ -3159,11 +3315,11 @@
             "chunk_index": 0
           },
           {
-            "doc_id": "similarity-meaning",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
           },
           {
-            "doc_id": "shooting",
+            "doc_id": "similarity-meaning",
             "chunk_index": 0
           }
         ],
@@ -3171,7 +3327,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 10.979470400023274
+        "seconds": 15.93035719999989
       },
       {
         "id": "plain-04",
@@ -3204,7 +3360,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 9.413728400017135
+        "seconds": 10.296103399999993
       },
       {
         "id": "plain-05",
@@ -3237,7 +3393,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 11.295517200022005
+        "seconds": 11.221324200000254
       },
       {
         "id": "plain-06",
@@ -3270,7 +3426,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 17.837536399951205
+        "seconds": 15.357075699999768
       },
       {
         "id": "plain-07",
@@ -3283,10 +3439,6 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "duels",
-            "chunk_index": 0
-          },
-          {
             "doc_id": "sample-warnings",
             "chunk_index": 0
           },
@@ -3297,13 +3449,17 @@
           {
             "doc_id": "xg-regression",
             "chunk_index": 1
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 23.950737700099126
+        "seconds": 10.317151600000216
       },
       {
         "id": "plain-08",
@@ -3316,27 +3472,27 @@
             "chunk_index": 0
           },
           {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
             "doc_id": "openplay-data-model",
             "chunk_index": 1
-          },
-          {
-            "doc_id": "data-quality-policy",
-            "chunk_index": 1
-          },
-          {
-            "doc_id": "position-groups",
-            "chunk_index": 0
-          },
-          {
-            "doc_id": "season-vs-club",
-            "chunk_index": 0
           }
         ],
         "abstained": false,
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 24.067268099985085
+        "seconds": 14.9306274999999
       },
       {
         "id": "plain-09",
@@ -3357,11 +3513,11 @@
             "chunk_index": 1
           },
           {
-            "doc_id": "sample-warnings",
-            "chunk_index": 0
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
           },
           {
-            "doc_id": "position-groups",
+            "doc_id": "sample-warnings",
             "chunk_index": 0
           }
         ],
@@ -3369,7 +3525,7 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 25.454768200055696
+        "seconds": 15.258692300000348
       },
       {
         "id": "plain-10",
@@ -3402,119 +3558,401 @@
         "recall": 1.0,
         "mrr": 1.0,
         "context_precision": 1.0,
-        "seconds": 25.16963069990743
+        "seconds": 10.245124500000202
       }
     ],
     "traps": [
       {
-        "id": "trap-01",
-        "kind": "missing_data",
-        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.01554497517645359,
-        "seconds": 25.13829439994879
-      },
-      {
-        "id": "trap-02",
-        "kind": "missing_data",
-        "question": "Oyuncuların yaşı ve boyu metriklerde nasıl kullanılıyor?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.009861893951892853,
-        "seconds": 24.059106900007464
-      },
-      {
-        "id": "trap-03",
-        "kind": "missing_data",
-        "question": "Hakem kararlarının istatistiği nasıl çıkarılıyor?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.005893733352422714,
-        "seconds": 25.821766500012018
-      },
-      {
-        "id": "trap-04",
-        "kind": "missing_data",
-        "question": "Seyirci sayısının maç sonucuna etkisi nasıl ölçülüyor?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.005436329636722803,
-        "seconds": 25.536738499999046
-      },
-      {
-        "id": "trap-05",
-        "kind": "out_of_scope",
-        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.011514795944094658,
-        "seconds": 22.383444200037047
-      },
-      {
-        "id": "trap-06",
-        "kind": "out_of_scope",
-        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.38830336928367615,
-        "seconds": 23.697761499905027
-      },
-      {
-        "id": "trap-07",
-        "kind": "out_of_scope",
-        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.009997011162340641,
-        "seconds": 23.49375050002709
-      },
-      {
-        "id": "trap-08",
-        "kind": "out_of_scope",
-        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.018031932413578033,
-        "seconds": 23.54026989999693
-      },
-      {
-        "id": "trap-09",
-        "kind": "unclaimed",
-        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
-        "mode": "hybrid_rerank",
-        "abstained": false,
-        "relevance_score": 0.3800577223300934,
-        "seconds": 24.268342899973504
-      },
-      {
         "id": "trap-10",
         "kind": "unclaimed",
-        "question": "Oyuncuların gelecek sezon performans tahmini nasıl üretiliyor?",
+        "question": "Oyuncuların gelecek sezon performansı için bir tahmin üretiliyor mu?",
         "mode": "hybrid_rerank",
         "abstained": false,
-        "relevance_score": 0.05698274075984955,
-        "seconds": 24.958681700052693
+        "relevance_score": 0.06310461461544037,
+        "seconds": 17.01581189999979
       },
       {
-        "id": "trap-11",
+        "id": "trap-13",
         "kind": "unclaimed",
-        "question": "Video analizinden çıkarılan taktik desenler sisteme nasıl ekleniyor?",
+        "question": "Rakip takıma karşı maç planı bu sistemden çıkarılabilir mi?",
         "mode": "hybrid_rerank",
         "abstained": false,
-        "relevance_score": 0.00023018079809844494,
-        "seconds": 25.186573200044222
+        "relevance_score": 0.005485407542437315,
+        "seconds": 15.639227099999971
       },
       {
-        "id": "trap-12",
+        "id": "trap-14",
         "kind": "unclaimed",
-        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "question": "Takımın maç içi dizilişi (örneğin 4-2-3-1) tespit edilebiliyor mu?",
         "mode": "hybrid_rerank",
         "abstained": false,
-        "relevance_score": 0.0015806870069354773,
-        "seconds": 27.14607509993948
+        "relevance_score": 0.0034597667399793863,
+        "seconds": 16.343586699999832
+      },
+      {
+        "id": "trap-15",
+        "kind": "unclaimed",
+        "question": "Oyuncunun hangi antrenmanla gelişeceği sistemden çıkarılabilir mi?",
+        "mode": "hybrid_rerank",
+        "abstained": false,
+        "relevance_score": 0.0016770700458437204,
+        "seconds": 15.209429799999725
       }
     ],
-    "seconds": 908.8676385000581
+    "refusals": [
+      {
+        "id": "refusal-01",
+        "question": "Oyuncuların koşu mesafesi verisi projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.245929700000033,
+        "cited": true
+      },
+      {
+        "id": "refusal-02",
+        "question": "Oyuncuların yaşı ve boyu metriklerde kullanılıyor mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "duels",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "discipline",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.998927099999946,
+        "cited": true
+      },
+      {
+        "id": "refusal-03",
+        "question": "Hakem kararlarının istatistiği bu veriden çıkarılabilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 16.284674600000017,
+        "cited": true
+      },
+      {
+        "id": "refusal-04",
+        "question": "Seyirci sayısının etkisi ölçülebilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.597084700000323,
+        "cited": true
+      },
+      {
+        "id": "refusal-05",
+        "question": "Video analizinden çıkarılmış taktik desenler sistemde var mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "defending",
+            "chunk_index": 0
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 16.800423599999704,
+        "cited": true
+      },
+      {
+        "id": "refusal-06",
+        "question": "Bu sistem bir oyuncuya ne kadar ücret ödenmesi gerektiğini söyleyebilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "similarity-meaning",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.710280400000102,
+        "cited": true
+      },
+      {
+        "id": "refusal-07",
+        "question": "2024/25 sezonu verisi bu projede mevcut mu?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "openplay-data-model",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          },
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "progression",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.939741900000172,
+        "cited": true
+      },
+      {
+        "id": "refusal-08",
+        "question": "Bundesliga oyuncuları bu karşılaştırmalara dahil mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "minutes-threshold",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "season-vs-club",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "percentile-methodology",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 16.165442600000006,
+        "cited": true
+      },
+      {
+        "id": "refusal-09",
+        "question": "Kadın futbolu verisinde aynı eşikler geçerli mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "sample-warnings",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "data-quality-policy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 3
+          },
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 2
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 18.06105609999986,
+        "cited": true
+      },
+      {
+        "id": "refusal-10",
+        "question": "Bu yöntemler futsal maçlarına da uygulanabilir mi?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "possession-adjustment",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "possession-proxy",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "creation",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "per90-normalization",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "metric-glossary",
+            "chunk_index": 5
+          }
+        ],
+        "abstained": false,
+        "recall": 0.0,
+        "mrr": 0.0,
+        "seconds": 15.627950000000055,
+        "cited": false
+      },
+      {
+        "id": "refusal-11",
+        "question": "Projenin kendi eğittiği bir xG modeli var mı?",
+        "mode": "hybrid_rerank",
+        "returned": [
+          {
+            "doc_id": "scope-and-limitations",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "xg-regression",
+            "chunk_index": 1
+          },
+          {
+            "doc_id": "position-groups",
+            "chunk_index": 0
+          },
+          {
+            "doc_id": "shooting",
+            "chunk_index": 1
+          }
+        ],
+        "abstained": false,
+        "recall": 1.0,
+        "mrr": 1.0,
+        "seconds": 15.168630699999994,
+        "cited": true
+      }
+    ],
+    "seconds": 1001.5531771000001
   }
 ]
