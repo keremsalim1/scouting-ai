@@ -101,8 +101,9 @@ Run `make help` for the current list.
 | `make eval-rag-sweep` | one-factor sweep of `rrf_k`, candidate depth, rerank depth |
 | `make agent Q="..."` | one question through the LangGraph agent, with its tool trace |
 | `make agent-smoke` | 10 smoke cases + the step limit → `reports/agent_smoke.md` |
+| `make report PLAYER="..."` | scouting report → `reports/scouting/`; `NARRATIVE=1` adds the prose |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
-| `make ui` | Streamlit page: agent, profile, similarity, SQL, methodology |
+| `make ui` | Streamlit page: agent, profile, report, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
 | `make test-data` | tests against the real OpenPlay dataset |
 | `make test-db` | tests against the loaded database |
@@ -670,6 +671,103 @@ A third finding was silent: `json.dumps(default=str)` turned Postgres
 `numeric` into `"909"`, so every count the model reasoned over was a string.
 Nothing failed — a model quotes a string just as happily — and a database test
 caught it.
+
+## Day 14 — the report standard
+
+```
+make report PLAYER="Rodri"                  # evidence only: no LLM, no key
+make report PLAYER="Rodri" NARRATIVE=1      # + model-written commentary
+```
+
+CLAUDE.md lists what every scouting report must carry. Until today that list
+was prose, which means a report could drop a comparison group size and nothing
+would notice. `ScoutingReport` is that list as a Pydantic model: **an
+incomplete report cannot be constructed.**
+
+Two layers, and the split is the whole design:
+
+| | Evidence layer | Narrative layer |
+| --- | --- | --- |
+| who writes it | `scouting/report.py`, from Postgres | the model, `scouting/narrative.py` |
+| what it holds | every number, with its population | prose only — **the schema has no numeric field** |
+| what it costs | a database read | one provider call, off by default |
+| if the provider is down | unaffected | absent, and said so |
+
+That is day 13's lesson moved to the output side: an argument the schema does
+not ask for is an argument the model cannot get wrong.
+
+**The mandatory fields are validators, not review comments.**
+
+- a percentile without `comparison_group_size > 0` and a scope is rejected
+- below the minutes threshold, the sample warning is **required** *and* every
+  percentile must be null — together, because a warning with percentiles ranks
+  a player against a population he is not in, and null percentiles without a
+  warning read as missing data rather than an excluded sample
+- an empty similarity section must carry the reason it is empty
+- the mandatory similarity sentence cannot be reworded
+- limitations and the attribution cannot be empty
+
+**"The LLM produces no numbers" is now measured, not promised.** The schema
+cannot stop a model typing a figure into a sentence, so every numeric token in
+the prose is checked against the evidence set and the violations are printed
+in the report, **above the narrative** — putting them below means warning the
+reader after they have already trusted the paragraph. Rounding is allowed
+(0.55 supports "0,6": rounding a number you were given is not inventing one);
+small integers get no exemption, so "5 gol" is flagged even though five is a
+plausible ordinal. A false flag costs one line; a missed fabrication costs the
+one rule this project is built on.
+
+**A sub-threshold player gets a report, not a 422.** `/similar` refuses below
+900 minutes; `/report` returns 200 with null percentiles, the warning in the
+header *and* in the limitations, and the similarity section stating why it is
+empty. A standard that cannot be produced for 651 of 1 723 players is not a
+standard, and refusing would delete the one document that explains the refusal.
+
+### Measured
+
+**How "schema validation 100%" was measured:** not on one player — 8 players
+from every (position group × above/below threshold) cell, 17 cells, **136
+player-seasons**, each assembled and rendered.
+
+| | |
+| --- | --- |
+| schema valid + rendered | **136/136 = 100%**, mean 616 ms/report |
+| sub-threshold rows in the sample | 72, and **72/72** carry the warning *and* have every percentile null |
+| Rodri (DM, 1 683 min) | 21 metrics, 5 similar profiles, 6 data-quality checks, xG reading |
+| Zito Luvumbo (FW, 385 min) | 19 metrics, **every percentile null**, warning in two places, similarity section empty *with its reason* |
+| report assembly | < 3 s (test gate) |
+| narrative, `gemini/gemini-3.1-flash-lite` | one call, **0 unsupported numbers** — the prose quoted 21, 1 683 and 41, all three in the evidence |
+| tests | 757 unit + 238 database, green |
+
+**The first real report found a real defect, and it was a wrong sentence rather
+than a missing one.** Rodri's xG section said "this player has no shot-based
+metrics (no shot or goal record)". False: `shooting` is only in the radar for
+AM, W and FW (day 7), so a DM's *profile* carries no shot metrics — which says
+nothing about whether he shoots. For a deep midfielder with eight goals that
+sentence would be a lie, and **a wrong reason is worse than a missing section,
+because the reader acts on it.** The xG metrics are now read from
+`player_metrics` independently of the radar, so "not applicable" means a
+keeper or genuinely zero shots. Knock-on fix: the glossary now also defines
+the xG metrics a defender's radar does not carry — a number printed in a table
+whose definition is missing is a number the reader has to take on trust.
+
+**The second finding was found by the sampling method, not by reasoning.** The
+first run scored **94.1%**, not 100%: eight failures, all `KeyError: 'UNK'`.
+130 player-seasons carry `position_group = 'UNK'` (day 3,
+`position_source = 'unknown'`, none above 231 minutes) and day 7 indexed
+`POSITION_CATEGORIES[position_group]` directly — so **a defect that has been
+there since day 7** made `player_profile`, and therefore
+`GET /players/{id}/profile`, return a **500** for every one of them instead of
+degrading. One hand-picked test player could never surface that; cell-based
+sampling surfaced it on the first run. The fix is `radar_categories()`, which
+falls back to every category except `discipline`. Narrowing to a guessed role
+was rejected: the role is exactly what is not known. Same sample after the
+fix: **136/136**.
+
+Third fix: day 7's `sample_warning` and possession note were **English** and
+showed up that way in the middle of a Turkish report. The rule this settles —
+**log lines and exception messages stay English, text printed verbatim to a
+screen or a report is Turkish.** No test depended on the English wording.
 
 ## Day 1 — data validation
 
