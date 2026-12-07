@@ -246,7 +246,7 @@ def test_model_comes_from_the_environment(monkeypatch) -> None:
     ],
 )
 def test_detects_an_unsupported_temperature(message: str, expected: bool) -> None:
-    assert generate._is_unsupported(RuntimeError(message), "temperature") is expected
+    assert generate.is_unsupported(RuntimeError(message), "temperature") is expected
 
 
 @pytest.mark.parametrize(
@@ -260,7 +260,7 @@ def test_detects_an_unsupported_temperature(message: str, expected: bool) -> Non
     ],
 )
 def test_detects_which_parameter_was_rejected(message: str, parameter: str, expected: bool) -> None:
-    assert generate._is_unsupported(RuntimeError(message), parameter) is expected
+    assert generate.is_unsupported(RuntimeError(message), parameter) is expected
 
 
 def _fake_litellm(monkeypatch, *, reject_temperature: bool):
@@ -389,7 +389,7 @@ def test_a_rejected_reasoning_effort_is_dropped_without_losing_temperature(
     ],
 )
 def test_classifies_transient_failures(message: str, expected: bool) -> None:
-    assert generate._is_transient(RuntimeError(message)) is expected
+    assert generate.is_transient(RuntimeError(message)) is expected
 
 
 def _flaky_litellm(monkeypatch, failures: int, error: str):
@@ -579,15 +579,15 @@ _PER_MINUTE_ERROR = (
 
 
 def test_a_daily_quota_error_is_recognised() -> None:
-    assert generate._is_daily_quota(RuntimeError(_DAILY_QUOTA_ERROR)) is True
+    assert generate.is_daily_quota(RuntimeError(_DAILY_QUOTA_ERROR)) is True
 
 
 def test_a_per_minute_rate_limit_is_not_a_daily_quota_error() -> None:
-    assert generate._is_daily_quota(RuntimeError(_PER_MINUTE_ERROR)) is False
+    assert generate.is_daily_quota(RuntimeError(_PER_MINUTE_ERROR)) is False
 
 
 def test_an_unrelated_error_is_not_a_daily_quota_error() -> None:
-    assert generate._is_daily_quota(RuntimeError("503 Service Unavailable")) is False
+    assert generate.is_daily_quota(RuntimeError("503 Service Unavailable")) is False
 
 
 def test_the_daily_quota_is_not_retried(monkeypatch) -> None:

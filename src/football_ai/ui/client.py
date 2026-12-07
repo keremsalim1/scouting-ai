@@ -41,10 +41,18 @@ def _explain(response: httpx.Response) -> str:
             f"{'.'.join(str(p) for p in item.get('loc', []))}: {item.get('msg')}" for item in detail
         ]
         detail = "; ".join(parts)
+    elif isinstance(detail, dict):
+        # `/agent` sends a structured 409: the message plus how far the loop
+        # got. Both halves are shown - "which tools did it manage to call" is
+        # the first thing anyone asks about a step limit.
+        message = detail.get("message", "")
+        tools = ", ".join(detail.get("tools_used", [])) or "yok"
+        detail = f"{message} (çağrılan araçlar: {tools})"
 
     prefix = {
         400: "İstek reddedildi",
         404: "Bulunamadı",
+        409: "Ajan adım bütçesini tüketti",
         422: "Bu soru bu veriyle cevaplanamaz",
         429: "LLM kotası tükendi",
         502: "LLM sağlayıcısı cevap vermedi",
@@ -126,6 +134,16 @@ def ask_sql(question: str, *, client: httpx.Client | None = None) -> dict[str, A
 
 def ask_kb(query: str, *, mode: str = "hybrid_rerank", client: httpx.Client | None = None) -> dict:
     return request("POST", "/kb/ask", json={"query": query, "mode": mode}, client=client)
+
+
+def ask_agent(question: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
+    """The day 13 agent. Its own timeout, because it is several tools deep.
+
+    One `/agent` call can contain a text-to-SQL round (~29 s measured on day
+    12) and a `hybrid_rerank` retrieval round (~14-39 s), more than once. The
+    90 s default would time out on a question that is working correctly.
+    """
+    return request("POST", "/agent", json={"question": question}, timeout=300.0, client=client)
 
 
 def health(*, client: httpx.Client | None = None) -> dict[str, Any]:

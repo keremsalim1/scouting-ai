@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from football_ai.api.naming import (
+from football_ai.naming import (
     COMP_NAMES,
     UnknownCompetitionError,
     UnknownSeasonError,

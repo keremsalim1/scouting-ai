@@ -233,3 +233,101 @@ def test_an_api_failure_is_shown_as_an_error_not_a_crash(
     # a traceback on screen hides the one actionable line.
     assert not app.exception
     assert any("make api" in error.value for error in app.error)
+
+
+def _agent_payload(**overrides: Any) -> dict[str, Any]:
+    payload = {
+        "question": "Rodri nasıl bir oyuncu?",
+        "status": "answered",
+        "answer": "Rodri 2.400 dakikada 54,2 pas/90 yaptı (yüzdelik 81, grup n=47).",
+        "error": None,
+        "tool_calls": [
+            {
+                "step": 1,
+                "name": "player_profile",
+                "arguments": {"player": "Rodri"},
+                "ok": True,
+                "result": '{"minutes_played": 2400}',
+                "error": None,
+                "elapsed_s": 0.6,
+            }
+        ],
+        "steps_used": 1,
+        "max_steps": 6,
+        "model": "stub",
+        "elapsed_s": 4.2,
+        "prompt_tokens": 1200,
+        "completion_tokens": 160,
+        "dropped_parameters": [],
+        "data_attribution": "openplay (Noah Bair)",
+        "generated_at": datetime.now(UTC).isoformat(),
+    }
+    return {**payload, **overrides}
+
+
+def test_the_agent_tab_shows_the_tool_trace_with_the_answer(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    monkeypatch.setattr(ui_client, "ask_agent", lambda *a, **k: _agent_payload())
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="agent-question").input("Rodri nasıl bir oyuncu?").run()
+    app.button(key="agent-run").click().run()
+    assert not app.exception
+    # The answer is on screen *and* so is what the tool returned. The project
+    # rule is that the model writes no numbers; on screen that is only visible
+    # if the tool result is there to check the sentence against.
+    assert any("54,2 pas/90" in block.value for block in app.markdown)
+    assert any('"minutes_played": 2400' in block.value for block in app.code)
+    assert any("1/6 tur" in caption.value for caption in app.caption)
+
+
+def test_a_failed_tool_call_is_shown_verbatim_as_a_warning(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    # "played 200 minutes, below the 900-minute threshold" is the answer to the
+    # question, not a glitch. Summarising it away removes the one line that
+    # tells the user why there is no similarity list.
+    reason = "player 7 played 200 minutes, below the 900-minute threshold"
+    monkeypatch.setattr(
+        ui_client,
+        "ask_agent",
+        lambda *a, **k: _agent_payload(
+            tool_calls=[
+                {
+                    "step": 1,
+                    "name": "similar_players",
+                    "arguments": {"player": "X"},
+                    "ok": False,
+                    "result": None,
+                    "error": reason,
+                    "elapsed_s": 0.2,
+                }
+            ],
+            answer="Bu oyuncu için benzerlik listesi üretilemez: 200 dakika oynadı.",
+        ),
+    )
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="agent-question").input("X'in benzerleri?").run()
+    app.button(key="agent-run").click().run()
+    assert not app.exception
+    assert any(reason in warning.value for warning in app.warning)
+
+
+def test_the_agent_step_limit_is_shown_as_an_error_with_the_tools_it_used(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    def exhausted(*args: object, **kwargs: object) -> None:
+        raise ui_client.ApiError(
+            "Ajan adım bütçesini tüketti: budget of 6 tool rounds "
+            "(çağrılan araçlar: sql_query, player_profile)"
+        )
+
+    monkeypatch.setattr(ui_client, "ask_agent", exhausted)
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="agent-question").input("çok katmanlı bir soru").run()
+    app.button(key="agent-run").click().run()
+    assert not app.exception
+    assert any("sql_query, player_profile" in error.value for error in app.error)

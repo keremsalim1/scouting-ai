@@ -1,0 +1,38 @@
+# Agent loop parameters (day 13). Runtime authority, not documentation - the
+# same posture config/metrics.yaml and config/rag.yaml take. Day 16 measures
+# tool choice and task success against these numbers, so changing a limit must
+# not need a code edit.
+version: 1
+
+# How many tool rounds the loop may run before it halts. The plan's budget is
+# six. Counted in rounds, not individual calls: one round can ask for several
+# tools in parallel, and a model that asks for a profile and the similarity
+# list at once has not used more of the question's budget than one that asks
+# for a profile twice.
+max_steps: 6
+
+# How many tool calls a single round may contain. A model that emits twenty
+# calls in one turn would blow past the row and token budgets inside a step
+# the limit above counts as one.
+max_calls_per_step: 4
+
+# Defaults for the tools that take a tuning knob. These exist so the model
+# does not have to invent them: an argument the schema does not require is an
+# argument the model cannot get wrong.
+similar_default_n: 10
+# `role` is the weighting day 8's position-consistency run scored highest.
+similar_weighting: role
+# Fixed rather than exposed as a tool argument. Day 10 measured abstention to
+# be trustworthy only under hybrid_rerank (cosine distributions overlap -
+# D-035), so letting the model pick `dense` for speed would let it quietly
+# downgrade the one guarantee that keeps it from inventing methodology.
+methodology_mode: hybrid_rerank
+
+# Rows a single sql_query result may hand back to the model. Below the API's
+# own limit on purpose: these rows are retyped into a prompt on every later
+# round, so the cost of a wide result is paid repeatedly.
+max_sql_rows: 20
+# Characters a single tool result may contribute to the transcript. A 38-metric
+# profile is ~3 KB of JSON; three of them plus five kb passages would crowd out
+# the question itself.
+max_tool_chars: 12000

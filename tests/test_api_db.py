@@ -18,7 +18,9 @@ rebuilt for reasons that have nothing to do with the API.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterator
+from typing import ClassVar
 
 import numpy as np
 import psycopg
@@ -323,4 +325,81 @@ def test_openapi_documents_every_endpoint(client: TestClient) -> None:
         "/players/{player_id}/profile",
         "/players/{player_id}/similar",
         "/kb/ask",
+        "/agent",
     }
+
+
+def test_agent_end_to_end_with_the_real_tools(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, qualified: tuple[int, str, str]
+) -> None:
+    """The endpoint, the loop and the real tools - with the model scripted.
+
+    What this catches that the unit tests cannot: the tool layer runs against
+    the loaded database through the API's own connections and privilege
+    levels, and the whole `AgentRun` has to serialise. The model is scripted
+    because what it would *say* is day 16's measurement, and buying it here
+    would make this test depend on a provider's uptime.
+    """
+    from football_ai.agents.llm import AssistantTurn, ToolCall
+    from football_ai.api import app as app_module
+
+    player_id, comp, season = qualified
+    name = client.get(
+        f"/players/{player_id}/profile", params={"comp": comp, "season": season}
+    ).json()["player"]
+
+    turns = [
+        AssistantTurn(
+            content="",
+            tool_calls=(
+                ToolCall(id="c1", name="player_profile", arguments={"player": str(player_id)}),
+            ),
+        ),
+        AssistantTurn(content=f"{name} profili araç çıktısından okundu."),
+    ]
+
+    class ScriptedClient:
+        model = "scripted"
+        prompt_tokens = 0
+        completion_tokens = 0
+        dropped_parameters: ClassVar[list[str]] = []
+
+        def complete(self, messages: list[dict], tools: list[dict]) -> AssistantTurn:
+            # The tool schemas have to reach the model, otherwise the endpoint
+            # has wired a decision maker with nothing to decide between.
+            assert {schema["function"]["name"] for schema in tools} == {
+                "sql_query",
+                "player_profile",
+                "similar_players",
+                "methodology_search",
+            }
+            return turns.pop(0)
+
+    monkeypatch.setattr(app_module, "LiteLLMToolClient", ScriptedClient, raising=False)
+    monkeypatch.setattr(
+        app_module,
+        "run_agent",
+        lambda question, **kwargs: _run_agent_with(question, ScriptedClient(), **kwargs),
+    )
+
+    response = client.post("/agent", json={"question": f"{name} nasıl bir oyuncu?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["status"] == "answered"
+    assert body["steps_used"] == 1
+    record = body["tool_calls"][0]
+    assert record["name"] == "player_profile"
+    assert record["ok"] is True
+    # The tool's own output, produced against the real database, is part of
+    # the response: that is what makes "the LLM produced no numbers" checkable.
+    payload = json.loads(record["result"])
+    assert payload["player"] == name
+    assert payload["minutes_played"] >= 900
+    assert payload["data_attribution"] == "openplay (Noah Bair)"
+
+
+def _run_agent_with(question: str, scripted: object, **kwargs: object):
+    from football_ai.agents.graph import run_agent
+
+    kwargs.pop("client", None)
+    return run_agent(question, client=scripted, **kwargs)

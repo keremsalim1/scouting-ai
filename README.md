@@ -10,10 +10,11 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 12 complete — FastAPI + Streamlit over the whole engine.**
-Five endpoints (`/sql`, `/players`, `/players/{id}/profile`,
-`/players/{id}/similar`, `/kb/ask`) plus a player page; 634 unit and 201
-database tests green.
+Status: **Day 13 complete — a LangGraph agent over the four measured tools.**
+Six endpoints (`/sql`, `/players`, `/players/{id}/profile`,
+`/players/{id}/similar`, `/kb/ask`, `/agent`), a Streamlit page with an agent
+tab, and a ten-case smoke run on a real model; 715 unit and 221 database tests
+green.
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## Data
@@ -98,8 +99,10 @@ Run `make help` for the current list.
 | `make eval-rag-gold` | validate the RAG gold set: no model (what CI runs) |
 | `make eval-rag` | 50-question retrieval ablation, 3 modes × thresholds on/off, free |
 | `make eval-rag-sweep` | one-factor sweep of `rrf_k`, candidate depth, rerank depth |
+| `make agent Q="..."` | one question through the LangGraph agent, with its tool trace |
+| `make agent-smoke` | 10 smoke cases + the step limit → `reports/agent_smoke.md` |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
-| `make ui` | Streamlit player page — needs `make api` in another terminal |
+| `make ui` | Streamlit page: agent, profile, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
 | `make test-data` | tests against the real OpenPlay dataset |
 | `make test-db` | tests against the loaded database |
@@ -490,6 +493,7 @@ that falls behind is always the one nothing measures.
 | `GET /players/{id}/similar` | day 8's neighbours, `weighting=role\|equal\|pca` | 253 ms |
 | `POST /kb/ask` | day 10's retrieval; `mode=hybrid_rerank` (default) / `hybrid` / `dense` | 0.3 s dense, 27–39 s reranked |
 | `POST /sql` | day 5's guarded text-to-SQL, query returned with the rows | 28.9 s (`gemini-3.1-flash-lite`) |
+| `POST /agent` | day 13's agent: it picks the tools, the whole trace comes back | 5–47 s, see below |
 
 Measured over HTTP against a live uvicorn, single samples on a laptop also
 running Docker. The reranked path is slow by design and the cost is known
@@ -498,7 +502,7 @@ says what that trades away.
 
 **Competition and season are normalized at the boundary, and refused when
 ambiguous.** The data stores `eng` / `esp` / `ita` and `2526`; humans write
-"Premier League" and "2025/26". `api/naming.py` translates once and raises on
+"Premier League" and "2025/26". `football_ai/naming.py` translates once and raises on
 anything it cannot translate, because `comp = 'Premier League'` matches no rows
 rather than erroring — a 404 for a player who exists. `season = "2025"` is
 refused rather than guessed: it names neither half of a season boundary.
@@ -557,6 +561,115 @@ stubbed — CI has neither an API key nor 2.8 GB of weights, and `make eval-sql`
 / `make eval-rag` already measure what those produce. The Streamlit page runs
 headlessly under Streamlit's own `AppTest`, which is the only thing that would
 catch a renamed response field in a widget call.
+
+## Day 13 — the agent
+
+```
+make agent Q="Rodri'ye benzeyen oyuncular kimler?"
+make agent-smoke                      # 10 cases + the step limit, real model calls
+```
+
+One decision maker over the four tools that were each measured on an earlier
+day. The agent chooses *which* tool; the tools still produce every number.
+
+```
+START -> plan --(asked for tools, budget left)--> act --+
+           |                                            |
+           |                                  (back to plan, up to 6 rounds)
+           +--(wrote prose)-----------------------------> END
+         plan --(budget spent)------------------------> halt -> END
+```
+
+`plan` is the only node that talks to the model, `act` the only one that
+touches the database. That split is why the whole loop — branching, the step
+limit, transcript bookkeeping — is tested by a scripted client at zero cost,
+and it is the boundary day 21 will trace.
+
+| Tool | What it is | Day |
+| --- | --- | --- |
+| `sql_query` | guarded natural-language → SELECT, rows returned with the query | 5/6 |
+| `player_profile` | per-90 metrics with percentiles and the comparison group size | 7 |
+| `similar_players` | style neighbours across all three leagues | 8 |
+| `methodology_search` | cited `kb/` passages, or a measured abstention | 10 |
+
+`xg_analysis` and `make_chart` are **not registered** — they arrive on day 15
+by appending to one tuple. A registered tool that raises "not built yet" is a
+tool the model will choose and a user will wait for.
+
+**The budget is counted in tool rounds, not tool calls.** A model that asks
+for a profile and the similarity list in one turn has not spent more of the
+question than one that asks for the profile twice. The cost of that choice got
+measured immediately: `max_steps: 1` alone cannot be exceeded, because the
+model happily asks for three tools in a single turn and that *is* one round.
+The step-limit smoke case lowers the parallel cap too.
+
+**The step limit halts; it does not force a closing answer.** Reaching it
+means the model is looping, and an answer squeezed out of a looping model has
+no tool result behind it. `/agent` maps it to **409** with the trace attached —
+an empty 200 is never an answer, but nothing is broken either.
+
+**Tool failures become text the model can act on.** "Below the 900-minute
+threshold" has to reach the user as a reason, not as silence or as a different
+player's numbers. Measured: asked for neighbours of a 40-minute player, the
+agent answered that the 900-minute threshold was not met and stopped.
+
+### Measured
+
+`gemini/gemini-3.1-flash-lite`, 11 cases, real database, `reports/agent_smoke.md`:
+
+| | |
+| --- | --- |
+| smoke cases passed | **11/11** (first run 9/11) |
+| tool choice correct | 11/11 — no methodology question went to SQL, no "what kind of player" became a count |
+| latency, single-tool questions | 5–18 s |
+| latency, `methodology_search` questions | 19–47 s (reranker on CPU) |
+| wall clock, whole run | 150 s |
+| tokens | 285k prompt + 37k completion |
+
+The five players in the leaderboard answer were checked against the database:
+names, goals, minutes and matches all matched exactly.
+
+### The two failures in the first run were both real
+
+**The agent was translating methodology queries into English, and that caused
+abstention.** Asked "Bu sistemde pres (pressure) verisi var mı?", it called
+`methodology_search("pressure data")`:
+
+| query | relevance score | threshold 0.0753 |
+| --- | --- | --- |
+| `pressure data` | **0.0544** | abstained |
+| `pres verisi var mı?` | 0.8888 | scope note at rank 2 |
+| the user's full sentence | **0.9278** | scope note at rank 2 |
+
+The corpus states plainly that there is no pressure data. The translated query
+scored it as *never documented*, and the agent wrote a fluent "there is no
+record of that in the knowledge base" — getting day 12's handoff exactly
+backwards. Day 11 calibrated on five query shapes, **all Turkish**; a
+translated paraphrase is a sixth shape nothing was measured on. The fix is one
+paragraph in the system prompt. Retrieval code and `config/rag.yaml` are
+unchanged.
+
+**And the smoke check was asking the wrong question.** That fluent wrong
+answer *passed* a `must_contain: ["yok"]` check, because "bulunmamaktadır"
+means the same thing. The check is now structural (`must_cite`): a
+`methodology_search` must have come back with passages. Day 12's rule that
+cited refusal fails in two separable ways — abstaining is calibration,
+answering without the scope passage is ranking — is invisible to a keyword
+search over the answer.
+
+**So the day-12 debt is paid, and it is visible in the trace.** Same question,
+after the fix:
+
+```
+step 1: methodology_search({"query": "pres verisi var mı?"}) -> ok in 16.5s
+```
+> Bu sistemde pres (pressure) verisi bulunmamaktadır. "Kapsam ve sınırlar — bu
+> projede ne var, ne yok" başlıklı proje notuna göre…
+
+A third finding was silent: `json.dumps(default=str)` turned Postgres
+`numeric` into `"909"`, so every count the model reasoned over was a string.
+Nothing failed — a model quotes a string just as happily — and a database test
+caught it.
 
 ## Day 1 — data validation
 

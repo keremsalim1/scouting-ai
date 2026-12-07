@@ -162,3 +162,50 @@ def test_metric_table_carries_the_comparison_group_size() -> None:
 def test_tables_are_empty_not_broken_for_a_profile_without_metrics() -> None:
     assert metric_table(_profile()).empty
     assert category_table(_profile()).empty
+
+
+def test_the_agent_endpoint_gets_its_own_longer_timeout() -> None:
+    # One /agent call can hold a text-to-SQL round (~29 s, day 12) and a
+    # hybrid_rerank round (~14-39 s, day 10), more than once. The 90 s default
+    # would time out on a question that is working correctly.
+    seen: dict[str, object] = {}
+
+    def spy(method: str, path: str, **kwargs: object) -> dict[str, str]:
+        seen.update({"method": method, "path": path, **kwargs})
+        return {"answer": "ok"}
+
+    original = ui_client.request
+    try:
+        ui_client.request = spy  # type: ignore[assignment]
+        assert ui_client.ask_agent("soru") == {"answer": "ok"}
+    finally:
+        ui_client.request = original  # type: ignore[assignment]
+
+    assert (seen["method"], seen["path"]) == ("POST", "/agent")
+    assert seen["timeout"] == 300.0
+    assert seen["timeout"] > ui_client.DEFAULT_TIMEOUT_S
+
+
+def test_the_agent_step_limit_detail_is_unpacked_for_the_screen() -> None:
+    # /agent's 409 carries a structured detail. A UI that printed the dict
+    # would show "{'message': ...}" and bury the one thing a reader wants:
+    # how far the loop got before it gave up.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            409,
+            json={
+                "detail": {
+                    "message": "budget of 6 tool rounds",
+                    "steps_used": 6,
+                    "max_steps": 6,
+                    "tools_used": ["sql_query", "player_profile"],
+                }
+            },
+        )
+
+    with _client(handler) as http, pytest.raises(ui_client.ApiError) as excinfo:
+        ui_client.ask_agent("soru", client=http)
+    message = str(excinfo.value)
+    assert "Ajan adım bütçesini tüketti" in message
+    assert "budget of 6 tool rounds" in message
+    assert "sql_query, player_profile" in message

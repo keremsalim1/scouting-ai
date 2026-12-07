@@ -1,4 +1,4 @@
-"""Streamlit player page: profile, radar, similar players, SQL and methodology.
+"""Streamlit page: agent, profile, radar, similar players, SQL and methodology.
 
     make ui        # needs `make api` running in another terminal
 
@@ -25,7 +25,7 @@ matplotlib.use("Agg", force=True)
 import pandas as pd
 import streamlit as st
 
-from football_ai.api.naming import COMP_NAMES, comp_name, season_label
+from football_ai.naming import COMP_NAMES, comp_name, season_label
 from football_ai.scouting.profile import PlayerProfile
 from football_ai.scouting.radar import plot_radar
 from football_ai.ui import client
@@ -210,6 +210,56 @@ def _kb_tab() -> None:
             st.markdown(passage["content"])
 
 
+def _agent_tab() -> None:
+    """The agent page shows the trace above the answer, not below it.
+
+    The project rule is that every number comes from a tool. On screen that
+    rule is only visible if the tool calls are there to look at, so they are
+    rendered first and expanded by default rather than hidden behind a
+    "details" toggle.
+    """
+    question = st.text_input(
+        "Soru",
+        placeholder="Rodri ne tür bir orta saha? Benzerleri kimler?",
+        key="agent-question",
+    )
+    st.caption(
+        "Ajan araçları kendisi seçer: sql_query · player_profile · "
+        "similar_players · methodology_search. Sayılar araçlardan gelir, "
+        "modelden değil."
+    )
+    if not st.button("Sor", key="agent-run") or not question.strip():
+        return
+    with st.spinner("Ajan araçları çağırıyor... (birkaç dakika sürebilir)"):
+        try:
+            payload = client.ask_agent(question)
+        except client.ApiError as exc:
+            st.error(str(exc))
+            return
+
+    st.caption(
+        f"{payload['model']} · {payload['elapsed_s']:.1f} sn · "
+        f"{payload['steps_used']}/{payload['max_steps']} tur · "
+        f"{len(payload['tool_calls'])} araç çağrısı · "
+        f"{payload['prompt_tokens']}+{payload['completion_tokens']} token"
+    )
+    if payload.get("dropped_parameters"):
+        st.caption(f"düşürülen parametreler: {', '.join(payload['dropped_parameters'])}")
+
+    for record in payload["tool_calls"]:
+        label = f"{record['step']}. {record['name']} — {record['elapsed_s']:.1f} sn"
+        with st.expander(label, expanded=not record["ok"]):
+            st.json(record["arguments"])
+            if record["ok"]:
+                st.code(record["result"], language="json")
+            else:
+                # Shown verbatim: "below the 900-minute threshold" is the
+                # answer to the question, not a glitch to be summarised away.
+                st.warning(record["error"])
+
+    st.markdown(payload["answer"])
+
+
 def main() -> None:
     st.set_page_config(page_title="Football Intelligence AI", layout="wide")
     st.title("Football Intelligence AI")
@@ -245,9 +295,11 @@ def main() -> None:
         except client.ApiError as exc:
             st.caption(f"API: {exc}")
 
-    profile_tab, similar_tab, sql_tab, kb_tab = st.tabs(
-        ["Profil", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
+    agent_tab, profile_tab, similar_tab, sql_tab, kb_tab = st.tabs(
+        ["Ajan", "Profil", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
     )
+    with agent_tab:
+        _agent_tab()
     with profile_tab:
         if selected:
             _profile_tab(selected["player_id"], selected["comp"])

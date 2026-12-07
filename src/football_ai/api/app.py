@@ -1,4 +1,4 @@
-"""FastAPI application: four tools, one privilege boundary.
+"""FastAPI application: four tools, one agent, one privilege boundary.
 
 Design notes worth keeping:
 
@@ -6,7 +6,9 @@ Design notes worth keeping:
 tool that was measured on an earlier day, and maps its exceptions onto status
 codes. No endpoint computes a football number, because then the number would
 have two definitions (CLAUDE.md: the LLM - and by extension the transport -
-produces no numbers).
+produces no numbers). `/agent` is the one endpoint that chooses *which* tool
+to call, and it returns the whole tool trace so the claim above stays
+checkable.
 
 **Every failure gets a status code that says whose problem it is.** 404 means
 "no such player in that competition and season"; 422 means "that player exists
@@ -30,6 +32,11 @@ import psycopg
 from fastapi import FastAPI, HTTPException, Path, Query
 from psycopg.rows import dict_row
 
+from football_ai.agents.config import load as load_agent_config
+from football_ai.agents.graph import run_agent
+from football_ai.agents.llm import ToolCallingUnsupported
+from football_ai.agents.state import AgentRun
+from football_ai.agents.tools import ToolContext
 from football_ai.api.deps import (
     CatalogConn,
     CompCode,
@@ -41,6 +48,7 @@ from football_ai.api.deps import (
     max_sql_rows,
 )
 from football_ai.api.models import (
+    AgentRequest,
     HealthResponse,
     KbRequest,
     PlayerHit,
@@ -275,6 +283,61 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
         except TextSearchConfigMismatchError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.post("/agent", response_model=AgentRun, tags=["agent"])
+    def agent(
+        payload: AgentRequest,
+        read_conn: ReadOnlyConn,
+        describe_conn: CatalogConn,
+        cache: Models,
+        season: SeasonCode,
+    ) -> AgentRun:
+        """Day 13's agent: it picks the tools, the tools produce the numbers.
+
+        The whole trace comes back, not just the prose. "The LLM produces no
+        numbers" is only a checkable claim if what each tool returned sits
+        next to the sentence written from it - day 14's report schema and day
+        17's numeric validator both read `tool_calls`.
+
+        Status codes follow the same rule as the rest of the API: the code
+        says whose problem it is. 409 is the agent's own loop giving up at its
+        budget; 502 is the provider; 503 is a misconfigured model that cannot
+        call tools at all; 429 is the daily quota. An empty 200 is never an
+        answer, which is why a step limit is not one.
+        """
+        ctx = ToolContext(
+            read_conn=read_conn,
+            catalog_conn=describe_conn,
+            season=season,
+            config=load_agent_config(),
+            # Wrapped rather than resolved: `cache.embed_fn()` builds bge-m3
+            # and the reranker on first use (~600 MB, ~30 s). Resolving them
+            # here would make every `/agent` request pay for retrieval even
+            # when the agent answers from `sql_query` alone.
+            embed_fn=lambda texts: cache.embed_fn()(texts),
+            rerank_fn=lambda query, passages: cache.rerank_fn()(query, passages),
+            rag_config=cache.rag_config,
+        )
+        try:
+            run = run_agent(payload.question, ctx=ctx)
+        except generate.QuotaExhausted as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except ToolCallingUnsupported as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+        if run.status == "step_limit":
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "message": run.error,
+                    "steps_used": run.steps_used,
+                    "max_steps": run.max_steps,
+                    "tools_used": run.tools_used,
+                },
+            )
+        if run.status == "failed":
+            raise HTTPException(status_code=502, detail=run.error or "the agent produced no answer")
+        return run
 
     return app
 

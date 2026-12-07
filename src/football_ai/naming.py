@@ -6,10 +6,18 @@ pays for this: the schema prompt has to list the real values because
 `where comp = 'Premier League'` returns an empty result rather than an error,
 and a silent empty result is worse than a failure.
 
-So the translation happens exactly once, at the HTTP boundary, and it fails
-loudly. The alternative - letting each endpoint accept whatever arrives - is
-the silent-empty-answer bug with a URL in front of it: `/players/1/profile?
-comp=Premier%20League` would 404 a player who exists.
+So the translation happens exactly once, at the boundary where a human name
+arrives, and it fails loudly. The alternative - letting each endpoint accept
+whatever arrives - is the silent-empty-answer bug with a URL in front of it:
+`/players/1/profile?comp=Premier%20League` would 404 a player who exists.
+
+It sits at package root rather than under `api/` because it has two such
+boundaries, not one: HTTP (day 12) and the agent's tool layer (day 13), which
+resolves "Rodri, La Liga" against the stored codes. Moving it was forced by
+the import cycle that appeared when the agent reached for it - `api/__init__`
+imports the app, the app imports the agent, the agent needed this. No
+compatibility alias was left behind under `api/`: a second import path is the
+copy that drifts.
 """
 
 from __future__ import annotations

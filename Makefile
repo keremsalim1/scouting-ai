@@ -17,7 +17,7 @@ PSQL_DB ?= football
 .PHONY: help db-up db-down db-reset db-shell db-wait migrate etl etl-bench counts \
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
-        eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui \
+        eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke
 
 help:
@@ -42,8 +42,10 @@ help:
 	@echo "eval-sql-batch1/2/3  one day's worth of questions (free tier is 20 req/day)"
 	@echo "eval-sql-merge  stitch the batches into one accuracy number (no LLM call)"
 	@echo "eval-sql-smoke  one question per category: quick regression, 8 requests"
+	@echo "agent      one question through the LangGraph agent: make agent Q=\"...\""
+	@echo "agent-smoke     10 smoke questions + reports/agent_smoke.md (real model calls)"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
-	@echo "ui         Streamlit player page (needs make api in another terminal)"
+	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
 	@echo "lint fmt   ruff check / ruff format"
 	@echo "check      lint + format check + unit tests"
@@ -128,6 +130,16 @@ eval-rag-sweep:
 
 eval-similarity:
 	$(UV) run python scripts/eval_similarity.py
+
+# One question through the day 13 agent, with its tool trace. Needs an LLM key.
+# TRACE=--show-results also prints what each tool returned.
+agent:
+	$(UV) run python scripts/agent.py $(TRACE) -- "$(Q)"
+
+# Ten smoke questions covering every tool, the two refusal shapes and the step
+# limit. Writes reports/agent_smoke.md. Costs real model calls.
+agent-smoke:
+	$(UV) run python scripts/agent_smoke.py $(ARGS)
 
 eval-sql:
 	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG)

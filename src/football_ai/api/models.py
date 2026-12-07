@@ -67,6 +67,18 @@ class KbRequest(BaseModel):
     mode: str | None = None
 
 
+class AgentRequest(BaseModel):
+    """One question for the day 13 agent.
+
+    No tool list, no step budget, no model: all three are server-side config.
+    A caller who could raise the step budget could spend the project's whole
+    LLM allowance on one question, and a caller who could pick the tools would
+    be doing the planning the agent exists to do.
+    """
+
+    question: str = Field(min_length=3, max_length=500)
+
+
 class HealthResponse(BaseModel):
     """What a probe needs to know before trusting an answer.
 

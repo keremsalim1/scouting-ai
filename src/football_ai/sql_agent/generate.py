@@ -171,7 +171,7 @@ _DAILY_QUOTA_MARKERS = (
 )
 
 
-def _is_daily_quota(exc: Exception) -> bool:
+def is_daily_quota(exc: Exception) -> bool:
     """Is this a daily allowance error rather than a per-minute one?"""
     text = str(exc).lower()
     if "429" not in text and "ratelimit" not in text and "quota" not in text:
@@ -183,7 +183,7 @@ def _is_daily_quota(exc: Exception) -> bool:
     return bool(re.search(r"retry in \d+h", text))
 
 
-def _is_transient(exc: Exception) -> bool:
+def is_transient(exc: Exception) -> bool:
     """Is this worth retrying, or is retrying just a slower failure?
 
     Overload (503), rate limiting (429), gateway errors and timeouts clear on
@@ -213,7 +213,7 @@ def _is_transient(exc: Exception) -> bool:
     return any(marker in text for marker in transient_markers)
 
 
-def _is_unsupported(exc: Exception, parameter: str) -> bool:
+def is_unsupported(exc: Exception, parameter: str) -> bool:
     """Does this exception mean the provider rejected `parameter`?
 
     Matched on the message rather than the exception class: the class lives in
@@ -365,7 +365,7 @@ class LiteLLMClient:
                     (
                         name
                         for name in ("temperature", "reasoning_effort")
-                        if _is_unsupported(exc, name) and getattr(self, f"{name}_supported")
+                        if is_unsupported(exc, name) and getattr(self, f"{name}_supported")
                     ),
                     None,
                 )
@@ -375,9 +375,9 @@ class LiteLLMClient:
                 # Checked before the transient branch: a daily 429 matches the
                 # transient markers ("429", "rate limit") but retrying it
                 # spends calls from an allowance that is already gone.
-                if _is_daily_quota(exc):
+                if is_daily_quota(exc):
                     raise QuotaExhausted(str(exc)) from exc
-                if attempts_left > 0 and _is_transient(exc):
+                if attempts_left > 0 and is_transient(exc):
                     attempts_left -= 1
                     self.retries_used += 1
                     self._sleep(backoff)

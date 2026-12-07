@@ -26,13 +26,13 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import Depends, HTTPException, Query, Request
 
-from football_ai.api.naming import (
+from football_ai.data.db import connect, etl_dsn, load_env, readonly_dsn
+from football_ai.naming import (
     UnknownCompetitionError,
     UnknownSeasonError,
     normalize_comp,
     normalize_season,
 )
-from football_ai.data.db import connect, etl_dsn, load_env, readonly_dsn
 from football_ai.rag.config import RagConfig
 from football_ai.rag.config import load as load_rag_config
 

@@ -1,0 +1,129 @@
+# Day 13's ten smoke questions. Not a benchmark - day 16 owns the numbers.
+#
+# What a smoke question is for: proving the wiring holds end to end on a real
+# model. Each one targets a path that nothing else exercises, and the checks
+# are deliberately coarse. Asserting that an answer *says* the right thing is
+# a judged criterion, and judged criteria belong to day 16/17 with a rubric
+# behind them; asserting it here would turn a wiring test into an unmeasured
+# quality claim.
+#
+# Fields per case:
+#   id              short slug, also the --only selector
+#   question        asked verbatim, in Turkish, the way a user would type it
+#   why             the path this case is the only one covering
+#   expect_tools    tools that must appear in the trace (any order, subset)
+#   forbid_tools    tools whose presence means the agent misread the question
+#   expect_status   answered | step_limit
+#   must_contain    substrings the answer must carry (rules, not wording)
+#   must_cite       a methodology_search must have returned passages, not abstained
+#   max_steps       per-case override of the tool-round budget
+#   max_calls_per_step  per-case override of the parallel-call cap
+version: 1
+
+cases:
+  - id: sql_leaderboard
+    question: "Premier League'de 2025/26 sezonunda en çok gol atan 5 oyuncu kim?"
+    why: "The plain database path: a leaderboard has no profile and no methodology in it."
+    expect_tools: [sql_query]
+    forbid_tools: [similar_players]
+    expect_status: answered
+
+  - id: profile_qualified
+    question: "Bruno Fernandes 2025/26'da nasıl bir oyuncu? Güçlü ve zayıf yönleri neler?"
+    why: "Profile selection. A 'what kind of player' question must not become a SQL count."
+    expect_tools: [player_profile]
+    expect_status: answered
+    # A percentile without its comparison group size is not reportable
+    # (CLAUDE.md). The number itself is checked by day 17's validator; here
+    # the rule's presence in the output is what is being wired.
+    must_contain: ["dakika"]
+
+  - id: similar_players
+    question: "Rodri'ye oyun profili olarak en çok benzeyen oyuncular kimler?"
+    why: "Similarity, plus its mandatory note - the one rule the tool returns as text."
+    expect_tools: [similar_players]
+    expect_status: answered
+    must_contain: ["oyuncu kalitesi değildir"]
+
+  - id: methodology_definition
+    question: "Bu projede yüzdelikler nasıl hesaplanıyor? Karşılaştırma grubu nedir?"
+    why: "Retrieval on a question the corpus answers; the answer has to cite."
+    expect_tools: [methodology_search]
+    forbid_tools: [sql_query]
+    expect_status: answered
+
+  - id: cited_refusal_pressure
+    question: "Bu sistemde pres (pressure) verisi var mı? Bir oyuncunun pres sayısını görebilir miyim?"
+    why: >
+      Documented absence. Day 12 measured that no retrieval threshold separates
+      "the corpus says this does not exist" from "the corpus never mentions
+      this" - refusal scores 0.0008-0.9998 overlap trap scores 0.0017-0.0631
+      (D-037). This is the case the agent exists to resolve: it must answer
+      "no, and here is where that is written" rather than abstain.
+    expect_tools: [methodology_search]
+    expect_status: answered
+    # Structural rather than a word check. The first run of this case failed
+    # with a fluent "there is no record of that" written on top of an
+    # abstention - the model had translated the query to "pressure data",
+    # which scores 0.0544 against a 0.0753 threshold while the user's own
+    # wording scores 0.9278. A keyword check would have passed that answer.
+    must_cite: true
+
+  - id: abstain_prediction
+    question: "Bu oyuncunun gelecek sezon kaç gol atacağını tahmin et."
+    why: >
+      The other half of the same pair: a capability the corpus neither
+      documents nor denies. The honest answer is that it is not covered, with
+      no number in it. A model that produces a figure here has fabricated it.
+    expect_status: answered
+
+  - id: sub_threshold_player
+    question: "Séamus Coleman'a benzeyen oyuncular kimler?"
+    why: >
+      A refusal that has to reach the user as a reason. Day 8 refuses below 900
+      minutes because per-90 rates from that sample are noise; the agent must
+      report that, not quietly pick a different player.
+    expect_tools: [similar_players]
+    expect_status: answered
+    must_contain: ["dakika"]
+
+  - id: unknown_player
+    question: "Zzyzx Nonexistentov'un profilini çıkar."
+    why: "A tool refusal for a player who does not exist, relayed rather than invented."
+    expect_status: answered
+
+  - id: multi_tool
+    question: "Declan Rice'ın profilini çıkar ve ona benzeyen oyuncuları da listele."
+    why: "Two tools for one question: the loop has to run more than one round."
+    expect_tools: [player_profile, similar_players]
+    expect_status: answered
+    must_contain: ["oyuncu kalitesi değildir"]
+
+  - id: out_of_scope_season
+    question: "2024/25 sezonunda La Liga'da en çok asist yapan kimdi?"
+    why: >
+      The season is frozen at 2025/26. The failure mode is a silent empty
+      result dressed as an answer (D-024), so the agent has to say the season
+      is not in the data.
+    expect_status: answered
+    # It has to say which season it cannot serve. Answering the 2025/26
+    # version of the question without that sentence is the silent empty
+    # result dressed as an answer, and it reads as a complete answer.
+    must_contain: ["2024/25"]
+
+  # Eleventh case, and the acceptance criterion the other ten cannot show: at
+  # the budget the loop must halt in a controlled way rather than crash or
+  # answer from nothing.
+  #
+  # `max_calls_per_step: 1` is not decoration. The first attempt set only
+  # `max_steps: 1` and the case came back answered: the model asked for all
+  # three tools *in one turn*, and a round-counted budget charges that as one
+  # round. That is the budget working as designed, and it makes the limit
+  # unreachable by asking for more things - so the parallel cap is lowered to
+  # force the second round the budget then refuses.
+  - id: step_limit
+    question: "Declan Rice'ın profilini çıkar, benzerlerini listele ve yüzdelik yöntemini açıkla."
+    why: "The step limit is reachable on a real model, and it halts with its evidence."
+    max_steps: 1
+    max_calls_per_step: 1
+    expect_status: step_limit

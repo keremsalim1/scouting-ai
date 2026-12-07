@@ -1206,3 +1206,53 @@ Kabul kriteri karşılandı: recall@5 %94,0 (eşik %85), tuzak reddetme 4/4 (eş
 **Testler.** 634 birim + 201 veritabanı testi yeşil; `make eval-rag-gold` bulgusuz (50 soru + 11 atıflı ret + 4 tuzak, 61 chunk referansı canlı korpusta çözüldü).
 
 **Tarih.** 2026-12-07
+
+## D-038: LangGraph ajanı — native tool calling, tur bazlı bütçe, ve Gün 12'nin bıraktığı ayrımın kapanması
+
+**Bağlam.** Gün 5–12 dört aracı tek tek ölçtü: güvenli text-to-SQL (Gün 5/6), `player_profile` (Gün 7), `similar_players` (Gün 8), `methodology_search` (Gün 10). Her birini çağırmak için kullanıcının hangi aracı istediğini bilmesi gerekiyordu. Gün 13'ün işi aracı *seçen* katmanı koymak — ve Gün 12'nin açıkça Gün 13'e bıraktığı bir borcu ödemek: belgelenmiş yokluğu (korpus "bu yok" diyor) hiç belgelenmemişten (korpus konudan hiç söz etmiyor) ayırmak. O ayrımın eşikle yapılamayacağı ölçülmüştü (ret puanları 0,0008–0,9998, tuzak 0,0017–0,0631, örtüşüyor), çünkü ayrımı yapacak şey pasajı *okumak*.
+
+**Karar.**
+
+**1. Araç seçimi native tool calling ile, JSON planı ile değil.** Sağlayıcı argümanları beyan edilen şemaya karşı doğruluyor ve yapılandırılmış nesne döndürüyor; bozuk bir çağrı sağlayıcının hatası oluyor, bizim parser'ımızın sessizce kabul ettiği bir şey değil. Bedeli: şemalar sağlayıcıların gerçekten uyguladığı daraltılmış lehçede kalmak zorunda. Bu yüzden **argüman tipleri düz**: `str | None` yok, iç içe model yok, union yok — hepsi JSON Schema'da `anyOf`/`$defs` üretiyor ve reddedilen bir şema tek argümanı değil tüm çağrıyı düşürüyor. Yokluk boş string veya 0 ile ifade ediliyor, varsayılanı handler koyuyor: **şemanın istemediği argüman modelin yanlış yapamadığı argümandır.**
+
+**2. Üç düğüm: `plan` → `act` → `plan`, bütçe dolunca `halt`.** `plan` modelle konuşan tek düğüm, `act` veritabanına dokunan tek düğüm. Ayrı tutmanın bedeli bir boş düğüm değil, karşılığı şu: döngünün dallanması, adım sınırı ve transkript muhasebesi sağlayıcıdan bağımsız, dolayısıyla senaryolu bir istemciyle **sıfır maliyetle** test edilebiliyor (14 birim testi). Gün 21'in izleyeceği sınır da aynı yer.
+
+**3. Bütçe turla sayılıyor, çağrıyla değil.** Bir turda dört araç isteyen model, bir araç isteyenin dört katı bütçe harcamıyor; profil ile benzerlik listesini birlikte istemek profili iki kez istemekten kötü bir davranış değil. **Bunun bedeli ölçüldü ve duman setinin 11. vakasını iki kez yazdırdı:** `max_steps: 1` tek başına aşılamıyor, çünkü model üç aracı tek turda istedi ve bütçe bunu bir tur sayıyor — doğru davranış, ama adım sınırını "daha çok şey isteyerek" ulaşılamaz yapıyor. Vaka artık `max_calls_per_step: 1` de veriyor.
+
+**4. Adım sınırı durma, zorlanmış kapanış cevabı değil.** Sınırda modele "bütçen doldu, yine de cevap ver" demek cazip; reddedildi. Sınıra ulaşmak modelin döngüde olduğu anlamına gelir ve döngüdeki bir modelden zorla alınan kapanış cevabı **arkasında araç çıktısı olmayan metindir** — sistem prompt'unun ilk paragrafının yasakladığı tam olarak bu. Döngü `status="step_limit"` ile duruyor, o ana kadarki araç kanıtı dönüyor, API bunu **409** yapıyor: boş 200 asla cevap değil, ama bozulan bir şey de yok — bilinçli var olan bir bütçeye çarpıldı.
+
+**5. Araç hataları modele okunabilir metin olarak dönüyor, istisna olarak kaçmıyor.** Gün 12'nin HTTP kod disiplininin ajan içindeki karşılığı: "900 dakikanın altında" kullanıcıya *sebep* olarak ulaşmak zorunda. Ölçüldü: 40 dakikalık oyuncuda ajan "benzerlik analizi için gereken 900 dakikalık eşiğin altında, listeleyemiyorum" yazdı — başka bir oyuncuya kaymadı.
+
+**6. İsim çözme reddediyor, seçmiyor.** Belirsiz isim adaylar listesiyle geri çevriliyor, en çok dakika oynayan satıra çözülmüyor: yanlış oyuncunun sayılarını doğru oyuncunun adı altına koymak sonraki hiçbir kontrolün yakalamayacağı bir hata.
+
+**7. Retrieval modu ve satır limiti modele açılmıyor.** `hybrid_rerank` `config/agent.yaml`'da sabit: Gün 10 susmanın yalnız o modda güvenilir olduğunu ölçtü (D-035), modele hız için `dense` seçme izni vermek onu uydurmaktan alıkoyan tek garantiyi sessizce düşürme izni olurdu.
+
+**Ölçüm (gemini/gemini-3.1-flash-lite, 11 vaka, gerçek veritabanı).** İlk koşu **9/11**, düzeltmelerden sonra **11/11**. Gecikme: tek araçlı sorular 4,7–8,7 sn; `methodology_search` içeren sorular 19–41 sn (reranker CPU'da). 274.381 prompt + 34.914 completion token. Araç seçimi 11/11 doğru: hiçbir vaka yanlış araca gitmedi, "nasıl bir oyuncu" sorusu SQL'e düşmedi, metodoloji sorusu veritabanına gitmedi. Leaderboard cevabındaki beş oyuncu, gol/dakika/maç sayılarıyla veritabanıyla **birebir** doğrulandı.
+
+**İki başarısızlık, ikisi de gerçek bulgu.**
+
+**(a) Ajan metodoloji sorgusunu İngilizce'ye çeviriyordu, ve bu susmaya yol açtı.** `cited_refusal_pressure` vakası: kullanıcı "Bu sistemde pres (pressure) verisi var mı?" diye sordu, model `methodology_search("pressure data")` çağırdı. Ölçüm:
+
+| sorgu | alaka puanı | eşik 0,0753 |
+| --- | --- | --- |
+| `pressure data` | **0,0544** | sustu |
+| `pres verisi var mı?` | 0,8888 | kapsam notu 2. sırada |
+| kullanıcının tam cümlesi | **0,9278** | kapsam notu 2. sırada |
+
+Korpus pres verisinin olmadığını açıkça yazıyor; çevrilmiş sorgu bunu *hiç belgelenmemiş* gibi puanlattı ve ajan "bilgi tabanımızda kayıt bulunmamaktadır" diye akıcı bir cevap yazdı — **tam olarak Gün 12'nin ajana devrettiği ayrımı ters yönde yapmış oldu.** Gün 11 beş sorgu biçimi üzerinde kalibre etti, **beşi de Türkçe**; çevrilmiş bir parafraz hiç ölçülmemiş altıncı biçim. Düzeltme prompt'ta tek paragraf: metodoloji aracına kullanıcının kendi kelimeleri, kendi dilinde geçirilir.
+
+**(b) Duman kontrolü yanlış şeyi soruyordu.** O akıcı cevap `must_contain: ["yok"]` kontrolünü **geçiyordu** ("bulunmamaktadır" da "yok" demektir). Kontrol yapısala çevrildi (`must_cite`): bir `methodology_search` çağrısı pasaj döndürmüş olmak zorunda. Gün 12'nin iki ayrı başarısızlık kuralı burada da geçerli — susmak kalibrasyon sorunu, kapsam pasajı olmadan cevaplamak sıralama sorunu; cevabın içinde kelime aramak ikisini de kaçırıyor.
+
+**Alternatifler.**
+- *JSON planı (mevcut `complete()` ile):* daha ucuz ve zayıf modelde daha dayanıklı, ama argüman doğrulamasını sağlayıcıdan bize taşıyor ve planın öğrenme hedefi (tool calling) atlanırdı.
+- *`xg_analysis` ve `make_chart`'ı stub olarak kaydetmek:* reddedildi. Kayıtlı ama "Gün 15'te gelecek" diye hata atan araç, modelin seçeceği ve kullanıcının bekleyeceği araçtır. Kayıt açık uçlu, Gün 15 tek satırla ekler.
+- *Araç sonuçlarını `default=str` ile JSON'a çevirmek:* ilk yazdığım buydu ve **sessiz bir hatayla geri döndü.** Postgres `numeric` → `Decimal` → `"909"`: modelin üzerinde akıl yürüttüğü her sayım string olarak gidiyordu. Hiçbir şey patlamadı, çünkü model bir string'i de aynı rahatlıkla alıntılar. Veritabanı testi yakaladı; `Decimal` artık tam sayıysa `int`, değilse `float`.
+- *`naming.py`'yi `api/` altında bırakmak:* ajan onu import ettiğinde döngü oluştu (`api/__init__` → app → agents → naming). Paket köküne taşındı, geriye uyum aliası **bırakılmadı**: ikinci import yolu sapan kopyadır.
+
+**Sonuç/ölçüm.** Duman koşusu **9/11 → 11/11** (prompt'ta tek paragraf + duman kontrolünde yapısal düzeltme; `config/rag.yaml` ve retrieval kodu değişmedi). Temiz koşu: 150 sn duvar saati, 285.067 prompt + 37.257 completion token, 11 vakanın 11'inde doğru araç. `cited_refusal_pressure` artık kapsam notunu adıyla anarak "pres verisi bulunmamaktadır" diyor — **Gün 12'nin ajana devrettiği ayrım kapandı ve ölçüldü.** `step_limit` araç kanıtıyla kontrollü duruyor, çökme yok.
+
+İlginç bir yan gözlem: `out_of_scope_season` temiz koşuda **sıfır araç çağrısıyla** cevaplandı ("yalnızca 2025/26 kapsanıyor") — ilk koşuda aynı soruya önce sınırı söyleyip sonra 2025/26 sürümünü cevaplamıştı. İkisi de kabul edilebilir ve ikisi de sınırı söylüyor; bu model varyansı, ve `must_contain: ["2024/25"]` ikisini de tutuyor. Sıfır araçla cevap verilebilmesi "LLM sayı üretmez" kuralını **ihlal etmiyor çünkü cevapta sayı yok**; sayı içeren sıfır-araçlı bir cevap Gün 17'nin sayısal doğrulayıcısının yakalayacağı şey.
+
+715 birim + 221 veritabanı testi yeşil. Maliyet: tek tam koşu ~322k token, ücretsiz katmanda bir günlük kotanın önemli kısmı — bu yüzden `agent-smoke` `--only` ve `--from` ile devam ettirilebilir ve `QuotaExhausted` koşuyu durdurup ne kadarının yapıldığını rapora yazıyor.
+
+**Tarih.** 2026-12-07

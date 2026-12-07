@@ -16,10 +16,12 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from football_ai.agents.llm import ToolCallingUnsupported
+from football_ai.agents.state import AgentRun, ToolCallRecord
 from football_ai.api import deps
 from football_ai.api.app import create_app
-from football_ai.api.models import SqlRequest, SqlResponse
-from football_ai.api.naming import normalize_season
+from football_ai.api.models import AgentRequest, SqlRequest, SqlResponse
+from football_ai.naming import normalize_season
 from football_ai.rag.retrieval import MethodologySearchResult
 from football_ai.scouting import profile as profile_mod
 from football_ai.scouting import similarity as similarity_mod
@@ -422,3 +424,104 @@ def test_profile_and_similarity_reuse_the_tool_models() -> None:
     routes = {r.path: r for r in app.routes if hasattr(r, "response_model")}
     assert routes["/players/{player_id}/profile"].response_model is profile_mod.PlayerProfile
     assert routes["/players/{player_id}/similar"].response_model is similarity_mod.SimilarityResult
+
+
+def _agent_run(**overrides: object) -> AgentRun:
+    base = {
+        "question": "q",
+        "status": "answered",
+        "answer": "Cevap.",
+        "tool_calls": [
+            ToolCallRecord(
+                step=1,
+                name="player_profile",
+                arguments={"player": "X"},
+                ok=True,
+                result='{"minutes_played": 909}',
+                elapsed_s=0.4,
+            )
+        ],
+        "steps_used": 1,
+        "max_steps": 6,
+        "model": "fake",
+        "elapsed_s": 1.2,
+    }
+    return AgentRun(**{**base, **overrides})  # type: ignore[arg-type]
+
+
+def test_agent_returns_the_answer_with_its_tool_trace(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The trace is part of the contract, not debug output: "the LLM produces
+    # no numbers" is only checkable if what each tool returned is returned too.
+    monkeypatch.setattr("football_ai.api.app.run_agent", lambda *a, **k: _agent_run())
+    body = client.post("/agent", json={"question": "Rodri nasıl bir oyuncu?"}).json()
+    assert body["answer"] == "Cevap."
+    assert body["status"] == "answered"
+    assert [call["name"] for call in body["tool_calls"]] == ["player_profile"]
+    assert body["tool_calls"][0]["result"] == '{"minutes_played": 909}'
+    assert body["data_attribution"] == "openplay (Noah Bair)"
+
+
+def test_agent_step_limit_is_409_with_how_far_it_got(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Not a 200. An answerless success would be an empty 200, which this API
+    # never returns; and not a 5xx either, because nothing is broken - the
+    # loop hit a budget that exists on purpose.
+    monkeypatch.setattr(
+        "football_ai.api.app.run_agent",
+        lambda *a, **k: _agent_run(
+            status="step_limit", answer=None, error="budget of 6 tool rounds", steps_used=6
+        ),
+    )
+    response = client.post("/agent", json={"question": "soru?"})
+    assert response.status_code == 409
+    detail = response.json()["detail"]
+    assert detail["steps_used"] == 6
+    assert detail["max_steps"] == 6
+    assert detail["tools_used"] == ["player_profile"]
+
+
+def test_agent_provider_failure_is_502(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        "football_ai.api.app.run_agent",
+        lambda *a, **k: _agent_run(status="failed", answer=None, error="503 overloaded"),
+    )
+    response = client.post("/agent", json={"question": "soru?"})
+    assert response.status_code == 502
+    assert "503 overloaded" in response.json()["detail"]
+
+
+def test_agent_quota_exhaustion_is_429(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    def exhausted(*args: object, **kwargs: object) -> None:
+        raise generate.QuotaExhausted("per day limit")
+
+    monkeypatch.setattr("football_ai.api.app.run_agent", exhausted)
+    assert client.post("/agent", json={"question": "soru?"}).status_code == 429
+
+
+def test_agent_without_tool_calling_support_is_503(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The operator's problem, not the question's: the fix is a different
+    # AGENT_MODEL, so the code has to point at the server rather than the user.
+    def unsupported(*args: object, **kwargs: object) -> None:
+        raise ToolCallingUnsupported("model 'x' does not support tool calling")
+
+    monkeypatch.setattr("football_ai.api.app.run_agent", unsupported)
+    response = client.post("/agent", json={"question": "soru?"})
+    assert response.status_code == 503
+    assert "does not support tool calling" in response.json()["detail"]
+
+
+def test_agent_rejects_a_question_too_short_to_be_one(client: TestClient) -> None:
+    assert client.post("/agent", json={"question": "q"}).status_code == 422
+
+
+def test_agent_exposes_no_knobs_to_the_caller() -> None:
+    # Step budget, model and tool list are server-side config. A caller who
+    # could raise the budget could spend the project's whole LLM allowance on
+    # one question; a caller who could choose the tools would be doing the
+    # planning the agent exists to do.
+    assert set(AgentRequest.model_fields) == {"question"}
