@@ -1,0 +1,132 @@
+"""HTTP client for the API, with failures turned into readable Turkish.
+
+Separate from app.py so it can be tested without starting Streamlit. The
+error translation lives here rather than in the page because the mapping is
+the interesting part: an API that says 422 "below the minutes threshold" and
+a UI that shows "bir şeyler ters gitti" throws away the one piece of
+information the user needs to understand the answer.
+"""
+
+from __future__ import annotations
+
+import os
+from typing import Any
+
+import httpx
+
+DEFAULT_BASE_URL = "http://127.0.0.1:8000"
+
+# Long enough for `hybrid_rerank` on CPU, which day 10 measured at 10.8-35.3 s.
+# A 30 s default would make the default retrieval mode look broken.
+DEFAULT_TIMEOUT_S = 90.0
+
+
+class ApiError(Exception):
+    """A failure already phrased for the person reading the screen."""
+
+
+def base_url() -> str:
+    return os.environ.get("API_BASE_URL", DEFAULT_BASE_URL).rstrip("/")
+
+
+def _explain(response: httpx.Response) -> str:
+    try:
+        payload = response.json()
+    except ValueError:
+        return f"API {response.status_code}: {response.text[:200]}"
+
+    detail = payload.get("detail", payload)
+    if isinstance(detail, list):  # FastAPI validation errors
+        parts = [
+            f"{'.'.join(str(p) for p in item.get('loc', []))}: {item.get('msg')}" for item in detail
+        ]
+        detail = "; ".join(parts)
+
+    prefix = {
+        400: "İstek reddedildi",
+        404: "Bulunamadı",
+        422: "Bu soru bu veriyle cevaplanamaz",
+        429: "LLM kotası tükendi",
+        502: "LLM sağlayıcısı cevap vermedi",
+        503: "Servis hazır değil",
+    }.get(response.status_code, f"API {response.status_code}")
+    return f"{prefix}: {detail}"
+
+
+def request(
+    method: str,
+    path: str,
+    *,
+    params: dict[str, Any] | None = None,
+    json: dict[str, Any] | None = None,
+    timeout: float | None = None,
+    client: httpx.Client | None = None,
+) -> Any:
+    """One call, one place where transport failures become ApiError."""
+    owned = client is None
+    http = client or httpx.Client(base_url=base_url(), timeout=timeout or DEFAULT_TIMEOUT_S)
+    try:
+        response = http.request(method, path, params=params, json=json)
+    except httpx.ConnectError as exc:
+        raise ApiError(f"API'ye ulaşılamıyor ({base_url()}). Başlat: make api") from exc
+    except httpx.TimeoutException as exc:
+        raise ApiError(
+            "API zaman aşımına uğradı. hybrid_rerank CPU'da ~14 sn sürer; "
+            "daha hızlı cevap için dense modunu seçin."
+        ) from exc
+    finally:
+        if owned:
+            http.close()
+
+    if response.status_code >= 400:
+        raise ApiError(_explain(response))
+    return response.json()
+
+
+def search_players(
+    query: str, *, comp: str | None = None, limit: int = 20, client: httpx.Client | None = None
+) -> list[dict[str, Any]]:
+    params: dict[str, Any] = {"q": query, "limit": limit}
+    if comp:
+        params["comp"] = comp
+    return request("GET", "/players", params=params, client=client)
+
+
+def get_profile(
+    player_id: int, comp: str, season: str, *, client: httpx.Client | None = None
+) -> dict[str, Any]:
+    return request(
+        "GET",
+        f"/players/{player_id}/profile",
+        params={"comp": comp, "season": season},
+        client=client,
+    )
+
+
+def get_similar(
+    player_id: int,
+    comp: str,
+    season: str,
+    *,
+    n: int = 10,
+    weighting: str = "role",
+    client: httpx.Client | None = None,
+) -> dict[str, Any]:
+    return request(
+        "GET",
+        f"/players/{player_id}/similar",
+        params={"comp": comp, "season": season, "n": n, "weighting": weighting},
+        client=client,
+    )
+
+
+def ask_sql(question: str, *, client: httpx.Client | None = None) -> dict[str, Any]:
+    return request("POST", "/sql", json={"question": question}, client=client)
+
+
+def ask_kb(query: str, *, mode: str = "hybrid_rerank", client: httpx.Client | None = None) -> dict:
+    return request("POST", "/kb/ask", json={"query": query, "mode": mode}, client=client)
+
+
+def health(*, client: httpx.Client | None = None) -> dict[str, Any]:
+    return request("GET", "/health", timeout=10.0, client=client)

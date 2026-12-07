@@ -1,0 +1,274 @@
+"""Streamlit player page: profile, radar, similar players, SQL and methodology.
+
+    make ui        # needs `make api` running in another terminal
+
+Two choices worth stating:
+
+**The radar is drawn here, not served by the API.** The profile endpoint
+returns JSON, which this page validates back into the day 7 `PlayerProfile`
+and hands to `plot_radar`. So there is exactly one definition of the figure,
+and the matplotlib backend is forced at this process entry point rather than
+as an import side effect in the library (see tests/conftest.py).
+
+**Every number on screen carries its sample context.** Minutes, matches,
+comparison group size and the sample warning are rendered next to the values
+rather than in a tooltip, because a percentile without its population is a
+number nobody can check.
+"""
+
+from __future__ import annotations
+
+import matplotlib
+
+matplotlib.use("Agg", force=True)
+
+import pandas as pd
+import streamlit as st
+
+from football_ai.api.naming import COMP_NAMES, comp_name, season_label
+from football_ai.scouting.profile import PlayerProfile
+from football_ai.scouting.radar import plot_radar
+from football_ai.ui import client
+
+# Names for the dropdown, codes for the API. The mapping is imported, not
+# retyped: the data stores `eng`/`esp`/`ita` and a hardcoded "Premier League"
+# here would send every request to a competition that matches no rows.
+COMPS = COMP_NAMES
+SEASON = "2025/26"
+ATTRIBUTION = "Veri: openplay (Noah Bair), CC-BY 4.0 — 2025/26 Premier League, La Liga, Serie A."
+
+
+def metric_table(profile: PlayerProfile) -> pd.DataFrame:
+    """Flatten the profile into one row per metric.
+
+    `comparison_group_size` is a column and not a caption: CLAUDE.md requires
+    a scouting report to state the size of the group a percentile was computed
+    against, and a column survives copy-paste into a report while a caption
+    does not.
+    """
+    rows = [
+        {
+            "kategori": category.category,
+            "metrik": metric.label,
+            "değer": metric.value,
+            "birim": metric.unit,
+            "yüzdelik": metric.percentile,
+            "karşılaştırma": metric.comparison_scope,
+            "grup n": metric.comparison_group_size,
+            "PAdj": metric.possession_adjusted_value,
+            "yüksek iyi": metric.higher_is_better,
+        }
+        for category in profile.categories
+        for metric in category.metrics
+    ]
+    return pd.DataFrame(rows)
+
+
+def category_table(profile: PlayerProfile) -> pd.DataFrame:
+    return pd.DataFrame(
+        [{"kategori": category.category, "skor": category.score} for category in profile.categories]
+    )
+
+
+def _identity_header(profile: PlayerProfile) -> None:
+    st.subheader(f"{profile.player} — {profile.teams} ({season_label(profile.season)})")
+    columns = st.columns(5)
+    # The engine speaks in stored codes (`eng`, `2526`); the screen speaks the
+    # way a report does. One translation table, imported from the API layer.
+    columns[0].metric("Lig", comp_name(profile.comp))
+    columns[1].metric("Pozisyon", profile.position_group)
+    columns[2].metric("Dakika", f"{profile.minutes_played:,}")
+    columns[3].metric("Maç", profile.matches)
+    columns[4].metric("Min. eşik", profile.min_minutes_threshold)
+    st.caption(
+        f"Pozisyon kaynağı: {profile.position_source}"
+        + (f" (pay {profile.position_share:.0%})" if profile.position_share is not None else "")
+    )
+    if profile.sample_warning:
+        st.warning(profile.sample_warning)
+    if profile.possession_adjustment_note:
+        st.caption(profile.possession_adjustment_note)
+
+
+def _profile_tab(player_id: int, comp: str) -> None:
+    try:
+        payload = client.get_profile(player_id, comp, SEASON)
+    except client.ApiError as exc:
+        st.error(str(exc))
+        return
+
+    profile = PlayerProfile.model_validate(payload)
+    _identity_header(profile)
+
+    left, right = st.columns([3, 2])
+    with left:
+        st.dataframe(metric_table(profile), width="stretch", hide_index=True)
+    with right:
+        if any(category.score is not None for category in profile.categories):
+            st.pyplot(plot_radar(profile))
+        else:
+            st.info("Radar için yüzdelik yok (dakika eşiğinin altında).")
+        st.dataframe(category_table(profile), width="stretch", hide_index=True)
+
+
+def _similar_tab(player_id: int, comp: str) -> None:
+    columns = st.columns(2)
+    weighting = columns[0].selectbox("Ağırlıklandırma", ["role", "equal", "pca"], key="weighting")
+    count = columns[1].slider("Kaç oyuncu", 3, 25, 10, key="similar-n")
+    try:
+        payload = client.get_similar(player_id, comp, SEASON, n=count, weighting=weighting)
+    except client.ApiError as exc:
+        st.error(str(exc))
+        return
+
+    st.caption(
+        f"Havuz: {payload['comparison_pool_size']} oyuncu · pozisyon "
+        f"{payload['position_group']} · {payload['min_minutes_threshold']}+ dk · "
+        f"{len(payload['metric_keys'])} metrik · imputed boyut "
+        f"{payload['imputed_dimensions']}"
+    )
+    st.dataframe(
+        pd.DataFrame(payload["results"])[
+            [
+                "player",
+                "teams",
+                "comp",
+                "position_group",
+                "similarity",
+                "minutes_played",
+                "matches",
+                "imputed_dimensions",
+            ]
+        ],
+        width="stretch",
+        hide_index=True,
+    )
+    # Mandatory on every similarity result (D-032), so it is printed from the
+    # payload rather than retyped here: one wording, defined server-side.
+    st.info(payload["similarity_note"])
+
+
+def _sql_tab() -> None:
+    question = st.text_input(
+        "Soru",
+        placeholder="Premier League'de en çok asist yapan 5 oyuncu",
+        key="sql-question",
+    )
+    if not st.button("Sorgula", key="sql-run") or not question.strip():
+        return
+    with st.spinner("SQL üretiliyor ve koşuluyor..."):
+        try:
+            payload = client.ask_sql(question)
+        except client.ApiError as exc:
+            st.error(str(exc))
+            return
+    st.caption(
+        f"{payload['model']} · {payload['elapsed_s']:.1f} sn · "
+        f"{payload['row_count']} satır (limit {payload['row_limit']}) · "
+        f"{payload['repairs_used']} onarım"
+    )
+    # The query is shown, always: a number whose derivation is hidden cannot
+    # be checked, and checking is the point.
+    st.code(payload["sql"], language="sql")
+    st.dataframe(
+        pd.DataFrame(payload["rows"], columns=payload["columns"]),
+        width="stretch",
+        hide_index=True,
+    )
+
+
+def _kb_tab() -> None:
+    question = st.text_input(
+        "Metodoloji sorusu",
+        placeholder="Yüzdelikler nasıl hesaplanıyor?",
+        key="kb-question",
+    )
+    mode = st.radio(
+        "Mod",
+        ["hybrid_rerank", "hybrid", "dense"],
+        horizontal=True,
+        help="hybrid_rerank susmayı güvenilir yapan tek mod (~14 sn, CPU). dense ~0,3 sn.",
+        key="kb-mode",
+    )
+    if not st.button("Ara", key="kb-run") or not question.strip():
+        return
+    with st.spinner("Korpus aranıyor..."):
+        try:
+            payload = client.ask_kb(question, mode=mode)
+        except client.ApiError as exc:
+            st.error(str(exc))
+            return
+
+    if payload["abstained"]:
+        # Abstaining is the measured, correct behaviour for an out-of-corpus
+        # question, so it is shown as information and not as an error.
+        st.info(payload["abstain_reason"])
+        return
+    for position, passage in enumerate(payload["passages"], start=1):
+        with st.expander(f"[{position}] {passage['title']} — {passage['source']}"):
+            st.caption(f"konu: {passage['topic']} · chunk {passage['chunk_index']}")
+            st.markdown(passage["content"])
+
+
+def main() -> None:
+    st.set_page_config(page_title="Football Intelligence AI", layout="wide")
+    st.title("Football Intelligence AI")
+
+    with st.sidebar:
+        st.header("Oyuncu")
+        comp = st.selectbox("Lig", list(COMPS), format_func=lambda code: COMPS[code], key="comp")
+        # Widgets carry explicit keys so the headless AppTest can address them by
+        # key: positional order in that API is not the order on screen.
+        query = st.text_input("Ad ara", value="", placeholder="en az 2 harf", key="player-search")
+        selected: dict | None = None
+        if len(query.strip()) >= 2:
+            try:
+                hits = client.search_players(query.strip(), comp=comp)
+            except client.ApiError as exc:
+                st.error(str(exc))
+                hits = []
+            if not hits:
+                st.caption("Eşleşme yok.")
+            else:
+                labels = {
+                    f"{hit['player']} — {hit['teams']} ({hit['minutes_played']} dk)": hit
+                    for hit in hits
+                }
+                selected = labels[st.selectbox("Sonuçlar", list(labels), key="player-pick")]
+        st.divider()
+        try:
+            status = client.health()
+            st.caption(
+                f"API: {status['status']} · {status['corpus_chunks']} chunk · "
+                f"{status['vectors']} vektör"
+            )
+        except client.ApiError as exc:
+            st.caption(f"API: {exc}")
+
+    profile_tab, similar_tab, sql_tab, kb_tab = st.tabs(
+        ["Profil", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
+    )
+    with profile_tab:
+        if selected:
+            _profile_tab(selected["player_id"], selected["comp"])
+        else:
+            st.info("Soldan bir oyuncu seçin.")
+    with similar_tab:
+        if selected:
+            _similar_tab(selected["player_id"], selected["comp"])
+        else:
+            st.info("Soldan bir oyuncu seçin.")
+    with sql_tab:
+        _sql_tab()
+    with kb_tab:
+        _kb_tab()
+
+    st.divider()
+    st.caption(ATTRIBUTION)
+
+
+if __name__ == "__main__":
+    # Streamlit runs the script as `__main__`, so the guard does not stop the
+    # page - it stops `import football_ai.ui.app` from rendering one, which is
+    # what lets the pure helpers above be unit-tested.
+    main()
