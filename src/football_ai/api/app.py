@@ -1,0 +1,282 @@
+"""FastAPI application: four tools, one privilege boundary.
+
+Design notes worth keeping:
+
+**The endpoints are thin on purpose.** Each one validates parameters, calls a
+tool that was measured on an earlier day, and maps its exceptions onto status
+codes. No endpoint computes a football number, because then the number would
+have two definitions (CLAUDE.md: the LLM - and by extension the transport -
+produces no numbers).
+
+**Every failure gets a status code that says whose problem it is.** 404 means
+"no such player in that competition and season"; 422 means "that player exists
+but is below the minutes threshold, so the answer would be noise" (day 8); 503
+means "the data is not built - run `make build-vectors` or `make ingest-kb`";
+400 means the model wrote SQL the guard refused, with the refusal attached;
+502 means the provider failed. An empty 200 is never an answer.
+
+**Abstaining is a 200, not an error.** `/kb/ask` returning
+`abstained: true` is day 10's measured behaviour working, so it keeps the
+success code and the caller reads the flag - exactly as `make kb-search` does.
+"""
+
+from __future__ import annotations
+
+import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import psycopg
+from fastapi import FastAPI, HTTPException, Path, Query
+from psycopg.rows import dict_row
+
+from football_ai.api.deps import (
+    CatalogConn,
+    CompCode,
+    Models,
+    OptionalCompCode,
+    ReadOnlyConn,
+    SeasonCode,
+    build_model_cache,
+    max_sql_rows,
+)
+from football_ai.api.models import (
+    HealthResponse,
+    KbRequest,
+    PlayerHit,
+    SqlRequest,
+    SqlResponse,
+)
+from football_ai.metrics import load as load_metrics
+from football_ai.rag.config import VALID_MODES
+from football_ai.rag.retrieval import MethodologySearchResult, methodology_search
+from football_ai.rag.search import EmptyCorpusError, TextSearchConfigMismatchError
+from football_ai.scouting.profile import PlayerNotFoundError, PlayerProfile, player_profile
+from football_ai.scouting.similarity import (
+    WEIGHTINGS,
+    PlayerNotQualifiedError,
+    SimilarityResult,
+    StaleVectorsError,
+    similar_players,
+)
+from football_ai.sql_agent import generate
+
+TITLE = "Football Intelligence AI"
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.models = build_model_cache()
+    yield
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(
+        title=TITLE,
+        version="0.2.0",
+        description=(
+            "Scouting tools over OpenPlay 2025/26 (Premier League, La Liga, Serie A). "
+            "Data: openplay (Noah Bair), CC-BY 4.0."
+        ),
+        lifespan=lifespan,
+    )
+
+    @app.get("/health", response_model=HealthResponse, tags=["ops"])
+    def health(conn: ReadOnlyConn, cache: Models) -> HealthResponse:
+        """Probe the dependency, not the process.
+
+        A reachable Postgres with an empty corpus would answer every
+        methodology question with silence and look healthy doing it, so the
+        counts are reported rather than assumed.
+        """
+        with conn.cursor() as cur:
+            cur.execute("select count(*) from kb_chunks")
+            chunks = cur.fetchone()[0]
+            cur.execute("select count(*) from player_vectors")
+            vectors = cur.fetchone()[0]
+        degraded = chunks == 0 or vectors == 0
+        return HealthResponse(
+            status="degraded" if degraded else "ok",
+            database="ok",
+            corpus_chunks=chunks,
+            vectors=vectors,
+            embedder_loaded=cache.embedder_loaded,
+            reranker_loaded=cache.reranker_loaded,
+        )
+
+    @app.post("/sql", response_model=SqlResponse, tags=["sql"])
+    def sql(
+        payload: SqlRequest,
+        read_conn: ReadOnlyConn,
+        describe_conn: CatalogConn,
+    ) -> SqlResponse:
+        """Natural language in, guarded SELECT out, rows back.
+
+        Two connections, two privilege levels: the schema description needs
+        the catalog, the generated query must not be able to write.
+        """
+        row_limit = max_sql_rows()
+        client = generate.LiteLLMClient()
+        started = time.perf_counter()
+        try:
+            result, rows, columns = generate.run(
+                payload.question,
+                read_conn=read_conn,
+                describe_conn=describe_conn,
+                client=client,
+                max_rows=row_limit,
+            )
+        except generate.QuotaExhausted as exc:
+            raise HTTPException(status_code=429, detail=str(exc)) from exc
+        except psycopg.Error as exc:
+            # The guard passed and Postgres still refused: a wrong column
+            # name, a type mismatch. That is a bad question-to-SQL mapping,
+            # not a server fault, so it is reported as such with the reason.
+            raise HTTPException(
+                status_code=400, detail=f"the generated SQL failed to execute: {exc}"
+            ) from exc
+        elapsed = time.perf_counter() - started
+
+        if not result.ok or result.sql is None:
+            detail = result.error or "no query was produced"
+            # No attempt recorded means no answer ever arrived - the provider
+            # failed rather than the model writing something unacceptable.
+            # Day 6 reads the same signal to separate infra_error from a miss.
+            status = 502 if not result.attempts else 400
+            raise HTTPException(status_code=status, detail=detail)
+
+        return SqlResponse(
+            question=payload.question,
+            sql=result.sql,
+            columns=columns or [],
+            rows=[list(row) for row in (rows or [])],
+            row_count=len(rows or []),
+            row_limit=row_limit,
+            repairs_used=result.repairs_used,
+            model=client.model,
+            elapsed_s=round(elapsed, 3),
+        )
+
+    @app.get("/players", response_model=list[PlayerHit], tags=["scouting"])
+    def players(
+        conn: ReadOnlyConn,
+        comp: OptionalCompCode,
+        season: SeasonCode,
+        q: str = Query(min_length=2, max_length=60),
+        limit: int = Query(default=20, ge=1, le=100),
+    ) -> list[PlayerHit]:
+        """Name to player_id, so nothing downstream has to guess an id.
+
+        Reads `player_season`, not `player_season_club`: this is a season-level
+        lookup and the club view would list a transferred player twice under
+        the same id, which is the duplicate day 3 split the views to avoid.
+        `minutes_played` is returned so the caller can see, before asking for
+        a profile, which rows will come back with null percentiles.
+        """
+        sql_text = """
+            select player_id, player, teams, comp, season, position_group,
+                   minutes_played, matches,
+                   minutes_played >= %(min_minutes)s as qualified
+            from player_season
+            where player ilike %(pattern)s
+              and season = %(season)s
+              and (%(comp)s::text is null or comp = %(comp)s)
+            order by minutes_played desc
+            limit %(limit)s
+        """
+        with conn.cursor(row_factory=dict_row) as cur:
+            cur.execute(
+                sql_text,
+                {
+                    "pattern": f"%{q}%",
+                    "season": season,
+                    "comp": comp,
+                    "limit": limit,
+                    "min_minutes": load_metrics().min_minutes,
+                },
+            )
+            return [PlayerHit(**row) for row in cur.fetchall()]
+
+    @app.get(
+        "/players/{player_id}/profile",
+        response_model=PlayerProfile,
+        tags=["scouting"],
+    )
+    def profile(
+        conn: ReadOnlyConn,
+        comp: CompCode,
+        season: SeasonCode,
+        player_id: int = Path(ge=1),
+    ) -> PlayerProfile:
+        """Day 7's profile. Players below 900 minutes get one too, with the
+        sample warning and null percentiles that say so."""
+        try:
+            return player_profile(conn, player_id, comp, season)
+        except PlayerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get(
+        "/players/{player_id}/similar",
+        response_model=SimilarityResult,
+        tags=["scouting"],
+    )
+    def similar(
+        conn: ReadOnlyConn,
+        comp: CompCode,
+        season: SeasonCode,
+        player_id: int = Path(ge=1),
+        n: int = Query(default=10, ge=1, le=50),
+        weighting: str = "role",
+    ) -> SimilarityResult:
+        """Day 8's neighbours. `weighting` defaults to `role` because that is
+        the configuration the position-consistency run scored highest."""
+        if weighting not in WEIGHTINGS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"unknown weighting {weighting!r}; expected one of {sorted(WEIGHTINGS)}",
+            )
+        try:
+            return similar_players(conn, player_id, comp, season, n=n, weighting=weighting)
+        except PlayerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except PlayerNotQualifiedError as exc:
+            # 422, not 404: the player is real and has a profile. What cannot
+            # be done is rank similarity on a sample that small.
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except StaleVectorsError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.post("/kb/ask", response_model=MethodologySearchResult, tags=["rag"])
+    def kb_ask(payload: KbRequest, conn: ReadOnlyConn, cache: Models) -> MethodologySearchResult:
+        """Day 10's retrieval: cited passages, or a measured silence.
+
+        The default is `hybrid_rerank` because it is the only mode whose
+        abstention is trustworthy (cosine distributions overlap - D-035). It
+        costs ~14 s on CPU, and a caller who needs sub-second answers can ask
+        for `dense` knowing abstention becomes approximate.
+        """
+        mode = payload.mode or "hybrid_rerank"
+        if mode not in VALID_MODES:
+            raise HTTPException(
+                status_code=400,
+                detail=f"unknown mode {mode!r}; expected one of {sorted(VALID_MODES)}",
+            )
+        rerank_fn = cache.rerank_fn() if mode == "hybrid_rerank" else None
+        try:
+            return methodology_search(
+                conn,
+                payload.query,
+                embed_fn=cache.embed_fn(),
+                rerank_fn=rerank_fn,
+                mode=mode,
+                config=cache.rag_config,
+            )
+        except EmptyCorpusError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except TextSearchConfigMismatchError as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return app
+
+
+app = create_app()

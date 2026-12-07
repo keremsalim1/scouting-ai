@@ -8,6 +8,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.165.0",
     "litellm>=1.109.1",
     "mplsoccer>=1.5.0",
     "openplay>=0.1.0",
@@ -20,6 +21,8 @@ dependencies = [
     "scikit-learn>=1.6.0",
     "sentence-transformers>=6.3.0",
     "sqlglot>=30.31.0",
+    "streamlit>=1.68.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [build-system]

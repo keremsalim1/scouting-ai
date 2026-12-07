@@ -17,7 +17,7 @@ PSQL_DB ?= football
 .PHONY: help db-up db-down db-reset db-shell db-wait migrate etl etl-bench counts \
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
-        eval-sql eval-sql-both eval-sql-gold eval-sql-merge \
+        eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke
 
 help:
@@ -42,6 +42,8 @@ help:
 	@echo "eval-sql-batch1/2/3  one day's worth of questions (free tier is 20 req/day)"
 	@echo "eval-sql-merge  stitch the batches into one accuracy number (no LLM call)"
 	@echo "eval-sql-smoke  one question per category: quick regression, 8 requests"
+	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
+	@echo "ui         Streamlit player page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
 	@echo "lint fmt   ruff check / ruff format"
 	@echo "check      lint + format check + unit tests"
@@ -158,6 +160,23 @@ eval-sql-merge:
 
 eval-sql-gold:
 	$(UV) run python scripts/eval_sql_gold.py
+
+# Host and port are variables because the UI finds the API through
+# API_BASE_URL; changing one without the other is the obvious way to break
+# the pair, so both read the same defaults.
+API_HOST ?= 127.0.0.1
+API_PORT ?= 8000
+
+# No --reload by default: the reloader restarts the process on every edit and
+# each restart throws away the loaded embedding models, which is a ~600 MB
+# reload on the next /kb/ask. Use `make api RELOAD=--reload` while editing.
+api:
+	$(UV) run uvicorn football_ai.api.app:app --host $(API_HOST) --port $(API_PORT) $(RELOAD)
+
+# Needs `make api` in another terminal. The UI never touches the database
+# directly - one path to the data, one place the rules are enforced.
+ui:
+	$(UV) run streamlit run src/football_ai/ui/app.py
 
 test:
 	$(UV) run pytest

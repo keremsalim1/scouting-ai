@@ -1,0 +1,168 @@
+"""Settings, connections and the two model singletons.
+
+Three things live here because all three are about *lifetime*, not logic:
+
+* **Connections are per request and short-lived.** A profile call is ~330 ms
+  and the queries are read-only, so a pool buys nothing we can measure while
+  adding a second thing that can be mis-shared across threads.
+* **Two privilege levels, kept in separate dependencies.** Describing the
+  schema needs the catalog (`football_etl`); running generated SQL must never
+  have write access (`football_ro`). This is the day-5 posture restated: the
+  guard is the first line of defence, the role is the one that holds (D-013).
+* **The embedding and reranking models are process-wide and lazy.** Together
+  they are ~600 MB. Building them per request would make `/kb/ask` unusable;
+  building them at import time would make `--help`, the unit tests and the
+  `/health` probe pay for a download they never use.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Iterator
+from dataclasses import dataclass, field
+from threading import Lock
+from typing import Annotated, Any
+
+import psycopg
+from fastapi import Depends, HTTPException, Query, Request
+
+from football_ai.api.naming import (
+    UnknownCompetitionError,
+    UnknownSeasonError,
+    normalize_comp,
+    normalize_season,
+)
+from football_ai.data.db import connect, etl_dsn, load_env, readonly_dsn
+from football_ai.rag.config import RagConfig
+from football_ai.rag.config import load as load_rag_config
+
+# The season is frozen (CLAUDE.md): one completed season, fully reloaded. It
+# is a query default rather than a hardcoded filter so that the endpoints stay
+# honest about which season a number describes. Written the way a human writes
+# it; `season_code` turns it into the stored `2526`.
+DEFAULT_SEASON = "2025/26"
+
+
+@dataclass
+class ModelCache:
+    """Lazily built, process-wide embedder and reranker.
+
+    Guarded by a lock: uvicorn runs sync endpoints in a thread pool, so two
+    concurrent first requests would otherwise each load a model and one of the
+    two ~600 MB loads would be thrown away.
+    """
+
+    rag_config: RagConfig
+    _embedder: Any | None = None
+    _reranker: Any | None = None
+    _lock: Lock = field(default_factory=Lock)
+
+    def embed_fn(self) -> Any:
+        with self._lock:
+            if self._embedder is None:
+                from football_ai.rag.embeddings import Embedder
+
+                self._embedder = Embedder()
+        return self._embedder.embed
+
+    def rerank_fn(self) -> Any:
+        with self._lock:
+            if self._reranker is None:
+                from football_ai.rag.rerank import Reranker
+
+                self._reranker = Reranker(model_name=self.rag_config.rerank_model)
+        return self._reranker.score
+
+    @property
+    def embedder_loaded(self) -> bool:
+        return self._embedder is not None
+
+    @property
+    def reranker_loaded(self) -> bool:
+        return self._reranker is not None
+
+
+def _open(dsn: str, *, autocommit: bool) -> Iterator[psycopg.Connection]:
+    try:
+        conn = connect(dsn, autocommit=autocommit)
+    except psycopg.OperationalError as exc:
+        # 503 and not 500: the service is fine, its dependency is down, and
+        # the fix ("make db-up") belongs to the operator.
+        raise HTTPException(
+            status_code=503,
+            detail=f"cannot reach the database: {exc}. Start it with `make db-up`.",
+        ) from exc
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
+def readonly_conn() -> Iterator[psycopg.Connection]:
+    """SELECT-only connection with the server-side statement timeout."""
+    load_env()
+    yield from _open(readonly_dsn(), autocommit=True)
+
+
+def catalog_conn() -> Iterator[psycopg.Connection]:
+    """Owner connection, used only to describe the schema for the prompt."""
+    load_env()
+    yield from _open(etl_dsn(), autocommit=True)
+
+
+def models(request: Request) -> ModelCache:
+    return request.app.state.models
+
+
+def build_model_cache() -> ModelCache:
+    return ModelCache(rag_config=load_rag_config())
+
+
+def max_sql_rows() -> int:
+    """Row cap handed to the guard. Env-tunable, never caller-tunable.
+
+    A client that could raise its own limit could ask for the whole `passes`
+    table, so this is deliberately not a request parameter.
+    """
+    from football_ai.sql_agent import guard
+
+    raw = os.environ.get("API_MAX_SQL_ROWS")
+    return int(raw) if raw else guard.DEFAULT_LIMIT
+
+
+def comp_code(
+    comp: str = Query(
+        min_length=2,
+        max_length=40,
+        description="Competition: eng | esp | ita, or 'Premier League' | 'La Liga' | 'Serie A'.",
+    ),
+) -> str:
+    """Normalize at the boundary, refuse what cannot be normalized.
+
+    400 rather than an empty 200: `comp = 'Premier League'` matches no rows in
+    this dataset, and returning "no such player" for a player who exists is
+    the silent wrong answer this project is built to avoid (D-024).
+    """
+    try:
+        return normalize_comp(comp)
+    except UnknownCompetitionError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+def optional_comp_code(comp: str | None = None) -> str | None:
+    return None if comp is None else comp_code(comp)
+
+
+def season_code(season: str = DEFAULT_SEASON) -> str:
+    try:
+        return normalize_season(season)
+    except UnknownSeasonError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+ReadOnlyConn = Annotated[psycopg.Connection, Depends(readonly_conn)]
+CompCode = Annotated[str, Depends(comp_code)]
+OptionalCompCode = Annotated[str | None, Depends(optional_comp_code)]
+SeasonCode = Annotated[str, Depends(season_code)]
+CatalogConn = Annotated[psycopg.Connection, Depends(catalog_conn)]
+Models = Annotated[ModelCache, Depends(models)]
