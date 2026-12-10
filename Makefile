@@ -18,7 +18,8 @@ PSQL_DB ?= football
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
-        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report
+        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report \
+        xg xg-audit
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -45,6 +46,8 @@ help:
 	@echo "agent      one question through the LangGraph agent: make agent Q=\"...\""
 	@echo "agent-smoke     10 smoke questions + reports/agent_smoke.md (real model calls)"
 	@echo "report     scouting report to reports/scouting/: make report PLAYER=\"Rodri\" [NARRATIVE=1]"
+	@echo "xg         shot-level xG + shot map to reports/xg/: make xg PLAYER=\"Haaland\" [COMP=eng]"
+	@echo "xg-audit   simulation convergence over every player-season (no model, ~35 s)"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
 	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
@@ -146,6 +149,17 @@ agent-smoke:
 # NARRATIVE=1 adds the model-written commentary and costs one call.
 report:
 	$(UV) run python scripts/report.py $(if $(COMP),--comp $(COMP),) $(if $(NARRATIVE),--narrative,) $(ARGS) -- "$(PLAYER)"
+
+# Day 15's shot-level reading plus the shot map. No LLM anywhere: the
+# simulation is numpy and the map is matplotlib, so this is free.
+xg:
+	$(UV) run python scripts/xg.py $(if $(COMP),--comp $(COMP),) $(ARGS) -- "$(PLAYER)"
+
+# Day 15's acceptance criterion, measured over the whole population: the
+# simulated mean within 1% of the xG total, and the shot-level sums
+# reconciled against the season aggregates. Exits non-zero on either.
+xg-audit:
+	$(UV) run python scripts/xg.py --audit
 
 eval-sql:
 	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG)
