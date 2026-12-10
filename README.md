@@ -100,10 +100,12 @@ Run `make help` for the current list.
 | `make eval-rag` | 50-question retrieval ablation, 3 modes × thresholds on/off, free |
 | `make eval-rag-sweep` | one-factor sweep of `rrf_k`, candidate depth, rerank depth |
 | `make agent Q="..."` | one question through the LangGraph agent, with its tool trace |
-| `make agent-smoke` | 10 smoke cases + the step limit → `reports/agent_smoke.md` |
+| `make agent-smoke` | 12 smoke cases + the step limit → `reports/agent_smoke.md` |
 | `make report PLAYER="..."` | scouting report → `reports/scouting/`; `NARRATIVE=1` adds the prose |
+| `make xg PLAYER="..."` | shot-level xG + simulation + shot map → `reports/xg/` (no LLM) |
+| `make xg-audit` | simulation convergence and reconciliation over every player-season |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
-| `make ui` | Streamlit page: agent, profile, report, similarity, SQL, methodology |
+| `make ui` | Streamlit page: agent, profile, report, xG, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
 | `make test-data` | tests against the real OpenPlay dataset |
 | `make test-db` | tests against the loaded database |
@@ -768,6 +770,166 @@ Third fix: day 7's `sample_warning` and possession note were **English** and
 showed up that way in the middle of a Turkish report. The rule this settles —
 **log lines and exception messages stay English, text printed verbatim to a
 screen or a report is Turkish.** No test depended on the English wording.
+
+## Day 15 — shot-level xG and the shot map
+
+```
+make xg PLAYER="Erling Haaland"      # totals + simulation + reports/xg/*.png
+make xg-audit                        # the acceptance criterion over all 1 425 player-seasons
+```
+
+This is the project's first descent to the event level. Everything before it
+summed `player_match_stats`; the reason to go lower is that a one-season
+`G - xG` has **no error bar**. `kb/xg-regression.md` says the difference is
+largely variance, the report printed that sentence every time, and nothing
+stood behind it.
+
+**The simulation.** Every non-penalty shot is an independent Bernoulli trial
+with `p` = its xG. From the distribution: the mean, the standard deviation,
+the 5th/50th/95th percentiles, and `P(goals >= actual)`. The report can now
+write "24 or more goals from these chances happens 12.2% of the time"
+instead of leaving `+4.81` to be read as a finishing score.
+
+What it changes, in one example: Rodri's `G - xG` is **-0.59**, which alone
+reads as under-performance. Sixteen non-penalty shots, 1.59 xG,
+`P(>= 1 goal) = 83.0%` — his single goal is the *typical* outcome of that
+shot set.
+
+**The ±1% criterion is a property of the sampler, and it cannot be met with a
+fixed run count.** The mean of a sum of Bernoulli draws is exactly `Σp`, so
+any gap is sampling error — but the criterion is *relative* and the error is
+absolute. A striker on 19 xG converges in 3 404 runs; a player with one shot
+worth 0.034 xG needs **2.6 million**. The run count is therefore computed
+from the variance (3σ inside the tolerance), not fixed.
+
+The first version capped runs flat at 200 000 and missed the criterion for a
+real player — quietly: `within_tolerance` came back `True` by luck (0.73%
+error against a 1σ of ~1.2%), so the guarantee had lapsed and no field said
+so. Runs was the wrong knob. A run costs the *shots* it draws, and a player
+needing millions of runs needs them precisely because he has almost no shots.
+The cap moved to total draws, and runs accumulate into a **histogram of goal
+counts** — the outcome is an integer in `[0, shots]`, so the histogram is
+lossless and memory no longer scales with the run count.
+
+### Measured — `make xg-audit`
+
+| | |
+| --- | --- |
+| player-seasons with shots | 1 425 |
+| simulated mean within ±1% of the xG total | **1 425 / 1 425** |
+| converged inside the run budget | **1 425 / 1 425** |
+| worst deviation | **0.936%** (Dodô) |
+| shot-level sums disagreeing with the season aggregates | **0** |
+| runtime | 33.9 s |
+| cost | **$0** — numpy and matplotlib, no LLM anywhere |
+
+The hardest case in the population is a single shot worth 0.0092 xG, which
+needs 9.7 M runs and fits inside the caps.
+
+Served over HTTP on a live uvicorn: `/players/{id}/xg` **67 ms** for Haaland's
+126 shots. The report endpoint, which now runs the simulation too, is
+**461 ms** — the same order as day 14's 616 ms.
+
+### The shot map does no coordinate conversion, and that is the point
+
+OpenPlay stores 0–100 on both axes with every team attacking x=100, which is
+exactly mplsoccer's `opta` pitch. Converting to metres first — or reaching
+for the `statsbomb` pitch because it is the common example — puts every shot
+in the wrong place, **and that error is invisible in the numbers and obvious
+on the pitch.** So "attacking direction correct" reduces to two checkable
+facts rather than a judgement about the picture: the pitch is the 0–100 one,
+and x=100 is the top edge of a vertical half pitch. (The season's mean shot
+x is 85.3.)
+
+Marker size is xG, goals are filled and misses hollow — colour alone would
+fail for readers with red-green colour vision deficiency. Penalties get a
+separate marker at a fixed size: a penalty's xG is a constant, so scaling it
+encodes nothing, and a cluster of 0.76s on the spot buries the open-play
+shots every number in the module is actually about.
+
+### Two data facts this surfaced
+
+* **86 own goals carry no xG and are not shots** — they are attempts at the
+  wrong goal. But `player_season_stats.shots` counts them (76 player-seasons,
+  including goalkeeper Bernd Leno's "1 shot"). The analysis excludes them and
+  **declares the difference** in a reconciliation field rather than absorbing
+  it silently. Day 4's `npxg_per_shot` denominator was left alone: changing it
+  retroactively would shift day 6's gold set for reasons unrelated to it.
+* **56 non-penalty shots have no xG at all.** They count as shots and
+  contribute nothing to the npxG sum — "we do not know" and "it was worth
+  zero" are different claims, and the count is reported so a reader can see
+  how much of the sum is missing.
+
+### The agent's two empty slots are filled
+
+Day 13 shipped four tools and left the registry open on purpose: a registered
+tool that raises "not built yet" is a tool the model will choose and a user
+will wait for. `xg_analysis` and `make_chart` were appended, and nothing else
+in the loop changed.
+
+`make_chart` is the only tool whose result is not the answer — it returns a
+file path. The model cannot see the PNG, so both the tool result and the
+system prompt say so outright; otherwise it describes a picture it never
+received. `xg_analysis` deliberately does **not** return the shot list: 122
+rows of coordinates would eat the character budget, and what the model needs
+is the one thing it cannot compute, the distribution.
+
+### The smoke run cost a case, and the cause was the prompt
+
+Thirteen cases, **13/13** on the second run (205 s, 518 787 + 52 167 tokens,
+$0.286). The first run was **11/13** and cost $0.263 — against a $0.22
+estimate, so the input tokens were under-predicted by 30%: a case that runs
+two rounds resends the previous tool output in the prompt. Both new cases
+passed from the start.
+
+What fell over was `sub_threshold_player`, which passed on day 13: asked who
+resembles a 40-minute player, the agent called `player_profile` instead of
+`similar_players`. Three runs isolated it:
+
+| prompt | tools | picked |
+| --- | --- | --- |
+| day 13 | day 13 (4) | `similar_players` ✓ |
+| day 13 | **day 15 (6)** | `similar_players` ✓ |
+| **day 15** | day 15 (6) | `player_profile` ✗ |
+
+So the two extra schemas were not the cause — the added prompt paragraphs
+were. The awkward part: **the answer was correct.** `player_profile` carries
+`min_minutes_threshold` and the sample warning, and the agent reported "40
+minutes, below the 900 threshold, I cannot build a list". Nothing was
+invented and the case's stated purpose was met; what was not met was the
+*route* the case assumed.
+
+The prompt was fixed rather than the benchmark, and the reason is independent
+of the test: the 900-minute refusal is one measured sentence that lives in
+`similar_players` (day 8). Reaching the same conclusion through a profile
+means the model restates the rule in its own words every time — exactly what
+D-039 forbids for metric definitions. One line was added ("use the tool that
+owns the question, not one that can be made to answer it"); the failing case
+and four neighbours then passed 5/5.
+
+The other failure was the machine, not the code, and "there is disk space
+free" is precisely the wrong place to look. `methodology_search` returned
+`OSError 1455` (Windows paging file too small) on both attempts: C: had
+72.5 GB free, but `pagefile.sys` sat at **4.32 GB**, so the commit limit was
+RAM + 4.32 = 20 GB with **2.7 GB** of headroom left. The number that settled
+it was `Win32_PageFileUsage.PeakUsage = 1.63 GB` — the file had never grown.
+"System managed" grows the pagefile under gradual pressure; torch asks for one
+large address-space reservation, and the refusal arrives before growth can
+catch up. So the fix is to pre-allocate rather than to free disk: an explicit
+16 GB minimum (32 GB cap) took headroom from 2.7 GB to 18.4 GB. `make test-db`
+then finished **in one process** for the first time (263 tests, 322 s; the
+earlier count of 261 came from running it file by file), and the case passed.
+
+One thing was already working: the tool error became a readable message, the
+loop continued, and day 13's `must_cite` check caught the fluent-but-uncited
+answer.
+
+The repaired prompt also changed two behaviours, both of which pass.
+`profile_qualified` now calls `xg_analysis` alongside `player_profile`, which
+is what the routing line asks for. `out_of_scope_season` now sends the 2024/25
+question to `sql_query` and refuses on the empty result, rather than refusing
+from the model's own memory — a tool call spent to ground the refusal in data.
+Day 16's tool-selection benchmark is where that trade gets scored.
 
 ## Day 1 — data validation
 
