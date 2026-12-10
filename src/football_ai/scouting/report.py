@@ -54,6 +54,7 @@ from football_ai.scouting.similarity import (
     StaleVectorsError,
     similar_players,
 )
+from football_ai.scouting.xg import XgSimulation, xg_analysis
 
 DATA_ATTRIBUTION = "openplay (Noah Bair)"
 
@@ -170,6 +171,11 @@ class XgAssessment(BaseModel):
     applicable: bool
     reason: str | None = None
     metrics: list[ReportMetric] = Field(default_factory=list)
+    # Day 15's shot-level simulation. Optional on the model because an
+    # `XgAssessment` is asserted in places that have no database connection,
+    # but `scouting_report` always fills one of the two fields.
+    simulation: XgSimulation | None = None
+    simulation_unavailable_reason: str | None = None
     regression_note: str = XG_REGRESSION_NOTE
 
     @model_validator(mode="after")
@@ -179,6 +185,9 @@ class XgAssessment(BaseModel):
             raise ValueError(msg)
         if not self.applicable and not self.reason:
             msg = "xG assessment is absent without saying why"
+            raise ValueError(msg)
+        if self.simulation is not None and self.simulation_unavailable_reason:
+            msg = "xG simulation is present and also claims to be unavailable"
             raise ValueError(msg)
         return self
 
@@ -371,6 +380,26 @@ def evidence_numbers(report: ScoutingReport) -> set[float]:
                 numbers.add(metric.possession_adjusted_value)
     for metric in report.xg.metrics:
         numbers.add(metric.value)
+    if report.xg.simulation is not None:
+        simulation = report.xg.simulation
+        numbers |= {
+            simulation.xg_total,
+            simulation.mean_goals,
+            simulation.sd_goals,
+            simulation.p05,
+            simulation.p50,
+            simulation.p95,
+            float(simulation.actual_goals),
+            float(simulation.shots_simulated),
+            float(simulation.n_simulations),
+            simulation.prob_at_least_actual,
+            # The probability is quoted as a percentage far more often than as
+            # a fraction, and a narrative that writes "%12,2" is quoting the
+            # evidence, not inventing a number.
+            simulation.prob_at_least_actual * 100,
+            simulation.prob_at_most_actual,
+            simulation.prob_at_most_actual * 100,
+        }
     if report.similarity.comparison_pool_size:
         numbers.add(float(report.similarity.comparison_pool_size))
     if report.similarity.metric_count:
@@ -595,6 +624,11 @@ def _xg_assessment(
     profile did not already carry them. `player_metrics` excludes players
     below the threshold by construction (day 4), which is why the fallback to
     the profile's own values comes first for them.
+
+    Day 15 attached the simulation. Until then the regression note - "a
+    one-season G - xG difference is largely variance" - stood in the report
+    with nothing behind it, which is the shape of claim this project does not
+    make anywhere else.
     """
     if profile.position_group == "GK":
         return XgAssessment(
@@ -648,7 +682,13 @@ def _xg_assessment(
                 "(payda 0 olduğu için oranlar NULL döner)"
             ),
         )
-    return XgAssessment(applicable=True, metrics=present)
+    analysis = xg_analysis(conn, profile.player_id, profile.comp, profile.season)
+    return XgAssessment(
+        applicable=True,
+        metrics=present,
+        simulation=analysis.simulation,
+        simulation_unavailable_reason=analysis.simulation_unavailable_reason,
+    )
 
 
 def scouting_report(

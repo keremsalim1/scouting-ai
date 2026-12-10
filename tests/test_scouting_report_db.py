@@ -213,3 +213,47 @@ def test_an_unknown_position_player_gets_a_report_instead_of_a_crash(ro_conn) ->
     assert report.metrics
     assert report.sample_warning  # all UNK rows are far below the threshold
     assert render_markdown(report)
+
+
+def test_the_xg_section_carries_the_simulation_behind_its_regression_note(ro_conn) -> None:
+    """Day 15 gave the note a number.
+
+    The sentence "a one-season G - xG difference is largely variance" was in
+    every report from day 14 with nothing behind it - the one place this
+    project made a claim it could not show. `prob_at_least_actual` is that
+    claim as a measurement.
+    """
+    player_id, comp, season = _pick(ro_conn, "season = '2526' and shots >= 40")
+    report = scouting_report(ro_conn, player_id, comp, season)
+    assert report.xg.applicable
+    simulation = report.xg.simulation
+    assert simulation is not None
+    assert simulation.within_tolerance
+    assert simulation.xg_total > 0
+    rendered = render_markdown(report)
+    assert "Şut simülasyonu" in rendered
+    assert "P(≥ gerçekleşen)" in rendered
+
+
+def test_simulation_numbers_are_part_of_the_evidence_set(ro_conn) -> None:
+    # Otherwise the narrative auditor would flag the report's own simulation
+    # output as an unsupported number the moment a sentence quoted it.
+    from football_ai.scouting.report import evidence_numbers
+
+    player_id, comp, season = _pick(ro_conn, "season = '2526' and shots >= 40")
+    report = scouting_report(ro_conn, player_id, comp, season)
+    simulation = report.xg.simulation
+    assert simulation is not None
+    numbers = evidence_numbers(report)
+    assert simulation.mean_goals in numbers
+    assert simulation.prob_at_least_actual * 100 in numbers
+    assert float(simulation.actual_goals) in numbers
+
+
+def test_a_goalkeeper_report_states_why_there_is_no_simulation(ro_conn) -> None:
+    player_id, comp, season = _pick(ro_conn, "season = '2526' and position_group = 'GK'")
+    report = scouting_report(ro_conn, player_id, comp, season)
+    assert report.xg.applicable is False
+    assert report.xg.reason
+    assert report.xg.simulation is None
+    assert "Uygulanmadı" in render_markdown(report)

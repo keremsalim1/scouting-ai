@@ -137,6 +137,33 @@ def render_markdown(report: ScoutingReport) -> str:
             f"{_number(metric.percentile, places=0)} | {metric.comparison_group_size} |"
             for metric in report.xg.metrics
         ]
+        simulation = report.xg.simulation
+        if simulation is not None:
+            # The simulation goes above the regression note, not below it: the
+            # note is the general claim and these are this player's numbers
+            # for it, and a reader who stops after the first paragraph should
+            # have met the probability already.
+            # The thousands separator is substituted on the number alone. The
+            # first version ran `.replace(",", ".")` over the whole sentence
+            # and turned the comma between its two clauses into a full stop.
+            runs = f"{simulation.n_simulations:,}".replace(",", ".")
+            lines += [
+                "",
+                f"**Şut simülasyonu** — {simulation.shots_simulated} penaltı dışı şut, "
+                f"{runs} sezon tekrarı",
+                "",
+                "| Ortalama gol | xG toplamı | %5 | Medyan | %95 | Gerçekleşen | "
+                "P(≥ gerçekleşen) |",
+                "| --- | --- | --- | --- | --- | --- | --- |",
+                f"| {_number(simulation.mean_goals)} | {_number(simulation.xg_total)} | "
+                f"{_number(simulation.p05, places=0)} | {_number(simulation.p50, places=0)} | "
+                f"{_number(simulation.p95, places=0)} | {simulation.actual_goals} | "
+                f"%{_number(simulation.prob_at_least_actual * 100, places=1)} |",
+                "",
+                f"> {simulation.independence_note}",
+            ]
+        elif report.xg.simulation_unavailable_reason:
+            lines += ["", f"Şut simülasyonu yapılamadı: {report.xg.simulation_unavailable_reason}"]
         lines += ["", f"> {report.xg.regression_note}"]
     else:
         lines.append(f"Uygulanmadı: {report.xg.reason}")
