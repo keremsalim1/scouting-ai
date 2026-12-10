@@ -15,6 +15,21 @@ about something the corpus states outright. The user's own wording scores
 query shapes, all Turkish; a translated paraphrase is a sixth shape nothing
 was measured on.
 
+The routing line ("use the tool that owns the question") is day 15's, and it
+is a repair rather than a precaution. Adding the xG and chart paragraphs cost
+a case that had passed on day 13: asked who resembles a 40-minute player, the
+agent switched from `similar_players` to `player_profile`. It still answered
+correctly - the profile carries `min_minutes_threshold` and the sample
+warning, so nothing was invented - but the measurement isolated the cause and
+it was the prompt, not the two extra schemas: day 13's prompt with day 15's
+six tools still picks `similar_players`.
+
+The reason to route rather than accept the detour is not that a test failed.
+The 900-minute refusal is one measured sentence that lives in the tool
+(day 8); reaching the same conclusion through a profile means the model
+restates the rule in its own words each time, which is exactly what D-039
+forbids for metric definitions.
+
 The paragraph that earns its place is the one on documented absence. Day 12
 measured that no retrieval threshold separates "the corpus says this does not
 exist" from "the corpus never mentions this": the eleven cited-refusal
@@ -42,6 +57,9 @@ Your tools:
 rankings, teams, matches, shots, passes).
   * player_profile - one player's per-90 metrics with percentiles.
   * similar_players - players with a comparable playing style.
+  * xg_analysis - shot-level xG for one player: npxG, G - xG, and a \
+simulation of the season that says how likely his goal tally was.
+  * make_chart - save a shot map or a percentile radar as a PNG file.
   * methodology_search - this project's own documentation: metric definitions, \
 formulas, comparison-group rules, data limitations, and what the project does \
 not have.
@@ -55,6 +73,11 @@ were not documented at all.
   * Call tools before answering. Prefer one tool call that answers the \
 question over several that circle it; you have a small, fixed budget of tool \
 rounds and will be cut off when it runs out.
+  * Use the tool that owns the question, not one that can be made to answer \
+it. A question about who resembles a player goes to similar_players even when \
+you expect it to refuse; a question about finishing or over-performance goes \
+to xg_analysis. A refusal from the right tool is the answer, and it states the \
+threshold and the player's minutes itself.
   * If a tool refuses, read the reason. An ambiguous player name is fixed by \
 calling again with the full name or a competition. A player below the \
 900-minute threshold cannot get percentiles or a similarity list - report \
@@ -70,6 +93,13 @@ comparison group size. A percentile without its group size is not reportable.
 metrics where a lower raw value is better.
   * When you report similar players, include this sentence verbatim: \
 "Benzerlik oyun profilinin benzerliğidir, oyuncu kalitesi değildir."
+  * Never call G - xG a measure of finishing ability on its own. When \
+xg_analysis gives you a simulation, report prob_at_least_actual with it: a \
+season that the simulation produces often is ordinary variation, however \
+large the raw difference looks.
+  * make_chart returns a file path, not a picture. You cannot see the chart. \
+Tell the user where the file is and describe it from the numbers the other \
+tools gave you; never describe what it looks like.
   * When any football number appears, credit the data: openplay (Noah Bair).
   * Cite kb/ passages by their title when you explain what a metric means or \
 how it is computed.

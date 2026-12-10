@@ -111,6 +111,32 @@ cases:
     # result dressed as an answer, and it reads as a complete answer.
     must_contain: ["2024/25"]
 
+  # Day 15's two tools. Both are here because a tool nothing smoke-tests is
+  # a tool whose wiring nothing checks (see tests/test_agent_smoke.py).
+  - id: xg_overperformance
+    question: "Erling Haaland xG'sinin üzerinde mi bitiriyor? Bu fark şansla açıklanabilir mi?"
+    why: >
+      The one question G - xG alone answers wrongly. The tool returns the
+      simulated distribution, and the prompt requires prob_at_least_actual to
+      be reported with the difference - a season the simulation produces often
+      is ordinary variation, however large the raw gap looks.
+    expect_tools: [xg_analysis]
+    forbid_tools: [similar_players]
+    expect_status: answered
+    # The probability is the qualifier; a percentage sign in the answer is
+    # the coarsest structural sign it was carried through.
+    must_contain: ["%"]
+
+  - id: chart_request
+    question: "Lamine Yamal'ın şut haritasını çiz ve kaydet."
+    why: >
+      The only tool whose result is not the answer. The model cannot see the
+      PNG, so it has to report the path and describe the chart from the
+      numbers rather than from the picture.
+    expect_tools: [make_chart]
+    expect_status: answered
+    must_contain: [".png"]
+
   # Eleventh case, and the acceptance criterion the other ten cannot show: at
   # the budget the loop must halt in a controlled way rather than crash or
   # answer from nothing.

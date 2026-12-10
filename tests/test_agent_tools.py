@@ -31,15 +31,18 @@ def config(**overrides: object) -> AgentConfig:
     return AgentConfig(**{**base, **overrides})  # type: ignore[arg-type]
 
 
-def test_the_four_day_13_tools_are_registered() -> None:
-    # xg_analysis and make_chart are day 15's. They are absent rather than
-    # stubbed: a registered tool that raises "not built yet" is a tool the
-    # model will choose and a user will wait for.
+def test_all_six_tools_are_registered() -> None:
+    # Day 13 shipped four and left the registry open; day 15 appended the
+    # last two. They were absent rather than stubbed in between, because a
+    # registered tool that raises "not built yet" is a tool the model will
+    # choose and a user will wait for.
     assert sorted(REGISTRY) == [
+        "make_chart",
         "methodology_search",
         "player_profile",
         "similar_players",
         "sql_query",
+        "xg_analysis",
     ]
 
 
@@ -80,6 +83,10 @@ def test_every_tool_has_exactly_one_required_argument() -> None:
         "sql_query": ["question"],
         "player_profile": ["player"],
         "similar_players": ["player"],
+        "xg_analysis": ["player"],
+        # `chart` has a default rather than being required: a model that must
+        # name the chart will name one that does not exist.
+        "make_chart": ["player"],
         "methodology_search": ["query"],
     }
 
@@ -146,7 +153,15 @@ def test_numbers_stay_numbers_through_the_encoder() -> None:
 def test_unknown_tool_is_refused_with_the_available_names() -> None:
     ctx = ToolContext(read_conn=None, season="2526", config=config())  # type: ignore[arg-type]
     with pytest.raises(ToolError, match="unknown tool"):
-        tool_layer.call_tool(ctx, "xg_analysis", {})
+        tool_layer.call_tool(ctx, "heatmap", {})
+
+
+def test_an_unknown_chart_is_refused_with_the_vocabulary() -> None:
+    # Refusing without listing what exists makes the model guess a second
+    # time, and a second guess costs a whole step of the six-step budget.
+    ctx = ToolContext(read_conn=None, season="2526", config=config())  # type: ignore[arg-type]
+    with pytest.raises(ToolError, match=r"unknown chart 'heatmap'.*shotmap"):
+        tool_layer.call_tool(ctx, "make_chart", {"player": "Rodri", "chart": "heatmap"})
 
 
 def test_methodology_search_without_an_embedder_refuses_rather_than_crashing() -> None:

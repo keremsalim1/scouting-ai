@@ -240,6 +240,48 @@ def test_similar_refuses_a_sub_threshold_player(
     assert "900" in response.json()["detail"]
 
 
+def test_xg_endpoint_returns_shots_as_data_not_as_a_picture(
+    client: TestClient, qualified: tuple[int, str, str]
+) -> None:
+    """Day 15's endpoint. The shots are the payload, so the UI can draw them.
+
+    A `/shotmap.png` endpoint would have moved the drawing rules behind the
+    transport; the radar already works the other way round (day 12).
+    """
+    player_id, comp, season = qualified
+    response = client.get(f"/players/{player_id}/xg", params={"comp": comp, "season": season})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["totals"]["shots"] == len(body["shots"]) + body["totals"]["own_goals_excluded"]
+    assert body["reconciliation"]["agrees"] is True
+    assert body["attacking_direction_note"]
+    assert body["limitations"]
+    assert body["data_attribution"] == "openplay (Noah Bair)"
+    for shot in body["shots"]:
+        # Every team attacks x=100 and the shot map depends on it; a shot
+        # without coordinates cannot be plotted and is filtered out upstream.
+        assert 0.0 <= shot["x"] <= 100.0
+        assert 0.0 <= shot["y"] <= 100.0
+
+
+def test_xg_endpoint_serves_a_sub_threshold_player(
+    client: TestClient, sub_threshold: tuple[int, str, str]
+) -> None:
+    # No 422, for the same reason /report has none: these are sums over shots
+    # actually taken, not per-90 rates over a sample too small to rank.
+    player_id, comp, season = sub_threshold
+    response = client.get(f"/players/{player_id}/xg", params={"comp": comp, "season": season})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["minutes_played"] < 900
+    assert body["simulation"] is not None or body["simulation_unavailable_reason"]
+
+
+def test_xg_endpoint_for_an_unknown_player_is_404(client: TestClient) -> None:
+    response = client.get("/players/99999999/xg", params={"comp": "Premier League"})
+    assert response.status_code == 404
+
+
 def test_report_end_to_end_is_complete_without_an_llm(
     client: TestClient, qualified: tuple[int, str, str]
 ) -> None:
@@ -441,6 +483,7 @@ def test_openapi_documents_every_endpoint(client: TestClient) -> None:
         "/players",
         "/players/{player_id}/profile",
         "/players/{player_id}/similar",
+        "/players/{player_id}/xg",
         "/players/{player_id}/report",
         "/kb/ask",
         "/agent",
@@ -489,6 +532,8 @@ def test_agent_end_to_end_with_the_real_tools(
                 "sql_query",
                 "player_profile",
                 "similar_players",
+                "xg_analysis",
+                "make_chart",
                 "methodology_search",
             }
             return turns.pop(0)

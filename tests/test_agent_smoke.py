@@ -37,12 +37,15 @@ def _call(name: str) -> ToolCallRecord:
     return ToolCallRecord(step=1, name=name, arguments={}, ok=True, result="{}", elapsed_s=0.1)
 
 
-def test_the_shipped_file_has_ten_cases_plus_the_step_limit() -> None:
+def test_the_shipped_file_covers_every_path_plus_the_step_limit() -> None:
     cases = load_cases()
     ids = [case.id for case in cases]
-    assert len(ids) == 11, ids
-    # The plan's acceptance criterion is two things: ten smoke tests pass, and
-    # the step limit fails in a controlled way. The eleventh case is the
+    # Day 13 shipped ten plus the step limit; day 15 added one case per new
+    # tool, because a tool nothing smoke-tests is a tool whose wiring nothing
+    # checks.
+    assert len(ids) == 13, ids
+    # The plan's acceptance criterion is two things: the smoke questions pass,
+    # and the step limit fails in a controlled way. That last case is the
     # second half, and it is the only one allowed to expect a non-answer.
     limit_cases = [case for case in cases if case.expect_status == "step_limit"]
     assert [case.id for case in limit_cases] == ["step_limit"]
@@ -57,7 +60,7 @@ def test_every_case_is_documented_and_targets_a_registered_tool() -> None:
             assert name in REGISTRY
 
 
-def test_the_four_tools_are_each_expected_by_at_least_one_case() -> None:
+def test_every_tool_is_expected_by_at_least_one_case() -> None:
     """Coverage is reported, not assumed.
 
     Day 11 printed its relation and metric coverage rather than enforcing it;
@@ -73,7 +76,7 @@ def test_unknown_tool_names_in_a_case_are_refused(tmp_path: object) -> None:
 
     path = Path(str(tmp_path)) / "smoke.yaml"
     path.write_text(
-        "version: 1\ncases:\n  - id: x\n    question: q\n    expect_tools: [xg_analysis]\n",
+        "version: 1\ncases:\n  - id: x\n    question: q\n    expect_tools: [heatmap]\n",
         encoding="utf-8",
     )
     with pytest.raises(ValueError, match="unknown tool"):

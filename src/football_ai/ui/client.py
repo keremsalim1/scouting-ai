@@ -128,6 +128,23 @@ def get_similar(
     )
 
 
+def get_xg(
+    player_id: int, comp: str, season: str, *, client: httpx.Client | None = None
+) -> dict[str, Any]:
+    """Day 15's shot-level analysis, shots included.
+
+    The shots are the payload rather than a rendered image on purpose: the
+    page draws them, so the shot map has one definition and it lives next to
+    the radar's.
+    """
+    return request(
+        "GET",
+        f"/players/{player_id}/xg",
+        params={"comp": comp, "season": season},
+        client=client,
+    )
+
+
 def get_report(
     player_id: int,
     comp: str,

@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from pathlib import Path
 
 import numpy as np
 import psycopg
@@ -377,3 +378,108 @@ def test_methodology_search_reports_abstention_as_a_result(ctx: ToolContext) -> 
     assert payload["abstained"] is True
     assert payload["passages"] == []
     assert "Bilgi tabanında" in payload["abstain_reason"]
+
+
+# -- xg_analysis ------------------------------------------------------------
+
+
+def test_xg_analysis_returns_totals_and_the_simulated_distribution(
+    ctx: ToolContext, ro_conn: psycopg.Connection
+) -> None:
+    with ro_conn.cursor() as cur:
+        cur.execute(
+            "select player from football.player_season "
+            "where season = '2526' and shots >= 60 "
+            "  and 1 = (select count(*) from football.player_season o "
+            "           where o.season = '2526' and o.player = player_season.player) "
+            "order by shots desc limit 1"
+        )
+        name = cur.fetchone()[0]
+
+    payload = json.loads(tool_layer.call_tool(ctx, "xg_analysis", {"player": name}))
+    totals = payload["totals"]
+    assert totals["non_penalty_shots"] >= 40
+    assert totals["npxg"] > 0
+    # Penalties never touch the npxG side of any figure.
+    assert totals["goals_minus_npxg"] == pytest.approx(
+        totals["non_penalty_goals"] - totals["npxg"], abs=1e-6
+    )
+    simulation = payload["simulation"]
+    assert simulation["within_tolerance"] is True
+    assert simulation["converged"] is True
+    assert 0.0 <= simulation["prob_at_least_actual"] <= 1.0
+    # The two sources of npxG have to be shown to agree, not assumed to.
+    assert payload["reconciliation"]["agrees"] is True
+    assert payload["data_attribution"] == "openplay (Noah Bair)"
+
+
+def test_xg_analysis_does_not_spend_the_budget_on_shot_coordinates(
+    ctx: ToolContext, qualified: tuple[int, str, str]
+) -> None:
+    # The shots exist for the map, not for the model: a hundred rows of
+    # coordinates would crowd out the question itself.
+    payload = json.loads(tool_layer.call_tool(ctx, "xg_analysis", {"player": qualified[1]}))
+    assert "shots" not in payload
+
+
+def test_xg_analysis_accepts_a_player_below_the_minutes_threshold(
+    ctx: ToolContext, ro_conn: psycopg.Connection
+) -> None:
+    # Unlike similar_players, which refuses: every number here is a raw sum
+    # over shots actually taken, and the simulation reports its own
+    # uncertainty rather than needing to be withheld.
+    with ro_conn.cursor() as cur:
+        cur.execute(
+            "select player_id from football.player_season "
+            "where season = '2526' and minutes_played < 900 and shots between 3 and 10 limit 1"
+        )
+        row = cur.fetchone()
+    if row is None:  # pragma: no cover - data dependent
+        pytest.skip("no low-minutes shooter in this database")
+    payload = json.loads(tool_layer.call_tool(ctx, "xg_analysis", {"player": str(row[0])}))
+    assert payload["minutes_played"] < 900
+    assert payload["simulation"] is not None
+
+
+def test_xg_analysis_refuses_an_ambiguous_name(ctx: ToolContext) -> None:
+    with pytest.raises(ToolError, match="more than one player-season"):
+        tool_layer.call_tool(ctx, "xg_analysis", {"player": "Rodrigo"})
+
+
+# -- make_chart -------------------------------------------------------------
+
+
+def test_make_chart_writes_a_shotmap_and_returns_its_path(
+    ctx: ToolContext, qualified: tuple[int, str, str], tmp_path
+) -> None:
+    ctx.chart_dir = tmp_path
+    payload = json.loads(
+        tool_layer.call_tool(ctx, "make_chart", {"player": qualified[1], "chart": "shotmap"})
+    )
+    written = tmp_path / Path(payload["path"]).name
+    assert written.exists()
+    assert written.stat().st_size > 0
+    assert payload["chart"] == "shotmap"
+    # The model cannot see the image, so the result says so in words rather
+    # than letting it describe a picture it never received.
+    assert "not visible" in payload["note"]
+    assert "goal is at the top" in payload["shows"]
+
+
+def test_make_chart_draws_the_radar_too(
+    ctx: ToolContext, qualified: tuple[int, str, str], tmp_path
+) -> None:
+    ctx.chart_dir = tmp_path
+    payload = json.loads(
+        tool_layer.call_tool(ctx, "make_chart", {"player": qualified[1], "chart": "radar"})
+    )
+    assert Path(payload["path"]).exists()
+    assert payload["chart"] == "radar"
+
+
+def test_make_chart_defaults_to_the_shot_map(
+    ctx: ToolContext, qualified: tuple[int, str, str], tmp_path
+) -> None:
+    ctx.chart_dir = tmp_path
+    payload = json.loads(tool_layer.call_tool(ctx, "make_chart", {"player": qualified[1]}))
+    assert payload["chart"] == "shotmap"

@@ -1,4 +1,4 @@
-"""FastAPI application: four tools, one agent, one privilege boundary.
+"""FastAPI application: six tools, one agent, one privilege boundary.
 
 Design notes worth keeping:
 
@@ -27,6 +27,14 @@ from __future__ import annotations
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+
+import matplotlib
+
+# This module is uvicorn's entry point, which makes it the right place to
+# pick a backend and `football_ai.scouting.shotmap` the wrong one (day 12).
+# It matters from day 15 on: `/agent` can call `make_chart`, and matplotlib's
+# default here is TkAgg, which tries to open a window from a worker thread.
+matplotlib.use("Agg")
 
 import psycopg
 from fastapi import FastAPI, HTTPException, Path, Query
@@ -69,6 +77,8 @@ from football_ai.scouting.similarity import (
     StaleVectorsError,
     similar_players,
 )
+from football_ai.scouting.xg import PlayerNotFoundError as XgPlayerNotFoundError
+from football_ai.scouting.xg import XgAnalysis, xg_analysis
 from football_ai.sql_agent import generate
 
 TITLE = "Football Intelligence AI"
@@ -255,6 +265,35 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         except StaleVectorsError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    @app.get(
+        "/players/{player_id}/xg",
+        response_model=XgAnalysis,
+        tags=["scouting"],
+    )
+    def xg(
+        conn: ReadOnlyConn,
+        comp: CompCode,
+        season: SeasonCode,
+        player_id: int = Path(ge=1),
+    ) -> XgAnalysis:
+        """Day 15's shot-level xG reading, including every shot.
+
+        The shots come back as data, not as an image. A `/shotmap.png`
+        endpoint was the obvious alternative and it would have put the
+        drawing rules in the API, where the UI could not reach them - the
+        radar already works the other way round (day 12: Streamlit validates
+        the JSON into a Pydantic model and draws it), and one kind of
+        artefact rendered in two places is two standards.
+
+        No 422 here, for the same reason `/report` has none: there is no
+        minutes threshold on a sum of shots that were actually taken, and the
+        simulation states its own uncertainty instead of being withheld.
+        """
+        try:
+            return xg_analysis(conn, player_id, comp, season)
+        except XgPlayerNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.get(
         "/players/{player_id}/report",

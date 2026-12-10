@@ -102,6 +102,72 @@ def _similarity_payload() -> dict[str, Any]:
     }
 
 
+def _xg_payload(**overrides: object) -> dict:
+    """A day 15 analysis as JSON, shaped exactly as the endpoint returns it."""
+    from football_ai.scouting.xg import Shot, XgReconciliation, aggregate, simulate
+
+    shots = [
+        Shot(
+            match_id=1,
+            minute=minute,
+            x=x,
+            y=50.0,
+            xg=xg,
+            is_goal=goal,
+            is_penalty=False,
+            is_on_target=goal,
+            is_header=False,
+            is_big_chance=False,
+            is_set_piece=False,
+            body_part=None,
+            play_pattern=None,
+            result="Goal" if goal else "MissedShots",
+            distance_m=12.0,
+            opponent="Rakip FC",
+        )
+        for minute, x, xg, goal in [(10, 92.0, 0.3, True), (40, 80.0, 0.05, False)]
+    ]
+    totals = aggregate(shots)
+    simulation = simulate(
+        [s.xg for s in shots if s.xg is not None],
+        actual_goals=totals.non_penalty_goals,
+        seed=1,
+    )
+    payload = {
+        "player_id": _PLAYER["player_id"],
+        "player": _PLAYER["player"],
+        "teams": _PLAYER["teams"],
+        "comp": "eng",
+        "comp_name": "Premier League",
+        "season": "2526",
+        "season_label": "2025/26",
+        "position_group": "FW",
+        "minutes_played": 1800,
+        "matches": 20,
+        "totals": totals.model_dump(),
+        "simulation": simulation.model_dump() if simulation else None,
+        "simulation_unavailable_reason": None,
+        "reconciliation": XgReconciliation(
+            season_shots=2,
+            season_non_penalty_goals=1,
+            season_npxg=0.35,
+            shots_diff=0,
+            goals_diff=0,
+            npxg_diff=0.0,
+            agrees=True,
+            note=None,
+        ).model_dump(),
+        "shots": [shot.model_dump() for shot in shots],
+        "regression_note": "G − xG tek sezonda büyük ölçüde şanstır.",
+        "attacking_direction_note": "Kale üstte.",
+        "limitations": ["xG değerleri OpenPlay'in modelinden gelir."],
+        "data_attribution": "openplay (Noah Bair)",
+        "generated_at": "2026-12-08T00:00:00Z",
+    }
+    payload.update(overrides)
+    return payload
+
+
 @pytest.fixture
 def stub_api(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
@@ -110,6 +176,7 @@ def stub_api(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ui_client, "search_players", lambda *a, **k: [dict(_PLAYER)])
     monkeypatch.setattr(ui_client, "get_profile", lambda *a, **k: _profile_payload())
     monkeypatch.setattr(ui_client, "get_similar", lambda *a, **k: _similarity_payload())
+    monkeypatch.setattr(ui_client, "get_xg", lambda *a, **k: _xg_payload())
 
 
 def _run(timeout: float = 30.0) -> AppTest:
@@ -374,3 +441,36 @@ def test_the_agent_step_limit_is_shown_as_an_error_with_the_tools_it_used(
     app.button(key="agent-run").click().run()
     assert not app.exception
     assert any("sql_query, player_profile" in error.value for error in app.error)
+
+
+def test_the_xg_tab_shows_the_simulation_next_to_the_raw_difference(stub_api: None) -> None:
+    """G - xG on its own is the number a reader over-reads.
+
+    The tab is asserted to carry both: the raw difference as a metric, and
+    `P(>= actual)` in the prose beside it, which is what turns
+    kb/xg-regression.md's sentence into something a scout can weigh.
+    """
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="player-search").input("Test").run()
+    assert not app.exception
+    assert not app.error
+    labels = {metric.label for metric in app.metric}
+    assert {"npxG", "G − xG", "Penaltı dışı gol", "Penaltı dışı şut"} <= labels
+    rendered = " ".join(block.value for block in app.markdown)
+    assert "sezon simülasyonu" in rendered
+    assert "veya daha fazla gol olasılığı" in rendered
+
+
+def test_the_xg_tab_reports_a_reconciliation_failure_instead_of_hiding_it(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    # Two sources disagreeing about npxG is the reader's problem before it is
+    # anyone else's, so it is a warning on screen rather than a logged line.
+    payload = _xg_payload()
+    payload["reconciliation"] = {**payload["reconciliation"], "agrees": False, "npxg_diff": 1.5}
+    monkeypatch.setattr(ui_client, "get_xg", lambda *a, **k: payload)
+    app = AppTest.from_file(APP, default_timeout=60)
+    app.run()
+    app.text_input(key="player-search").input("Test").run()
+    assert any("Mutabakat tutmuyor" in warning.value for warning in app.warning)

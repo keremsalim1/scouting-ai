@@ -1,14 +1,15 @@
-"""Streamlit page: agent, profile, radar, similar players, SQL and methodology.
+"""Streamlit page: agent, profile, radar, xG, similar players, SQL and methodology.
 
     make ui        # needs `make api` running in another terminal
 
 Two choices worth stating:
 
-**The radar is drawn here, not served by the API.** The profile endpoint
-returns JSON, which this page validates back into the day 7 `PlayerProfile`
-and hands to `plot_radar`. So there is exactly one definition of the figure,
-and the matplotlib backend is forced at this process entry point rather than
-as an import side effect in the library (see tests/conftest.py).
+**The figures are drawn here, not served by the API.** The profile and xG
+endpoints return JSON, which this page validates back into the day 7
+`PlayerProfile` and the day 15 `XgAnalysis` and hands to `plot_radar` and
+`plot_shotmap`. So each figure has exactly one definition, and the
+matplotlib backend is forced at this process entry point rather than as an
+import side effect in the library (see tests/conftest.py).
 
 **Every number on screen carries its sample context.** Minutes, matches,
 comparison group size and the sample warning are rendered next to the values
@@ -30,6 +31,8 @@ from football_ai.scouting.profile import PlayerProfile
 from football_ai.scouting.radar import plot_radar
 from football_ai.scouting.render import render_markdown
 from football_ai.scouting.report import ScoutingReport
+from football_ai.scouting.shotmap import plot_shotmap
+from football_ai.scouting.xg import XgAnalysis
 from football_ai.ui import client
 
 # Names for the dropdown, codes for the API. The mapping is imported, not
@@ -111,6 +114,76 @@ def _profile_tab(player_id: int, comp: str) -> None:
         else:
             st.info("Radar için yüzdelik yok (dakika eşiğinin altında).")
         st.dataframe(category_table(profile), width="stretch", hide_index=True)
+
+
+def _xg_tab(player_id: int, comp: str) -> None:
+    """Day 15's shot map and the simulated season.
+
+    The simulation is shown next to G - xG rather than below it, because the
+    raw difference is the number a reader over-reads and `P(>= actual)` is
+    the one that qualifies it. kb/xg-regression.md says a one-season
+    difference is largely variance; this is that sentence with a number.
+    """
+    try:
+        payload = client.get_xg(player_id, comp, SEASON)
+    except client.ApiError as exc:
+        st.error(str(exc))
+        return
+
+    analysis = XgAnalysis.model_validate(payload)
+    totals = analysis.totals
+    st.subheader(f"{analysis.player} — {analysis.teams}")
+    st.caption(
+        f"{analysis.comp_name} {analysis.season_label} · {analysis.position_group} · "
+        f"{analysis.minutes_played} dk · {analysis.matches} maç"
+    )
+
+    columns = st.columns(4)
+    columns[0].metric("Penaltı dışı şut", totals.non_penalty_shots)
+    columns[1].metric("npxG", f"{totals.npxg:.2f}")
+    columns[2].metric("Penaltı dışı gol", totals.non_penalty_goals)
+    columns[3].metric("G − xG", f"{totals.goals_minus_npxg:+.2f}")
+
+    left, right = st.columns([3, 2])
+    with left:
+        st.pyplot(plot_shotmap(analysis))
+    with right:
+        simulation = analysis.simulation
+        if simulation is None:
+            st.info(f"Simülasyon yapılamadı: {analysis.simulation_unavailable_reason}")
+        else:
+            st.markdown(
+                "\n".join(
+                    [
+                        f"**{simulation.n_simulations:,} sezon simülasyonu**",
+                        "",
+                        f"- Ortalama: **{simulation.mean_goals:.2f}** gol "
+                        f"(xG toplamı {simulation.xg_total:.2f}, sapma "
+                        f"%{simulation.pct_error:.2f})",
+                        f"- %90 aralık: **{simulation.p05:.0f} – {simulation.p95:.0f}** gol",
+                        f"- Gerçekleşen: **{simulation.actual_goals}** gol",
+                        f"- Bu şutlarla {simulation.actual_goals} veya daha fazla "
+                        f"gol olasılığı: **{simulation.prob_at_least_actual:.1%}**",
+                    ]
+                )
+            )
+            st.caption(simulation.independence_note)
+        st.caption(analysis.regression_note)
+
+    if not analysis.reconciliation.agrees:
+        # Surfaced, not swallowed: two sources disagreeing about npxG is the
+        # reader's problem before it is anyone else's.
+        st.warning(f"Mutabakat tutmuyor: {analysis.reconciliation.model_dump()}")
+    elif analysis.reconciliation.note:
+        st.caption(analysis.reconciliation.note)
+
+    with st.expander("Şut listesi"):
+        st.dataframe(
+            pd.DataFrame([shot.model_dump() for shot in analysis.shots]),
+            width="stretch",
+            hide_index=True,
+        )
+    st.caption("Sınırlamalar: " + " ".join(analysis.limitations))
 
 
 def _similar_tab(player_id: int, comp: str) -> None:
@@ -349,8 +422,8 @@ def main() -> None:
         except client.ApiError as exc:
             st.caption(f"API: {exc}")
 
-    agent_tab, profile_tab, report_tab, similar_tab, sql_tab, kb_tab = st.tabs(
-        ["Ajan", "Profil", "Rapor", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
+    agent_tab, profile_tab, report_tab, xg_tab, similar_tab, sql_tab, kb_tab = st.tabs(
+        ["Ajan", "Profil", "Rapor", "xG", "Benzer oyuncular", "Soru → SQL", "Metodoloji"]
     )
     with agent_tab:
         _agent_tab()
@@ -362,6 +435,11 @@ def main() -> None:
     with report_tab:
         if selected:
             _report_tab(selected["player_id"], selected["comp"])
+        else:
+            st.info("Soldan bir oyuncu seçin.")
+    with xg_tab:
+        if selected:
+            _xg_tab(selected["player_id"], selected["comp"])
         else:
             st.info("Soldan bir oyuncu seçin.")
     with similar_tab:

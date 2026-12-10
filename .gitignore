@@ -30,6 +30,11 @@ wheels/
 # not a repo artefact.
 reports/ask_log.jsonl
 
+# Charts the agent's `make_chart` writes, one file per request. Scratch
+# output rather than evidence: the two committed maps under reports/xg/ are
+# what a reader checks the pitch orientation against.
+reports/charts/
+
 # MLflow tracking store for the RAG eval (day 11). Runs are a local record,
 # not an artefact of the repo - same posture as raw parquet. sqlite rather than
 # ./mlruns because MLflow 3.18 refuses the filesystem backend.

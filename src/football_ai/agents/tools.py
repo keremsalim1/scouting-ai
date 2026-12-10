@@ -1,9 +1,9 @@
-"""The four tools the agent is allowed to touch, and nothing else.
+"""The six tools the agent is allowed to touch, and nothing else.
 
 Each tool is a thin wrapper over a function that was built and measured on an
 earlier day: text-to-SQL (day 5/6), `player_profile` (day 7),
-`similar_players` (day 8), `methodology_search` (day 10). The wrapper does
-three jobs and no football arithmetic:
+`similar_players` (day 8), `methodology_search` (day 10), `xg_analysis` and
+the charts (day 15). The wrapper does three jobs and no football arithmetic:
 
 1. **It turns names into ids.** The model is given a player's name, because
    that is what a question contains, and `resolve_player` is the only place
@@ -26,7 +26,10 @@ three jobs and no football arithmetic:
 What the tools deliberately do not expose: the retrieval mode (day 10
 measured abstention as trustworthy only under `hybrid_rerank`), the SQL row
 limit (a caller that can raise its own cap can ask for the whole `passes`
-table), and the season (frozen - CLAUDE.md).
+table), the simulation's run count and seed (day 15 computes the run count
+from the variance so the stated accuracy holds, and a model that could lower
+it would silently trade away the guarantee), and the season (frozen -
+CLAUDE.md).
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -44,6 +48,7 @@ from pydantic import BaseModel, Field
 
 from football_ai.agents.config import AgentConfig
 from football_ai.agents.config import load as load_agent_config
+from football_ai.data.db import REPO_ROOT
 from football_ai.naming import (
     UnknownCompetitionError,
     comp_name,
@@ -58,7 +63,14 @@ from football_ai.scouting.similarity import (
     StaleVectorsError,
     similar_players,
 )
+from football_ai.scouting.xg import PlayerNotFoundError as XgPlayerNotFoundError
+from football_ai.scouting.xg import xg_analysis
 from football_ai.sql_agent import generate
+
+# Where `make_chart` writes. Under reports/ with every other artefact a day
+# produces, so a chart the agent drew and a chart `make xg` drew end up in
+# comparable places.
+DEFAULT_CHART_DIR = REPO_ROOT / "reports" / "charts"
 
 
 class ToolError(Exception):
@@ -89,6 +101,9 @@ class ToolContext:
     rerank_fn: RerankFn | None = None
     rag_config: RagConfig | None = None
     sql_client: generate.LLMClient | None = None
+    # Where `make_chart` writes its PNGs. Injected so a test does not litter
+    # the repository, and so a deployment can point it at a served directory.
+    chart_dir: Path | None = None
 
 
 # --------------------------------------------------------------------------
@@ -147,6 +162,34 @@ class SimilarPlayersArgs(BaseModel):
     n: int = Field(
         default=0,
         description="How many neighbours to return. 0 uses the configured default.",
+    )
+
+
+class XgAnalysisArgs(BaseModel):
+    player: str = Field(
+        description="Player name as written in the question, or a numeric player_id."
+    )
+    comp: str = Field(
+        default="",
+        description="Competition, only needed to disambiguate the name. Empty means 'any league'.",
+    )
+
+
+class MakeChartArgs(BaseModel):
+    player: str = Field(
+        description="Player name as written in the question, or a numeric player_id."
+    )
+    chart: str = Field(
+        default="shotmap",
+        description=(
+            "Which chart to draw: 'shotmap' for every shot on the attacking half with "
+            "marker size by xG, or 'radar' for percentile scores across the player's "
+            "position-relevant metric categories."
+        ),
+    )
+    comp: str = Field(
+        default="",
+        description="Competition, only needed to disambiguate the name. Empty means 'any league'.",
     )
 
 
@@ -481,6 +524,119 @@ def run_similar_players(ctx: ToolContext, args: dict[str, Any]) -> str:
     )
 
 
+def run_xg_analysis(ctx: ToolContext, args: dict[str, Any]) -> str:
+    """Day 15's shot-level reading, minus the shot list.
+
+    The individual shots are deliberately not returned. A hundred and
+    twenty-two rows of coordinates would eat the whole character budget and
+    the model has nothing to do with them - they exist for the shot map. What
+    it gets instead is the thing it cannot compute: the simulated
+    distribution, so "he outscored his xG" can be stated with the probability
+    attached rather than as a finishing verdict.
+    """
+    parsed = XgAnalysisArgs.model_validate(args)
+    row = resolve_player(ctx, parsed.player, parsed.comp)
+    try:
+        analysis = xg_analysis(ctx.read_conn, row["player_id"], row["comp"], row["season"])
+    except XgPlayerNotFoundError as exc:
+        raise ToolError(str(exc)) from exc
+
+    simulation = (
+        analysis.simulation.model_dump(exclude={"independence_note"})
+        if analysis.simulation is not None
+        else None
+    )
+    return _dump(
+        {
+            **_identity(row),
+            "totals": analysis.totals.model_dump(),
+            "simulation": simulation,
+            "simulation_unavailable_reason": analysis.simulation_unavailable_reason,
+            "simulation_note": (
+                "mean_goals is the average of simulated seasons and matches xg_total by "
+                "construction; prob_at_least_actual is how often a season of these chances "
+                "produces at least the goals this player actually scored. A high G - xG with "
+                "a large prob_at_least_actual is ordinary variation, not finishing skill."
+            ),
+            "reconciliation": analysis.reconciliation.model_dump(),
+            "regression_note": analysis.regression_note,
+            "limitations": analysis.limitations,
+            "data_attribution": analysis.data_attribution,
+        },
+        ctx.config.max_tool_chars,
+    )
+
+
+# Charts the model may ask for. A dict rather than an `if` chain so the
+# refusal can list what exists: a model that asks for 'heatmap' has to learn
+# the vocabulary from the error, not guess again.
+CHARTS = ("shotmap", "radar")
+
+
+def run_make_chart(ctx: ToolContext, args: dict[str, Any]) -> str:
+    """Render one chart to a PNG and hand back the path.
+
+    The file, not the image, is the result. Nothing in this loop can carry
+    pixels to the model, and a tool that pretended to would be describing a
+    picture it never saw - so the chart is written where the UI and the user
+    can open it, and the text result says what is in it.
+    """
+    parsed = MakeChartArgs.model_validate(args)
+    chart = parsed.chart.strip().casefold() or "shotmap"
+    if chart not in CHARTS:
+        msg = f"unknown chart {parsed.chart!r}; available: {list(CHARTS)}"
+        raise ToolError(msg)
+
+    row = resolve_player(ctx, parsed.player, parsed.comp)
+    chart_dir = ctx.chart_dir or DEFAULT_CHART_DIR
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    slug = "".join(c if c.isalnum() else "-" for c in row["player"].casefold()).strip("-")
+    path = chart_dir / f"{slug}-{row['comp']}-{row['season']}-{chart}.png"
+
+    # Imported here, not at module scope: matplotlib and mplsoccer cost about
+    # a second to import and the other three tools never need them.
+    import matplotlib.pyplot as plt
+
+    from football_ai.scouting.radar import plot_radar
+    from football_ai.scouting.shotmap import plot_shotmap
+
+    try:
+        if chart == "shotmap":
+            analysis = xg_analysis(ctx.read_conn, row["player_id"], row["comp"], row["season"])
+            figure = plot_shotmap(analysis)
+            described = (
+                f"{analysis.totals.non_penalty_shots} non-penalty shots, "
+                f"{analysis.totals.npxg:.2f} npxG, {analysis.totals.non_penalty_goals} goals; "
+                "marker size is xG, filled markers are goals, the goal is at the top"
+            )
+        else:
+            profile = player_profile(ctx.read_conn, row["player_id"], row["comp"], row["season"])
+            figure = plot_radar(profile)
+            described = "percentile score per category: " + ", ".join(profile.radar_categories)
+    except (PlayerNotFoundError, XgPlayerNotFoundError) as exc:
+        raise ToolError(str(exc)) from exc
+
+    figure.savefig(path, dpi=140, bbox_inches="tight")
+    # Closed explicitly: the loop may draw several charts in one run and
+    # pyplot keeps every unclosed figure alive for the life of the process.
+    plt.close(figure)
+
+    return _dump(
+        {
+            **_identity(row),
+            "chart": chart,
+            "path": str(path),
+            "shows": described,
+            "data_attribution": "openplay (Noah Bair)",
+            "note": (
+                "The image is a file on disk; it is not visible in this conversation. "
+                "Tell the user the path and describe the chart from the numbers above."
+            ),
+        },
+        ctx.config.max_tool_chars,
+    )
+
+
 def run_methodology_search(ctx: ToolContext, args: dict[str, Any]) -> str:
     """Day 10's retrieval. Abstention is a result, not an error.
 
@@ -549,10 +705,9 @@ class ToolSpec:
         }
 
 
-# Open-ended on purpose: day 15 adds `xg_analysis` and `make_chart` by
-# appending here, and nothing else changes. They are absent rather than
-# stubbed - a registered tool that raises "not built yet" is a tool the model
-# will choose and a user will wait for.
+# Day 15 filled the two slots day 13 left open, by appending here and
+# changing nothing else. `make_chart` is the only tool whose result is not
+# the answer: it is a path, and the model has to say so.
 TOOLS: tuple[ToolSpec, ...] = (
     ToolSpec(
         name="sql_query",
@@ -585,6 +740,29 @@ TOOLS: tuple[ToolSpec, ...] = (
         ),
         args_model=SimilarPlayersArgs,
         handler=run_similar_players,
+    ),
+    ToolSpec(
+        name="xg_analysis",
+        description=(
+            "Shot-level xG reading for one player-season: non-penalty shots, npxG, "
+            "npxG per shot, G - xG, and a Monte Carlo of the season that says how "
+            "often these chances produce the goals he actually scored. Use whenever "
+            "a question is about finishing, over- or under-performance, or whether a "
+            "goal tally is sustainable. Penalties are excluded from every npxG figure."
+        ),
+        args_model=XgAnalysisArgs,
+        handler=run_xg_analysis,
+    ),
+    ToolSpec(
+        name="make_chart",
+        description=(
+            "Draw a shot map or a percentile radar for one player and save it as a "
+            "PNG. Returns the file path, not the image: you cannot see the result, so "
+            "describe the chart from the numbers the other tools give you and tell the "
+            "user where the file is. Use only when a chart was asked for."
+        ),
+        args_model=MakeChartArgs,
+        handler=run_make_chart,
     ),
     ToolSpec(
         name="methodology_search",
