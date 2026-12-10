@@ -37,7 +37,6 @@ Three things this module does *not* do, each for a reason:
 
 from __future__ import annotations
 
-import re
 from datetime import UTC, datetime
 
 import psycopg
@@ -47,6 +46,7 @@ from pydantic import BaseModel, Field, model_validator
 from football_ai.metrics import Metric
 from football_ai.metrics import load as load_metrics
 from football_ai.naming import comp_name, season_label
+from football_ai.numbers import unsupported_tokens
 from football_ai.scouting.profile import PlayerProfile, player_profile
 from football_ai.scouting.similarity import (
     SIMILARITY_NOTE,
@@ -319,42 +319,9 @@ class ScoutingReport(BaseModel):
 # Numeric audit: "the LLM produces no numbers", made checkable
 # --------------------------------------------------------------------------
 
-# Matches an unsigned number with optional group/decimal separators, so both
-# "0,55" (Turkish) and "1,234.5" are one token rather than three.
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
-
-
-def _interpretations(token: str) -> list[float]:
-    """Every plausible reading of a numeric token.
-
-    Turkish writes 0,55 and English writes 0.55, and a model answering a
-    Turkish question about English-keyed metrics mixes both in one paragraph.
-    Guessing the convention per token would make the audit depend on the
-    locale of the prose; instead each token is read every way that parses and
-    a match on any reading counts as supported. The failure mode this accepts
-    (a number that happens to match under the wrong convention) is far rarer
-    than the one it avoids (flagging every correctly quoted decimal).
-    """
-    candidates: set[float] = set()
-    plain = token.replace(",", "").replace(".", "")
-    if plain.isdigit():
-        candidates.add(float(plain))
-    for separator in (",", "."):
-        if separator in token:
-            head, _, tail = token.rpartition(separator)
-            head = head.replace(",", "").replace(".", "")
-            if head.isdigit() and tail.isdigit():
-                candidates.add(float(f"{head}.{tail}"))
-    return sorted(candidates)
-
-
-def _decimals(token: str) -> int:
-    for separator in (",", "."):
-        if separator in token:
-            tail = token.rpartition(separator)[2]
-            if tail.isdigit():
-                return len(tail)
-    return 0
+# The reading of numeric tokens lives in `football_ai.numbers`: day 16 audits
+# an agent answer against its tool outputs with exactly this logic, and a
+# second copy is a copy that will drift.
 
 
 def evidence_numbers(report: ScoutingReport) -> set[float]:
@@ -439,15 +406,7 @@ def unsupported_numbers(report: ScoutingReport) -> list[str]:
             report.narrative.sample_comment or "",
         ]
     )
-    unsupported: list[str] = []
-    for token in _NUMBER.findall(prose):
-        places = _decimals(token)
-        readings = _interpretations(token)
-        if any(round(evidence, places) == reading for reading in readings for evidence in allowed):
-            continue
-        if token not in unsupported:
-            unsupported.append(token)
-    return unsupported
+    return unsupported_tokens(prose, allowed)
 
 
 def attach_narrative(report: ScoutingReport, narrative: ReportNarrative) -> ScoutingReport:

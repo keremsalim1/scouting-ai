@@ -40,13 +40,17 @@ class ScriptedClient:
         self.turns = list(turns)
         self.model = model
         self.seen: list[list[dict]] = []
-        self.prompt_tokens = 7
-        self.completion_tokens = 11
+        # Cumulative, like the real client: `_record_usage` adds to these on
+        # every call and one client is shared across a whole suite.
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
         self.dropped_parameters: list[str] = []
 
     def complete(self, messages, tools):
         self.seen.append(list(messages))
         self.tools = tools
+        self.prompt_tokens += 7
+        self.completion_tokens += 11
         if not self.turns:
             msg = "the script ran out of turns"
             raise AssertionError(msg)
@@ -268,13 +272,31 @@ def test_usage_and_trace_are_carried_through(
     client = ScriptedClient([wants("player_profile", {"player": "X"}), answer("ok")])
     run = run_agent("q", ctx=ctx, client=client, config=config())
 
-    assert run.prompt_tokens == 7
-    assert run.completion_tokens == 11
+    # Two provider turns at 7 + 11 each.
+    assert run.prompt_tokens == 14
+    assert run.completion_tokens == 22
     assert run.elapsed_s >= 0
     assert run.tools_used == ["player_profile"]
     line = trace_lines(run)[0]
     assert "player_profile" in line
     assert "ok" in line
+
+
+def test_each_run_reports_its_own_usage_not_the_shared_clients_total(
+    ctx: ToolContext,
+) -> None:
+    # A suite shares one client on purpose, so that retries and dropped
+    # parameters add up to the suite's real behaviour. Reading the cumulative
+    # counter per run made day 16 sum 30 running totals into 2.4 M prompt
+    # tokens while the last task's counter read 154 k - a triangular sum, and
+    # a cost figure 15x too high. Day 15's smoke cost was wrong the same way.
+    client = ScriptedClient([answer("bir"), answer("iki")])
+    first = run_agent("q1", ctx=ctx, client=client, config=config())
+    second = run_agent("q2", ctx=ctx, client=client, config=config())
+
+    assert (first.prompt_tokens, first.completion_tokens) == (7, 11)
+    assert (second.prompt_tokens, second.completion_tokens) == (7, 11)
+    assert (client.prompt_tokens, client.completion_tokens) == (14, 22)
 
 
 def test_the_system_prompt_is_sent_once_and_first(

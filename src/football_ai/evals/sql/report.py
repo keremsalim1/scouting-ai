@@ -24,41 +24,22 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 
-import yaml
-
-from football_ai.data.db import REPO_ROOT
 from football_ai.evals.sql.runner import QuestionResult, SuiteResult
+from football_ai.pricing import PRICING
+from football_ai.pricing import cost_usd as pricing_cost
 
 # Above this share of infra errors the run is noise, not a measurement.
 INFRA_ERROR_WARNING_RATIO = 0.10
 
-PRICING_PATH = REPO_ROOT / "config" / "llm_pricing.yaml"
-
-
-def _load_pricing() -> dict:
-    """Prices are data, not constants: Gemini Flash doubles on 2027-01-01."""
-    if not PRICING_PATH.exists():  # pragma: no cover - the file ships with the repo
-        return {"as_of": "unknown", "models": {}}
-    return yaml.safe_load(PRICING_PATH.read_text(encoding="utf-8"))
-
-
-PRICING = _load_pricing()
-
 
 def cost_usd(suite: SuiteResult) -> float | None:
-    """What this run actually cost, or None when the model has no listed price.
+    """What this run cost, from the shared price table.
 
-    The token counts come from the provider's own usage block, so only the
-    multiplication is local. An unpriced model reports tokens and no cost
-    rather than a guess.
+    Day 16 quotes the same table, so it lives in `football_ai.pricing`: two
+    reports pricing the same model differently is a bookkeeping bug nobody
+    would think to look for.
     """
-    prices = (PRICING.get("models") or {}).get(suite.model)
-    if not prices:
-        return None
-    return (
-        suite.prompt_tokens * float(prices["input"])
-        + suite.completion_tokens * float(prices["output"])
-    ) / 1_000_000
+    return pricing_cost(suite.model, suite.prompt_tokens, suite.completion_tokens)
 
 
 DIMENSIONS = ("correct", "executes", "required_columns", "no_forbidden")

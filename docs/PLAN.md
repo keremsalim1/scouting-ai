@@ -145,3 +145,12 @@ zaten hata kategorisi üretip eşiğe bağlıyor, yani ayrı bir güne ihtiyaç 
 Gün 18 neden oraya uyuyor: Gün 15 zaten xG analizi yapıyor (G−xG, xG/şut, ortalamaya dönüş), yani
 alan bilgisi taze. Değerlendirme için hazır bir referans var — OpenPlay'in kendi xG'si. Ve şut
 verisi 11 sezon geriye gidiyor, bu da gerçek bir eğitim/test ayrımı için yeterli.
+
+## Plan notu (2026-12-10) — Gün 16 Langfuse kapsamı
+**Langfuse bugün opsiyonel iz gönderimi olarak bağlandı, panolar Gün 21'de kaldı.** Gerekçe:
+Gün 21 satırı zaten "Langfuse panoları" diyor, yani kurulum ve pano işi orada. Gün 16'nın
+ihtiyacı bir benchmark koşusunun **izlenebilir olması**; `LANGFUSE_*` anahtarları varsa
+LiteLLM callback'i açılıyor, yoksa koşu izsiz ama kesintisiz sürüyor. Durum üç değerli
+(`off` / `on` / `unavailable`) ve rapora basılıyor: anahtar var ama paket yoksa bu
+**ilan edilir**, çünkü izlediğini sanarken sessizce hiçbir şey göndermeyen bir koşunun
+eksik verisi ajana yazılır. Ayrıntı D-041.

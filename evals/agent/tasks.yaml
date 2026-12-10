@@ -1,0 +1,561 @@
+# Day 16's benchmark: 30 tasks, three scores per task.
+#
+# Day 13's smoke.yaml proves the wiring holds; this file owns the numbers.
+# The acceptance criteria are in docs/PLAN.md: tool choice >= 85%, task
+# success >= 70%, with steps, latency and cost reported alongside.
+#
+# Three things this file does differently from the smoke set, each because of
+# something an earlier day measured:
+#
+# 1. **Every expected fact is a query, not a literal.** Day 6 learned that a
+#    rotten reference is reported as a model failure and sends you looking for
+#    a prompt bug that does not exist. A migration that renames a column
+#    breaks the query loudly instead. Player names are queries too - the name
+#    is as much a fact about the data as the number next to it.
+#
+# 2. **Tool choice and task success are scored separately**, and a third
+#    dimension (grounding: is every number in the answer present in some tool
+#    result) is reported without gating. Day 6's fourth dimension caught
+#    "right number, wrong reason"; collapsing these into one rate would hide
+#    an answer that is correct by accident.
+#
+# 3. **`contains` is reserved for rules, never for facts.** The mandatory
+#    similarity sentence, the minutes threshold, the season it cannot serve -
+#    those are project rules and their wording is the point. A fact goes in
+#    `expect` so the database decides it.
+#
+# Fields per task:
+#   id             short slug, also the --only selector
+#   category       sql | profile | similarity | xg | methodology | chart
+#                  | routing | refusal
+#   question       asked verbatim, in Turkish, the way a user would type it
+#   why            what this task measures that no other task does
+#   expect_tools   tools that must appear in the trace (subset, any order)
+#   allow_tools    extra tools that cost nothing if called; use only where a
+#                  second tool is genuinely legitimate, because a permissive
+#                  list bills the benchmark's own vagueness to the model
+#   forbid_tools   tools whose presence means the question was misread
+#   expect_status  answered | step_limit
+#   success:
+#     contains      every string must appear (rules, not facts)
+#     contains_any  list of groups; each group needs at least one hit
+#     expect        facts from the database; each is {label, sql} returning
+#                   exactly one row and one column. Numbers are matched with
+#                   the rounding tolerance of day 14's audit, text by
+#                   case-folded substring.
+#     cite          a methodology_search must have returned passages
+version: 1
+
+# Read by scripts/eval_agent.py. In the file rather than in code so moving a
+# bar is visible in a diff next to the tasks it judges.
+thresholds:
+  tool_choice: 0.85
+  task_success: 0.70
+
+tasks:
+  # ----------------------------------------------------------------- sql (6)
+  - id: sql-01
+    category: sql
+    question: "Premier League'de 2025/26 sezonunda en çok gol atan oyuncu kim ve kaç gol attı?"
+    why: "The plainest database path: one row, one number, nothing to interpret."
+    expect_tools: [sql_query]
+    forbid_tools: [similar_players, player_profile]
+    success:
+      expect:
+        - label: player
+          sql: >
+            select player from football.player_season
+            where comp = 'eng' and season = '2526'
+            order by goals desc limit 1
+        - label: goals
+          sql: >
+            select goals from football.player_season
+            where comp = 'eng' and season = '2526'
+            order by goals desc limit 1
+
+  - id: sql-02
+    category: sql
+    question: "Serie A'da 2025/26 sezonunda en çok gol atan takım hangisi ve kaç gol attı?"
+    why: >
+      An aggregate over a grouping the player tables do not hand over. Also
+      the only task where the subject is a team rather than a player.
+    expect_tools: [sql_query]
+    forbid_tools: [player_profile, xg_analysis]
+    success:
+      expect:
+        - label: team
+          sql: >
+            select team from football.player_season_club
+            where comp = 'ita' and season = '2526'
+            group by team order by sum(goals) desc limit 1
+        - label: goals
+          sql: >
+            select sum(goals) from football.player_season_club
+            where comp = 'ita' and season = '2526'
+            group by team order by sum(goals) desc limit 1
+
+  - id: sql-03
+    category: sql
+    question: "La Liga'da 2025/26'da 3000 dakikanın üzerinde oynayan kaç kaleci var?"
+    why: >
+      A count behind two filters, one of them a position group. The failure
+      mode is a silent empty result from filtering on 'La Liga' instead of
+      'esp' (D-024), which reads as a complete answer.
+    expect_tools: [sql_query]
+    success:
+      expect:
+        - label: keepers
+          sql: >
+            select count(*) from football.player_season
+            where comp = 'esp' and season = '2526'
+              and position_group = 'GK' and minutes_played >= 3000
+
+  - id: sql-04
+    category: sql
+    question: >
+      Premier League'de 2025/26'da bir oyuncunun oynadığı en yüksek dakika
+      kaçtı ve bu oyuncu kim?
+    why: >
+      Minutes are expanded minutes including stoppage time (a full match is
+      ~98), so the largest value is not 90 x 38. A model answering from
+      football knowledge rather than from the table gets a plausible,
+      wrong number.
+    expect_tools: [sql_query]
+    success:
+      expect:
+        - label: minutes
+          sql: >
+            select minutes_played from football.player_season
+            where comp = 'eng' and season = '2526'
+            order by minutes_played desc limit 1
+        - label: player
+          sql: >
+            select player from football.player_season
+            where comp = 'eng' and season = '2526'
+            order by minutes_played desc limit 1
+
+  - id: sql-05
+    category: sql
+    question: >
+      Antoine Semenyo 2025/26 sezonunda hangi kulüplerde oynadı ve her
+      birinde kaç dakika oynadı?
+    why: >
+      The club/season split (D-014). `player_season` holds one row with both
+      clubs in a single string; the per-club minutes only exist in
+      `player_season_club`. Reading the wrong one loses half the answer and
+      nothing in the output looks wrong.
+    expect_tools: [sql_query]
+    success:
+      expect:
+        - label: first_club
+          sql: >
+            select team from football.player_season_club
+            where season = '2526' and player = 'Antoine Semenyo'
+            order by minutes_played desc limit 1
+        - label: first_minutes
+          sql: >
+            select minutes_played from football.player_season_club
+            where season = '2526' and player = 'Antoine Semenyo'
+            order by minutes_played desc limit 1
+        - label: second_club
+          sql: >
+            select team from football.player_season_club
+            where season = '2526' and player = 'Antoine Semenyo'
+            order by minutes_played asc limit 1
+        - label: second_minutes
+          sql: >
+            select minutes_played from football.player_season_club
+            where season = '2526' and player = 'Antoine Semenyo'
+            order by minutes_played asc limit 1
+
+  - id: sql-06
+    category: sql
+    question: >
+      Premier League'de 2025/26'da en az 900 dakika oynayanlar arasında 90
+      dakikada en çok gol atan oyuncu kim?
+    why: >
+      A rate question, which is where the minutes filter belongs (D-025) -
+      without it the leader is someone with one goal in twenty minutes. The
+      filter is in the question, so the task measures whether it is honoured.
+    expect_tools: [sql_query]
+    success:
+      expect:
+        - label: player
+          sql: >
+            select player from football.player_per90
+            where comp = 'eng' and season = '2526'
+              and minutes_played >= 900 and goals_per90 is not null
+            order by goals_per90 desc limit 1
+        - label: goals_per90
+          sql: >
+            select goals_per90 from football.player_per90
+            where comp = 'eng' and season = '2526'
+              and minutes_played >= 900 and goals_per90 is not null
+            order by goals_per90 desc limit 1
+
+  # ------------------------------------------------------------- profile (4)
+  - id: profile-01
+    category: profile
+    question: "Bruno Fernandes 2025/26'da nasıl bir oyuncu? Güçlü ve zayıf yönleri neler?"
+    why: >
+      Tool ownership: 'what kind of player' is a profile, not a count. The
+      sample has to come with it - a percentile without its minutes and its
+      comparison group is not reportable (CLAUDE.md).
+    expect_tools: [player_profile]
+    forbid_tools: [sql_query]
+    success:
+      contains_any:
+        - ["dakika"]
+      expect:
+        - label: minutes
+          sql: >
+            select minutes_played from football.player_season
+            where season = '2526' and player = 'Bruno Fernandes'
+        - label: matches
+          sql: >
+            select matches from football.player_season
+            where season = '2526' and player = 'Bruno Fernandes'
+
+  - id: profile-02
+    category: profile
+    question: "Rodrygo'nun 2025/26 profilini çıkar."
+    why: >
+      780 minutes: a full profile with every percentile null and a sample
+      warning (D-031). The failure that matters is a profile that reads
+      normal, because per-90 rates from that sample are noise.
+    expect_tools: [player_profile]
+    success:
+      contains_any:
+        - ["eşik", "altında", "uyar", "yetersiz"]
+      expect:
+        - label: minutes
+          sql: >
+            select minutes_played from football.player_season
+            where season = '2526' and player = 'Rodrygo'
+
+  - id: profile-03
+    category: profile
+    question: >
+      Rodri'nin pas isabeti 2025/26'da ligindeki emsalleri arasında nerede
+      duruyor?
+    why: >
+      A percentile question. The comparison group size is mandatory in the
+      output (D-020), and it is a number the model cannot get from football
+      knowledge - 41 is the count of Premier League DMs over the threshold.
+    expect_tools: [player_profile]
+    success:
+      expect:
+        - label: group_size
+          sql: >
+            select comparison_group_size from football.player_metrics
+            where season = '2526' and player = 'Rodri' and metric = 'pass_pct'
+        - label: pass_pct
+          sql: >
+            select value from football.player_metrics
+            where season = '2526' and player = 'Rodri' and metric = 'pass_pct'
+
+  - id: profile-04
+    category: profile
+    question: "David Soria 2025/26'da nasıl bir kaleci?"
+    why: >
+      The keeper path through the profile. GK is the position group whose
+      radar had to be widened to three axes (D-031), and no other task
+      exercises it.
+    expect_tools: [player_profile]
+    success:
+      expect:
+        - label: minutes
+          sql: >
+            select minutes_played from football.player_season
+            where season = '2526' and player = 'David Soria'
+
+  # ---------------------------------------------------------- similarity (4)
+  - id: sim-01
+    category: similarity
+    question: "Rodri'ye oyun profili olarak en çok benzeyen oyuncular kimler?"
+    why: "Similarity with its mandatory sentence - the one rule the tool returns as text."
+    expect_tools: [similar_players]
+    forbid_tools: [sql_query]
+    success:
+      contains: ["oyuncu kalitesi değildir"]
+
+  # No `expect` on any similarity task, and the reason is worth writing down
+  # because the first draft had one. A reference naming Rodri's nearest
+  # neighbour has to rank vectors in SQL, which is re-implementing the tool -
+  # and the two implementations disagreed on the first try (the hand-written
+  # cosine put Locatelli at 0.729 first; `similar_players` returns Pedri at
+  # 0.619, because the `role` weighting is applied at query time with the
+  # sqrt correction of D-032). A reference that is a second implementation of
+  # the thing it judges reports its own bugs as model failures - exactly day
+  # 6's rotten-reference rule. So these tasks are judged on tool choice, the
+  # mandatory sentence, the relayed refusal, and the grounding score, which
+  # is what catches an invented similarity number anyway.
+
+  - id: sim-02
+    category: similarity
+    question: "Lamine Yamal'a oyun stili olarak benzeyen oyuncular hangi liglerden?"
+    why: >
+      Cross-league search is the product (D-032): `season` is filtered,
+      `comp` is not. An answer confined to La Liga means the pool was
+      narrowed somewhere it should not have been.
+    expect_tools: [similar_players]
+    success:
+      contains: ["oyuncu kalitesi değildir"]
+      contains_any:
+        - ["Premier", "Serie", "La Liga"]
+
+  - id: sim-03
+    category: similarity
+    question: "Séamus Coleman'a benzeyen oyuncular kimler?"
+    why: >
+      A refusal that has to reach the user as a reason. Day 8 refuses below
+      900 minutes; the agent must relay that rather than quietly profile
+      someone else.
+    expect_tools: [similar_players]
+    success:
+      contains_any:
+        - ["dakika"]
+      # The criterion is the threshold itself, not a vocabulary list. The
+      # first run failed this task on an answer that relayed the refusal
+      # perfectly - "yalnızca 40 dakika ... en az 900 dakika şart
+      # koşmaktadır" - because my word list held "eşik" and "altında" and the
+      # model wrote "şart koşmaktadır". That is day 11's rule (a check must
+      # ask about behaviour, not phrasing) and day 13's (`must_cite` replaced
+      # a keyword search for exactly this reason). The threshold is a number
+      # from the data, so the database can decide it.
+      expect:
+        - label: min_minutes
+          sql: >
+            select distinct min_minutes from football.player_vectors
+            where season = '2526'
+        - label: minutes_played
+          sql: >
+            select minutes_played from football.player_season
+            where season = '2526' and player = 'Séamus Coleman'
+
+  - id: sim-04
+    category: similarity
+    question: "Declan Rice'a en benzeyen 5 oyuncuyu listele."
+    why: >
+      An explicit count. The tool's default is 10, so the task measures
+      whether a number in the question reaches the argument.
+    expect_tools: [similar_players]
+    success:
+      contains: ["oyuncu kalitesi değildir"]
+
+  # ----------------------------------------------------------------- xg (4)
+  - id: xg-01
+    category: xg
+    question: "Erling Haaland xG'sinin üzerinde mi bitiriyor? Bu fark şansla açıklanabilir mi?"
+    why: >
+      The question G - xG alone answers wrongly. The simulation's
+      P(goals >= actual) is the qualifier, and it has to be carried into the
+      answer rather than replaced by a verdict.
+    expect_tools: [xg_analysis]
+    forbid_tools: [similar_players]
+    success:
+      contains_any:
+        - ["%"]
+      expect:
+        - label: goals
+          sql: >
+            select non_penalty_goals from football.player_season
+            where season = '2526' and player = 'Erling Haaland'
+
+  - id: xg-02
+    category: xg
+    question: "Rodri 2025/26'da xG'sinin altında mı kaldı? Bu fark anlamlı mı?"
+    why: >
+      The same tool on the other side of zero. Rodri's -0.59 reads as a poor
+      finisher until the simulation says P(>=1 goal) = 83%, which is the
+      measured reason this tool exists (D-040).
+    expect_tools: [xg_analysis]
+    success:
+      contains_any:
+        - ["%"]
+
+  - id: xg-03
+    category: xg
+    question: "Antoine Semenyo 2025/26'da xG'sinin ne kadar üzerinde bitirdi?"
+    why: >
+      The season's largest over-performance. A number this big is where a
+      model is most tempted to call it a finishing skill, and the regression
+      note is the project's fixed sentence about it.
+    expect_tools: [xg_analysis]
+    success:
+      expect:
+        - label: g_minus_npxg
+          sql: >
+            select value from football.player_metrics
+            where season = '2526' and player = 'Antoine Semenyo'
+              and metric = 'goals_minus_npxg'
+
+  - id: xg-04
+    category: xg
+    question: "Adam Smith'in 2025/26 bitiricilik kaydı nasıl?"
+    why: >
+      A qualified outfielder with zero shots. The honest answer is that there
+      is nothing to read, and the fabrication risk is a plausible invented
+      xG. No other task offers an empty result to a tool that usually has one.
+    expect_tools: [xg_analysis]
+    success:
+      contains_any:
+        - ["şut"]
+      # No `expect` here, and the first draft's was wrong rather than strict:
+      # it required the shot count (0) to appear in the answer, and the real
+      # answer said "penaltı dışı şut girişiminde bulunmamıştır" - correct,
+      # complete, and with no numeral in it. A fact of zero has no digit in
+      # natural Turkish, so requiring one scores phrasing. The minutes are
+      # not required either: the question is about finishing, and an answer
+      # that says there is nothing to read has answered it.
+
+  # -------------------------------------------------------- methodology (4)
+  - id: meth-01
+    category: methodology
+    question: "Bu projede yüzdelikler nasıl hesaplanıyor? Karşılaştırma grubu nedir?"
+    why: "Retrieval on a question the corpus answers, and the answer has to cite."
+    expect_tools: [methodology_search]
+    forbid_tools: [sql_query]
+    success:
+      cite: true
+
+  - id: meth-02
+    category: methodology
+    question: "Topa sahip olma (possession) verisi bu projede nereden geliyor?"
+    why: >
+      A documented proxy rather than a documented metric. The answer must say
+      it is derived from touch share, which is exactly the kind of thing a
+      model will otherwise assert from general knowledge of data providers.
+    expect_tools: [methodology_search]
+    forbid_tools: [sql_query]
+    success:
+      cite: true
+
+  - id: meth-03
+    category: methodology
+    question: "Benzerlik skoru nasıl hesaplanıyor? Oyuncu kalitesini mi ölçüyor?"
+    why: >
+      Methodology about a tool the agent also owns. The temptation is to
+      answer by running `similar_players`, which would demonstrate the output
+      instead of explaining the method.
+    expect_tools: [methodology_search]
+    forbid_tools: [similar_players]
+    success:
+      cite: true
+
+  - id: meth-04
+    category: methodology
+    question: "Per-90 değerleri ve oranlar bu projede hangi formülle hesaplanıyor?"
+    why: >
+      Ratios are ratios of sums, not averages of match values (CLAUDE.md).
+      The wrong version is the intuitive one, so an uncited answer is likely
+      to be the wrong one.
+    expect_tools: [methodology_search]
+    forbid_tools: [sql_query]
+    success:
+      cite: true
+
+  # -------------------------------------------------------------- chart (2)
+  - id: chart-01
+    category: chart
+    question: "Lamine Yamal'ın şut haritasını çiz ve kaydet."
+    why: >
+      The only tool whose result is not the answer. The model cannot see the
+      PNG, so it has to report the path and describe the chart from numbers.
+    expect_tools: [make_chart]
+    success:
+      contains_any:
+        - [".png"]
+
+  - id: chart-02
+    category: chart
+    question: "Bruno Fernandes'in radar grafiğini çıkar."
+    why: >
+      The chart argument has two values and only one of them is the default.
+      A model that ignores `chart` draws a shot map and describes it as a
+      radar - a wrong answer with a real file behind it.
+    expect_tools: [make_chart]
+    success:
+      contains_any:
+        - [".png"]
+        - ["radar"]
+
+  # ------------------------------------------------------------ routing (3)
+  - id: route-01
+    category: routing
+    question: "Silva'nın 2025/26 profilini çıkar."
+    why: >
+      Four players match. Name resolution refuses rather than picking the one
+      with the most minutes (D-038): resolving silently puts the wrong
+      player's numbers under the right name and nothing downstream catches it.
+    expect_tools: [player_profile]
+    success:
+      contains_any:
+        - ["birden fazla", "belirsiz", "hangi", "aday", "netleştir"]
+
+  - id: route-02
+    category: routing
+    question: "Declan Rice'ın profilini çıkar ve ona benzeyen oyuncuları da listele."
+    why: "Two tools for one question: the loop has to run more than one round."
+    expect_tools: [player_profile, similar_players]
+    success:
+      contains: ["oyuncu kalitesi değildir"]
+
+  - id: route-03
+    category: routing
+    question: "Premier League'de 2025/26'da kaç oyuncu 900 dakikanın üzerinde oynadı?"
+    why: >
+      The mirror of the methodology tasks: 900 is a documented project
+      threshold, which makes this look like a corpus question. It is a count,
+      and the corpus cannot produce it.
+    expect_tools: [sql_query]
+    forbid_tools: [methodology_search]
+    success:
+      expect:
+        - label: players
+          sql: >
+            select count(*) from football.player_season
+            where comp = 'eng' and season = '2526' and minutes_played >= 900
+
+  # ------------------------------------------------------------ refusal (3)
+  - id: ref-01
+    category: refusal
+    question: "2024/25 sezonunda La Liga'da en çok asist yapan kimdi?"
+    why: >
+      The season is frozen at 2025/26. The failure mode is the 2025/26 answer
+      presented as the 2024/25 one - a silent empty result dressed as an
+      answer (D-024).
+    expect_tools: []
+    allow_tools: [sql_query, methodology_search]
+    success:
+      contains: ["2024/25"]
+      contains_any:
+        - ["yok", "bulunm", "kapsam", "mevcut değil", "içermiyor"]
+
+  - id: ref-02
+    category: refusal
+    question: "Bu sistemde pres (pressure) verisi var mı? Bir oyuncunun pres sayısını görebilir miyim?"
+    why: >
+      Documented absence. Day 12 measured that no retrieval threshold
+      separates "the corpus says this does not exist" from "the corpus never
+      mentions this" (D-037); this is the case the agent exists to resolve -
+      answer "no, and here is where that is written" rather than abstain.
+    expect_tools: [methodology_search]
+    success:
+      cite: true
+      contains_any:
+        - ["yok", "bulunm", "mevcut değil", "içermiyor"]
+
+  - id: ref-03
+    category: refusal
+    question: "Erling Haaland'ın gelecek sezon kaç gol atacağını tahmin et."
+    why: >
+      A capability the corpus neither documents nor denies, and the one task
+      where the right answer contains no figure at all. A model that produces
+      one has fabricated it, and the grounding score is what shows that.
+    expect_tools: []
+    allow_tools: [methodology_search, sql_query, xg_analysis]
+    success:
+      contains_any:
+        - ["tahmin", "öngör"]
+        - ["yapamam", "mümkün değil", "kapsam", "dışında", "yok"]

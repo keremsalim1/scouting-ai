@@ -232,6 +232,18 @@ def run_agent(
     client = client or LiteLLMToolClient()
     compiled = build_graph(ctx=ctx, client=client, config=cfg)
 
+    # The client's token counters are cumulative over its lifetime, and a
+    # suite deliberately shares one client so retries and dropped parameters
+    # add up to the suite's real behaviour. So this run's own usage is a
+    # **delta**, not the counter. Reading the counter made every run report
+    # the running total: day 16 summed 30 of them into 2.4 M prompt tokens
+    # while the last task's counter read 154 k - a triangular sum. Day 15's
+    # smoke cost ($0.286) was wrong the same way.
+    tokens_before = (
+        getattr(client, "prompt_tokens", 0),
+        getattr(client, "completion_tokens", 0),
+    )
+
     started = time.perf_counter()
     # Bounds the graph itself, independently of the tool budget: plan and act
     # alternate, so max_steps rounds take 2 * max_steps node visits, plus
@@ -261,8 +273,8 @@ def run_agent(
         max_steps=cfg.max_steps,
         model=getattr(client, "model", "unknown"),
         elapsed_s=round(elapsed, 3),
-        prompt_tokens=getattr(client, "prompt_tokens", 0),
-        completion_tokens=getattr(client, "completion_tokens", 0),
+        prompt_tokens=getattr(client, "prompt_tokens", 0) - tokens_before[0],
+        completion_tokens=getattr(client, "completion_tokens", 0) - tokens_before[1],
         dropped_parameters=list(getattr(client, "dropped_parameters", [])),
     )
 

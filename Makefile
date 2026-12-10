@@ -19,7 +19,7 @@ PSQL_DB ?= football
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report \
-        xg xg-audit
+        xg xg-audit eval-agent eval-agent-gold
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -48,6 +48,8 @@ help:
 	@echo "report     scouting report to reports/scouting/: make report PLAYER=\"Rodri\" [NARRATIVE=1]"
 	@echo "xg         shot-level xG + shot map to reports/xg/: make xg PLAYER=\"Haaland\" [COMP=eng]"
 	@echo "xg-audit   simulation convergence over every player-season (no model, ~35 s)"
+	@echo "eval-agent      30-task agent benchmark; cached runs make re-scoring free"
+	@echo "eval-agent-gold validate the task file: tool names + reference queries, no LLM"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
 	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
@@ -134,6 +136,14 @@ eval-rag-sweep:
 
 eval-similarity:
 	$(UV) run python scripts/eval_similarity.py
+
+# Day 16. Runs only what is not already cached under reports/agent_eval/runs/,
+# so a judge fix is re-scored with ARGS="--regrade" for nothing.
+eval-agent:
+	$(UV) run python scripts/eval_agent.py $(ARGS)
+
+eval-agent-gold:
+	$(UV) run python scripts/eval_agent_gold.py $(ARGS)
 
 # One question through the day 13 agent, with its tool trace. Needs an LLM key.
 # TRACE=--show-results also prints what each tool returned.

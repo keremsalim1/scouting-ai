@@ -35,6 +35,12 @@ reports/ask_log.jsonl
 # what a reader checks the pitch orientation against.
 reports/charts/
 
+# Cached agent runs (day 16). These are what make a judge fix free to apply,
+# but they are a local cache: one JSON per task holding every tool result
+# verbatim, rebuildable by paying for a run. `reports/agent_eval.md` is the
+# artefact a reader checks.
+reports/agent_eval/runs/
+
 # MLflow tracking store for the RAG eval (day 11). Runs are a local record,
 # not an artefact of the repo - same posture as raw parquet. sqlite rather than
 # ./mlruns because MLflow 3.18 refuses the filesystem backend.

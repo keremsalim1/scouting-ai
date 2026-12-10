@@ -10,11 +10,11 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 13 complete — a LangGraph agent over the four measured tools.**
-Six endpoints (`/sql`, `/players`, `/players/{id}/profile`,
-`/players/{id}/similar`, `/kb/ask`, `/agent`), a Streamlit page with an agent
-tab, and a ten-case smoke run on a real model; 715 unit and 221 database tests
-green.
+Status: **Day 16 complete — the agent is measured, not just wired.** A
+LangGraph agent over six tools, eight endpoints, a Streamlit page (agent,
+profile, report, xG, similarity, SQL, methodology), and a 30-task benchmark
+scoring tool choice, task success and numeric grounding separately: 96.7%,
+100% and 100%. 848 unit and 265 database tests green.
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## Data
@@ -101,6 +101,8 @@ Run `make help` for the current list.
 | `make eval-rag-sweep` | one-factor sweep of `rrf_k`, candidate depth, rerank depth |
 | `make agent Q="..."` | one question through the LangGraph agent, with its tool trace |
 | `make agent-smoke` | 12 smoke cases + the step limit → `reports/agent_smoke.md` |
+| `make eval-agent` | 30-task agent benchmark → `reports/agent_eval.md`; cached runs make re-scoring free |
+| `make eval-agent-gold` | validate the task file: tool names + reference queries, no LLM |
 | `make report PLAYER="..."` | scouting report → `reports/scouting/`; `NARRATIVE=1` adds the prose |
 | `make xg PLAYER="..."` | shot-level xG + simulation + shot map → `reports/xg/` (no LLM) |
 | `make xg-audit` | simulation convergence and reconciliation over every player-season |
@@ -930,6 +932,77 @@ is what the routing line asks for. `out_of_scope_season` now sends the 2024/25
 question to `sql_query` and refuses on the empty result, rather than refusing
 from the model's own memory — a tool call spent to ground the refusal in data.
 Day 16's tool-selection benchmark is where that trade gets scored.
+
+## Day 16 — scoring the agent
+
+Full report: [reports/agent_eval.md](reports/agent_eval.md). Run it with
+`make eval-agent`; validate the task file for free with `make eval-agent-gold`.
+
+30 tasks across eight categories, scored on **three independent dimensions**:
+
+| | result | threshold |
+| --- | --- | --- |
+| Tool choice — did the question reach the tool that owns it | **96.7% (29/30)** | 85% |
+| Task success — does the answer carry what was asked | **100% (30/30)** | 70% |
+| Grounding — is every number in the answer in some tool result | 100% (30/30) | reported, not gated |
+
+Steps, latency and cost, from each run's own record: 0.97 rounds on average
+(budget 6, nothing hit the step limit), median 12.9 s, p95 43.7 s, slowest
+98.0 s (the reranker on CPU), **155,293 + 14,021 tokens, $0.0816**.
+
+Three design decisions carry the measurement:
+
+**Every expected fact is a query, not a literal — player names included.** A
+migration that renames a column breaks the reference loudly instead of making
+the agent look wrong. `contains` is reserved for project *rules* (the
+mandatory similarity sentence, the season it cannot serve); facts belong to
+the database. And a reference may not be a second implementation of the tool
+it judges: the first draft ranked vectors in SQL to name Rodri's nearest
+neighbour and put Locatelli first at 0.729, where `similar_players` returns
+Pedri at 0.619 — the `role` weighting is applied at query time with D-032's
+sqrt correction. Counting a population is fine; ordering one is not, and a
+test enforces it.
+
+**Running and grading are separate steps.** Each `AgentRun` is written to
+`reports/agent_eval/runs/<model>/`, and `--regrade` scores those files without
+calling a model. Day 6 got +14 points from fixing its judge and day 11 moved
+trap rejection 8/12 → 10/12 with no change to the system, so the correction
+loop has to be free. It paid immediately: the first scoring said 28/30, three
+of the four findings were judge defects, and re-scoring them cost $0.
+
+A judge loosened after seeing failures needs reasons that stand without them,
+so each of the three does: truncation is as faithful as rounding (the tool
+returned 28.235294 and the answer wrote "28.23%", which a rounding-only rule
+rejects as 28.24); a season label is not a quantity (the correct refusal "my
+data covers 2025/26, not 2026/27" had its "27" flagged); and a fact of zero
+has no numeral in it, while a list of accepted words scores phrasing rather
+than behaviour — `sim-03` relayed the 900-minute refusal perfectly and failed
+on vocabulary, so the criterion is now the threshold itself, read from the
+database.
+
+**The real finding was a counting bug, and it invalidates day 15's cost.**
+`run_agent` wrote the client's *cumulative* token counter onto every run. A
+suite shares one client on purpose — retries and dropped parameters should add
+up to the suite's real behaviour — so summing 30 runs produced a triangular
+total: 2,407,282 prompt tokens and **$1.2376**, while the last task's counter
+read 154,472. Nothing failed; what gave it away was the pattern, that token
+counts rose monotonically in task-file order and `ref-03`, which called no
+tool at all, was the highest. `AgentRun` now carries the run's own delta, with
+a regression test for two runs sharing one client. The corrected figure is
+$0.0816, and day 15's `agent-smoke` cost ($0.286) was wrong the same way. My
+own estimate was 10x out ($0.66) because it was derived from that wrong
+number.
+
+The one remaining gap is reported rather than fixed. `route-01` ("profile
+Silva", four players match) took two different paths across two runs:
+`player_profile`, whose resolver refuses with a candidate list (D-038), and
+`sql_query`, listing the candidates itself. The user-visible answer is right
+both times, so task success passes; tool choice fails the second, because the
+tool that *owns* the question is the profile and the measured guarantee lives
+in its resolver. Day 15 fixed the prompt on a similar deviation, but there the
+reasoning was independent of the test and a verification run backed it; here
+there are two observations pointing two ways, and one flip out of two is not
+evidence about a prompt.
 
 ## Day 1 — data validation
 
