@@ -10,11 +10,13 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 16 complete — the agent is measured, not just wired.** A
-LangGraph agent over six tools, eight endpoints, a Streamlit page (agent,
-profile, report, xG, similarity, SQL, methodology), and a 30-task benchmark
-scoring tool choice, task success and numeric grounding separately: 96.7%,
-100% and 100%. 848 unit and 265 database tests green.
+Status: **Day 17 complete — the reports are measured too.** A LangGraph agent
+over six tools, eight endpoints, a Streamlit page (agent, profile, report, xG,
+similarity, SQL, methodology), a 30-task agent benchmark (tool choice 96.7%,
+task success 100%, grounding 100%) and a 20-report quality run that re-derives
+every printed number from raw match rows: numeric accuracy 100% (1900 cells),
+mandatory fields 100%, faithfulness 98.0% (196 claims). 922 unit and 275
+database tests green.
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## Data
@@ -103,6 +105,9 @@ Run `make help` for the current list.
 | `make agent-smoke` | 12 smoke cases + the step limit → `reports/agent_smoke.md` |
 | `make eval-agent` | 30-task agent benchmark → `reports/agent_eval.md`; cached runs make re-scoring free |
 | `make eval-agent-gold` | validate the task file: tool names + reference queries, no LLM |
+| `make eval-reports` | 20-report quality run → `reports/report_eval.md`; arithmetic + mandatory fields, $0 |
+| `make eval-reports ARGS="--narrative"` | same plus faithfulness (writes prose, then judges it) |
+| `make eval-reports-gold` | validate the subject file against the database, no LLM |
 | `make report PLAYER="..."` | scouting report → `reports/scouting/`; `NARRATIVE=1` adds the prose |
 | `make xg PLAYER="..."` | shot-level xG + simulation + shot map → `reports/xg/` (no LLM) |
 | `make xg-audit` | simulation convergence and reconciliation over every player-season |
@@ -1003,6 +1008,92 @@ in its resolver. Day 15 fixed the prompt on a similar deviation, but there the
 reasoning was independent of the test and a verification run backed it; here
 there are two observations pointing two ways, and one flip out of two is not
 evidence about a prompt.
+
+## Day 17 — scoring the reports
+
+Full report: [reports/report_eval.md](reports/report_eval.md). Run the free
+half with `make eval-reports`, add the prose half with
+`ARGS="--narrative"`, re-judge cached prose with `ARGS="--narrative --regrade"`,
+and validate the subject file with `make eval-reports-gold`.
+
+20 player-seasons, three criteria, **three different denominators**:
+
+| | result | threshold | denominator |
+| --- | --- | --- | --- |
+| Numeric accuracy — every cell re-derived from raw match rows | **100% (1900/1900)** | 98% | cells |
+| Mandatory fields — the standard, checked on the rendered markdown | **100% (20/20)** | 100% | reports |
+| Faithfulness — claims the evidence carries | **98.0% (192/196)** | 0.85 | claims |
+
+Reported without a threshold: 0 prohibited claims, 0 reports inverting the
+percentile convention, 20/20 whose prose contains no unsupported number
+(the model-free audit), 238 cells declared unverifiable. The free half runs in
+94 s with 9 queries; the prose half cost **$0.1004** to write and judge, and
+re-judging all 20 cost **$0.0653**. Day total ≈ **$0.24**, including a
+two-subject trial and the poisoned-narrative control.
+
+**The reference takes a different route to the same number.** The report reads
+`player_metrics` → `player_per90` → `player_season` → `player_season_club`;
+checking it against that chain would prove the chain agrees with itself. So
+the verifier starts from `player_match_stats`, sums the rows in Python, and
+applies the formula string each metric *declares* in `config/metrics.yaml` —
+the same string the report prints next to the number, which until now nothing
+checked the number against. Four shapes cover all 38 formulas. Percentiles are
+rebuilt the same way: the population's values recomputed from raw rows, then
+`(below + 0.5 × ties) / n`, with scope selection read from the config.
+
+**Similarity scores are declared unverifiable, not checked.** D-041's rule —
+counting a population is fine, ranking one is not. A second cosine
+implementation would disagree with the first about weighting and the benchmark
+would charge the difference to the report. Neighbours' minutes and broad pool
+are verified; their scores are listed as unverified and dropped from the
+denominator, as are comparison group sizes for sub-threshold players (where
+day 7 fills the field from the metric's widest group, so re-deriving it would
+re-implement the fallback rather than check it).
+
+**The first run said 84.4%, and all 297 failures were my reference's.** Three
+defects, each a different kind: the population was keyed on `player_id` alone,
+so a league-switcher's two seasons merged into one entry and the FW/eng group
+came out 51 instead of 48 — moving every percentile in the cell while the
+subject's own value stayed right; `real` columns came over the wire with ~7
+significant digits, putting 79 correct values 4e-8 off (the float32 trap of
+D-017, met again at the wire, fixed by widening in the `SELECT` and by setting
+the tolerance to the data's own precision floor); and neighbours were looked up
+by the league *name* the report prints rather than the code the data stores —
+day 12's silent-empty trap, this time inside a benchmark.
+
+**The verdict is cached beside the prose, which day 16 did not have to do.**
+There grading was free arithmetic over a stored run, so it could be redone
+every invocation; here the judge is itself a model call. The gap showed up as
+a mistake: running the free half after the full run overwrote a complete
+report with one saying "faithfulness unmeasured". Verdicts are now stored, so
+regenerating the full report costs **$0 and 11.4 s**, and `--regrade` is what
+asks for a new opinion.
+
+**A verifier that only ever reports 100% is indistinguishable from one that
+never ran**, so a mutation test moves one real metric by 1% and asserts that
+exactly one cell fails, and another moves a minute count.
+
+**Faithfulness has a model-free companion.** A judge made of the same material
+as the thing it judges is a known weakness, so day 14's `unsupported_numbers`
+audit runs on the same prose with no model and both are printed. The judge was
+also measured against a deliberately poisoned narrative: two injected claims,
+both caught, one as `unsupported` ("clean injury history, 24 years old, will
+score 11 this season" — also flagged as a prohibited claim) and one as
+`contradicted` (a percentile read as a weakness when it was not), while the
+deterministic audit independently flagged `24` and `11`.
+
+**The judge's one defect was found and fixed for $0.** It called a correct
+sentence contradicted by re-orienting a percentile: Barrenetxea's
+`miscontrols_per90` sits at 5.1, which D-020 has *already* oriented so that
+100 is best — the narrative calling it a weakness was right. The prompt had
+stated only half the convention (reading a high percentile on a lower-is-better
+metric as bad), so it was completed in both directions and the cached prose
+re-judged: 96.9% → **98.0%**, no change to the system.
+
+The four remaining unsupported claims are all qualitative and carry no number
+at all ("focuses on safe passing choices", "takes responsibility in
+transitions"). That is exactly the gap this criterion exists to cover: the
+numeric audit sees 20/20 clean, because there is no figure to check.
 
 ## Day 1 — data validation
 

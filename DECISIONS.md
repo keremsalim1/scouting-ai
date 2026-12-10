@@ -1372,3 +1372,41 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 **Sonuç/ölçüm.** 848 birim + 265 veritabanı testi yeşil. Kapı: araç seçimi %96,7 (eşik %85), görev başarısı %100 (eşik %70). Gün boyunca ödenen toplam: iki tam koşu ≈ **$0,16** (ikincisi yalnız sayaç düzeltmesini ölçmek için), yeniden puanlamaların tamamı $0.
 
 **Tarih.** 2026-12-10
+
+## D-042: Rapor kalitesi — bağımsız yoldan yeniden türetme, ve üç ayrı payda
+
+**Tarih.** 2026-12-11 (Gün 17)
+
+**Bağlam.** Gün 14 rapor standardını şemaya gömdü: eksik rapor *kurulamıyor*. Bu güçlü bir garanti ama iki boşluk bırakıyor. Birincisi, şema bir alanın **dolu** olduğunu bilir, içindeki sayının **doğru** olduğunu bilmez — `player_metrics`'ten gelen bir yüzdelik yanlış olsa rapor yine de kurulurdu. İkincisi, şema nesneyi doğrular, **ekrana basılanı** doğrulamaz: render'dan düşen bir bölüm tüm şema testlerini geçer. Üstüne Gün 11'den taşınan faithfulness kriteri var (≥ 0,85): Gün 10 bilinçli olarak sentez yapmayan bir araç kurduğu için orada ölçecek nesne yoktu, Gün 14 ise gerçek üretilmiş metin üretti.
+
+**Karar.**
+
+**1. Referans aynı yolu kullanamaz.** Rapor `player_metrics` → `player_per90` → `player_season` → `player_season_club` zincirini okuyor; raporu o zincire karşı kontrol etmek zincirin kendisiyle tutarlı olduğunu kanıtlar. Doğrulayıcı `player_match_stats` ham maç satırlarından başlıyor, Python'da topluyor ve her metriğin `config/metrics.yaml`'da **beyan ettiği formül metnini** ayrıştırıp uyguluyor. Dört şekil 38 formülün tamamını kapsıyor. Beyan edilen formül raporun sayının yanına bastığı sözleşmedir ve bugüne kadar sayının ona uyduğunu hiçbir şey kontrol etmiyordu. Yüzdelikler de aynı yolla: popülasyonun değerleri ham satırlardan yeniden hesaplanıyor, sonra `(altındakiler + 0,5 × berabereler) / n`, kapsam seçimi config'ten.
+
+**2. Benzerlik skorları doğrulanamaz ilan edilir, kontrol edilmez.** D-041'in kuralı: popülasyonu saymak serbest, sıralamak yasak. İkinci bir kosinüs uygulaması ağırlıklandırma konusunda birinciyle anlaşmaz ve benchmark farkı rapora yazar. Komşuların dakikası ve geniş havuzu doğrulanıyor, skoru doğrulanmıyor. Aynısı eşik altı oyuncuların grup büyüklüğü için geçerli: Gün 7 orayı metriğin en geniş grubundan doldurur, yeniden türetmek fallback'i kontrol etmek değil yeniden yazmak olurdu. İkisi de **paydadan düşer** (Gün 6'nın kuralı: yargılanamayan ayrı sayılır, geçmiş sayılmaz) — 1 900 hücrenin yanında 238 doğrulanmayan hücre raporlanıyor.
+
+**3. Üç kriter, üç ayrı payda.** Sayısal doğruluk **hücre** sayar (70 sayıda bir yanlış yüzdelik, 35 yanlışla aynı kusur değil); zorunlu alanlar **rapor** sayar (atfı eksik bir rapor %97 uyumlu değildir); faithfulness **iddia** sayar (anlatının doğruluk birimi cümledir, dosya değil). Her oran paydasıyla basılıyor.
+
+**4. Zorunlu alanlar render edilmiş markdown üzerinde, ve kelime araması değil.** Gün 13'ün dersi: akıcı bir yanlış cevap `must_contain`'i geçmişti. Her kontrol yapısal bir olgu iddia ediyor; tek istisna standardın kendisinin birebir metin şart koştuğu yer (D-032'nin benzerlik cümlesi).
+
+**5. Örneklem bir kez çekilip sabitlendi.** Gün 14 hücre bazlı örneklemeyle `UNK` çökmesini buldu; elle seçilen tek oyuncu bulamazdı. Ama özneleri her koşuda değişen bir benchmark gerilemeyi farklı örneklemden ayırt edemez. 17 hücre öznesi (hücre ortalama dakikasına en yakın oyuncu) + 3 adlandırılmış kenar vakası (lig içi transfer, sezonun en yüksek npxG'si, eşik üstü ama sıfır şut) `evals/reports/players.yaml`'da sabit, ve `make eval-reports-gold` her beyanı veritabanına karşı yeniden okuyor. Kapsama kontrolü ters yönde de çalışıyor: veride var olup öznesi olmayan hücre bir bulgudur.
+
+**6. Anlatı yarısı varsayılan kapalı, ve koşu/puanlama ayrı.** Sayısal doğruluk ile zorunlu alanlar her commit'te geçerli olmak zorunda ve sağlayıcı anahtarı istemiyor (Gün 14'ün anlatıyı kapalı tutma gerekçesi). Anlatılar `reports/report_eval/runs/<model>/`'e yazılıyor, `--regrade` modeli hiç çağırmıyor.
+
+**7. Hakem kararı da önbelleklenir, ve bunu Gün 16 yapmak zorunda değildi.** Orada puanlama depolanmış koşu üzerinde bedava aritmetikti, her çağrıda yeniden yapılabilirdi; burada hakem kendisi bir model çağrısıdır, yani raporu yeniden üretmek kimsenin istemediği ikinci bir görüşü satın alır. Boşluk bir hatayla ortaya çıktı: tam koşudan sonra ücretsiz yarıyı koşmak eksiksiz raporun üzerine "faithfulness ölçülmedi" yazan bir raporu yazdı. Kararlar artık anlatının yanında saklanıyor, tam raporu yeniden üretmek **$0 ve 11,4 sn**, ve yeni bir görüş istemenin yolu `--regrade`.
+
+**8. Faithfulness hakeminin LLM'siz bir eşleniği var.** Yargıladığı şeyle aynı malzemeden yapılmış hakem bilinen bir zayıflıktır; cevap ona güvenmek değil, yanına deterministik bir ölçüm koymaktır. Gün 14'ün `unsupported_numbers` denetimi aynı metinde modelsiz koşuyor ve ikisi birlikte basılıyor — hakem uydurma bir sayıyı "desteklenmiş" sayarsa oran onunla açıkça çelişir.
+
+**Alternatifler.**
+- *Raporu `player_metrics`'e karşı doğrulamak.* Reddedildi: ölçtüğü şey view'ın kendisiyle tutarlılığı olurdu, yani her zaman %100.
+- *Ragas faithfulness'ı hazır kullanmak.* Reddedildi: iddia ayrıştırması korpus değil **kanıt JSON'u** üzerinde ve yüzdelik yönü gibi veri kümesine özel kurallar prompt'a girmek zorunda; hazır metrik o kuralları bilmez ve "yüzdelik 5 kötüdür" gibi bir sözleşmeyi ihlal eden cevabı destekli sayar.
+- *Dört boyutun hepsine eşik koymak.* Reddedildi: planın sayısı olmayan ölçüme eşik koymak kriteri uydurmaktır (D-041). Yasak iddia, yüzdelik yönü ve örneklem dürüstlüğü raporlanıyor, kapıda değil.
+- *Ölçülmeyen faithfulness'ı geçmiş saymak.* Reddedildi: anahtarsız koşu yeşil görünürdü. Kriter "ölçülmedi, açık kaldı" diye basılıyor.
+
+**Sonuç/ölçüm.** Sayısal doğruluk **%100 (1 900/1 900)**, eşik %98. Zorunlu alanlar **%100 (20/20)**, eşik %100. Faithfulness **%98,0 (192/196)**, eşik 0,85. Eşiksiz: yasak iddia 0, yüzdelik yönünü ters okuyan 0, dayanaksız sayı içermeyen anlatı 20/20, doğrulanmayan hücre 238. Ücretsiz yarı 94 sn / 9 sorgu / $0; anlatı + hakem **$0,1004**, 20 anlatının önbellekten yeniden puanlanması **$0,0653**, tam raporun önbellekten yeniden üretimi **$0 / 11,4 sn**. Gün boyunca ödenen toplam ≈ **$0,24** (iki öznelik deneme koşusu ve zehirlenmiş anlatı kontrolü dahil). 922 birim + 275 veritabanı testi yeşil.
+
+**İlk koşu %84,4 verdi ve 297 başarısızlığın tamamı benim referansımın kusuruydu.** Üçü ayrı türden: (1) popülasyon yalnız `player_id` ile anahtarlanmıştı, lig değiştirenin iki sezonu tek satıra birleşti ve FW/eng grubu 48 yerine 51 çıktı — öznenin kendi değeri doğru kalırken hücredeki her yüzdelik kaydı; (2) `real` kolonlar tel üzerinde ~7 anlamlı basamakla geldi ve 79 doğru değeri 4e-8 saptırdı (D-017'nin float32 tuzağı, bu kez wire'da; `SELECT`'te genişletme + toleransın verinin kendi hassasiyet tabanına ayarlanmasıyla düzeldi); (3) komşular raporun bastığı lig **adıyla** aranıyordu, verinin sakladığı kodla değil — Gün 12'nin sessiz boş sonuç tuzağı, bu kez benchmark'ın içinde. Yalnızca %100 raporlayabilen bir doğrulayıcı hiç koşmayandan ayırt edilemez, bu yüzden bir mutasyon testi gerçek bir metriği %1 kaydırıp **tek** hücrenin düştüğünü iddia ediyor.
+
+**Hakemin tek kusuru bulundu ve $0'a düzeltildi.** Doğru bir cümleyi "çelişiyor" saydı: Barrenetxea'nın `miscontrols_per90` yüzdeliği 5,1 ve D-020 onu **zaten** çevirmiş (100 = en iyi), yani anlatının "iyileştirmeye ihtiyaç var" demesi doğruydu. Prompt sözleşmenin yalnız yarısını yazıyordu (düşük-iyi metrikte yüksek yüzdeliği kötü okumak), iki yönlü hale getirildi ve önbellekli anlatılar yeniden puanlandı: %96,9 → **%98,0**, sistemde tek satır değişmeden. Gerekçe bu başarısızlıktan bağımsız: prompt'un eksik bıraktığı yarı, hangi yöne düşerse düşsün eksikti.
+
+**Kalan dört desteklenmeyen iddianın dördü de niteliksel ve hiç sayı taşımıyor** ("güvenli pas tercihlerine odaklanıyor", "geçişlerde sorumluluk alıyor"). Bu kriterin var olma sebebi tam olarak bu boşluk: sayısal denetim 20/20 temiz görüyor, çünkü kontrol edilecek bir rakam yok.

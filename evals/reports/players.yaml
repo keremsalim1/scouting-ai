@@ -1,0 +1,189 @@
+# Day 17's report-quality sample: 20 player-seasons, chosen by cell, pinned by id.
+#
+# Why pinned and not sampled at run time. Day 14 measured the report standard
+# by sampling cells (17 cells x 8 players) and that is what found the `UNK`
+# crash; one hand-picked player would not have. But a benchmark whose subjects
+# change between runs cannot tell a regression from a different sample, so the
+# sampling was done once and its result is written down here. The selection
+# rule is recorded next to each subject and `make eval-reports-gold` re-checks
+# every declaration against the database, so a subject whose minutes or
+# position group moved is a loud validation error rather than a silent change
+# of denominator.
+#
+# The 17 cell subjects are the player nearest the mean minutes of their
+# (position group x qualified) cell, tie-broken by player_id - a rule that
+# picks a typical member rather than the extreme one a "top minutes" rule
+# would pick. `UNK` has no qualified cell: every player with 900+ minutes has
+# a `starts`-based position (CLAUDE.md, day 3), so the cell does not exist and
+# is not invented here.
+#
+# Three subjects are not cells but named edge cases, each one a section of the
+# report that the cell sample would not exercise.
+
+version: 1
+season: "2025/26"
+
+thresholds:
+  # The plan's three numbers. numeric_accuracy is measured over cells, not
+  # over reports: a report with one wrong percentile out of seventy is not
+  # half as wrong as a report with thirty-five.
+  numeric_accuracy: 0.98
+  mandatory_fields: 1.0
+  faithfulness: 0.85
+
+subjects:
+  - id: cell-gk-q
+    player_id: 392339
+    comp: ita
+    position_group: GK
+    qualified: true
+    rule: cell_mean_minutes
+    note: Kaleci, eşik üstü. xG bölümü "uygulanamaz" döner (pozisyon gerekçesiyle).
+
+  - id: cell-gk-s
+    player_id: 81109
+    comp: ita
+    position_group: GK
+    qualified: false
+    rule: cell_mean_minutes
+    note: Kaleci, eşik altı. Hem uyarı hem null yüzdelikler birlikte beklenir.
+
+  - id: cell-cb-q
+    player_id: 135404
+    comp: esp
+    position_group: CB
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-cb-s
+    player_id: 518057
+    comp: esp
+    position_group: CB
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-fb-q
+    player_id: 509876
+    comp: esp
+    position_group: FB
+    qualified: true
+    rule: cell_mean_minutes
+    note: Sezon içinde kulüp değiştirdi (iki kulüp, tek lig) - `teams` iki ad taşır.
+
+  - id: cell-fb-s
+    player_id: 390876
+    comp: eng
+    position_group: FB
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-dm-q
+    player_id: 303657
+    comp: eng
+    position_group: DM
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-dm-s
+    player_id: 425319
+    comp: eng
+    position_group: DM
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-cm-q
+    player_id: 379868
+    comp: esp
+    position_group: CM
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-cm-s
+    player_id: 401042
+    comp: ita
+    position_group: CM
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-am-q
+    player_id: 399772
+    comp: eng
+    position_group: AM
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-am-s
+    player_id: 497217
+    comp: ita
+    position_group: AM
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-w-q
+    player_id: 367857
+    comp: esp
+    position_group: W
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-w-s
+    player_id: 506011
+    comp: esp
+    position_group: W
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-fw-q
+    player_id: 141486
+    comp: eng
+    position_group: FW
+    qualified: true
+    rule: cell_mean_minutes
+
+  - id: cell-fw-s
+    player_id: 130334
+    comp: esp
+    position_group: FW
+    qualified: false
+    rule: cell_mean_minutes
+
+  - id: cell-unk-s
+    player_id: 599642
+    comp: esp
+    position_group: UNK
+    qualified: false
+    rule: cell_mean_minutes
+    note: >-
+      Pozisyon grubu bilinmeyen (40 dakika). Day 14'te `POSITION_CATEGORIES`
+      doğrudan indekslemesi tam bu satırlarda KeyError atıyordu.
+
+  - id: edge-transfer
+    player_id: 357073
+    comp: eng
+    position_group: W
+    qualified: true
+    rule: edge_case
+    note: >-
+      Lig içinde kulüp değiştiren en çok dakikalı oyuncu. `player_season` tek
+      satır, `player_season_club` iki satır verir; raporun toplamları tek
+      satırdan gelmek zorunda.
+
+  - id: edge-high-xg
+    player_id: 315227
+    comp: eng
+    position_group: FW
+    qualified: true
+    rule: edge_case
+    note: >-
+      Sezonun en yüksek npxG'si (126 şut). Simülasyonun yakınsaması ve
+      `xg_total` mutabakatı en çok veriye sahip oyuncuda doğrulanır.
+
+  - id: edge-no-shots
+    player_id: 331924
+    comp: eng
+    position_group: FB
+    qualified: true
+    rule: edge_case
+    note: >-
+      Eşik üstü ama sıfır şut: xG bölümü "kayıtlı şut yok" gerekçesiyle
+      uygulanamaz döner. Day 14'ün yanlış gerekçe hatasının regresyon testi.

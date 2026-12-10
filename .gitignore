@@ -41,6 +41,11 @@ reports/charts/
 # artefact a reader checks.
 reports/agent_eval/runs/
 
+# Cached narratives and judge verdicts (day 17), same posture. One JSON per
+# subject plus its verdict; regenerating `reports/report_eval.md` from them is
+# free, and paying for them again rebuilds the cache.
+reports/report_eval/runs/
+
 # MLflow tracking store for the RAG eval (day 11). Runs are a local record,
 # not an artefact of the repo - same posture as raw parquet. sqlite rather than
 # ./mlruns because MLflow 3.18 refuses the filesystem backend.
