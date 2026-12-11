@@ -12,11 +12,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from football_ai.evals.rag.tracking import TRACKING_URI
 from football_ai.evals.reports.goldset import GoldSet
 from football_ai.evals.reports.report import resources, scores
 from football_ai.evals.reports.runner import SuiteResult
 from football_ai.metrics import MetricsConfig
+from football_ai.mlflow_store import TRACKING_URI
 
 EXPERIMENT = "report-quality"
 

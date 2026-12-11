@@ -18,7 +18,7 @@ from typing import Any
 from football_ai.agents.config import AgentConfig
 from football_ai.evals.agent.report import resources, scores
 from football_ai.evals.agent.runner import SuiteResult
-from football_ai.evals.rag.tracking import TRACKING_URI
+from football_ai.mlflow_store import TRACKING_URI
 
 EXPERIMENT = "agent-benchmark"
 

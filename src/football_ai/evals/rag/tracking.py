@@ -20,7 +20,6 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
-from football_ai.data.db import REPO_ROOT
 from football_ai.evals.rag.report import (
     cited_refusal,
     latency,
@@ -29,18 +28,9 @@ from football_ai.evals.rag.report import (
     trap_rejection,
 )
 from football_ai.evals.rag.runner import SuiteResult
+from football_ai.mlflow_store import TRACKING_URI
 
 EXPERIMENT = "rag-retrieval"
-
-# A local sqlite file, git-ignored - the same posture as raw parquet from day 1.
-#
-# Not `./mlruns`: MLflow 3.18 raises on the filesystem backend ("in maintenance
-# mode and will not receive further updates") unless MLFLOW_ALLOW_FILE_STORE is
-# set. Opting into a deprecated backend to keep a directory layout would be
-# choosing the thing the library is actively moving away from; sqlite is what
-# it points at, it is still a single local file, and it needs no server.
-TRACKING_DB = REPO_ROOT / "mlflow.db"
-TRACKING_URI = f"sqlite:///{TRACKING_DB.as_posix()}"
 
 
 def params_for(suite: SuiteResult) -> dict[str, Any]:
