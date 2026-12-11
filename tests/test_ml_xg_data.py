@@ -18,80 +18,11 @@ import pytest
 
 from football_ai.ml.xg.data import (
     KEEP_COLUMNS,
+    REQUIRED_SEASONS,
     MissingSeasonError,
     load_population,
     split_by_season,
 )
-
-ALL_SEASONS = (
-    "1415",
-    "1516",
-    "1617",
-    "1718",
-    "1819",
-    "1920",
-    "2021",
-    "2122",
-    "2223",
-    "2324",
-    "2425",
-    "2526",
-)
-
-
-def _row(match_id: int, event_id: int, season: str, comp: str = "eng", **over: object) -> dict:
-    base = {
-        "comp": comp,
-        "season": season,
-        "match_id": match_id,
-        "event_id": event_id,
-        "event_id_sub": 0,
-        "player_id": 100 + (event_id % 7),
-        "is_goal": event_id % 9 == 0,
-        "is_own_goal": False,
-        "is_penalty": False,
-        "is_shootout": False,
-        "is_big_chance": event_id % 5 == 0,
-        "body_part": ("Right Foot", "Left Foot", "Head", "Other Body Part")[event_id % 4],
-        "play_pattern": ("Regular Play", "From Corner", "Set Piece")[event_id % 3],
-        "shot_zone": ("Box Centre", "Out Of Box Centre", "Small Box Left")[event_id % 3],
-        "assist_type": ("pass", "cross", None)[event_id % 3],
-        "is_assisted": event_id % 3 != 2,
-        "is_set_piece": event_id % 6 == 0,
-        "is_fast_break": False,
-        "is_volley": event_id % 11 == 0,
-        "is_first_touch": event_id % 4 == 0,
-        "is_one_on_one": event_id % 13 == 0,
-        "is_individual_play": event_id % 2 == 0,
-        "is_header": ("Right Foot", "Left Foot", "Head", "Other Body Part")[event_id % 4] == "Head",
-        "x": 80.0 + (event_id % 15),
-        "y": 30.0 + (event_id % 40),
-        "distance_m": 10.0 + (event_id % 20),
-        "visible_angle": 0.2 + (event_id % 10) / 50,
-        "xg": 0.05 + (event_id % 17) / 40,
-    }
-    base.update(over)
-    return base
-
-
-@pytest.fixture
-def synthetic_shots() -> pd.DataFrame:
-    """One frame covering all 12 seasons, with every excluded class represented."""
-    rows: list[dict] = []
-    event = itertools.count(1)
-    for s_index, season in enumerate(ALL_SEASONS):
-        for match in range(4):
-            match_id = s_index * 100 + match
-            for _ in range(10):
-                rows.append(_row(match_id, next(event), season))
-        # One of each excluded class, plus a row OpenPlay has no xg for.
-        rows.append(_row(s_index * 100, next(event), season, is_penalty=True, xg=0.76))
-        rows.append(_row(s_index * 100, next(event), season, is_shootout=True))
-        rows.append(_row(s_index * 100, next(event), season, is_own_goal=True, xg=None))
-        rows.append(_row(s_index * 100, next(event), season, xg=None))
-        # A competition outside the project's three leagues.
-        rows.append(_row(900 + s_index, next(event), season, comp="ucl"))
-    return pd.DataFrame(rows)
 
 
 def test_load_population_excludes_and_counts(synthetic_shots: pd.DataFrame) -> None:
@@ -104,9 +35,9 @@ def test_load_population_excludes_and_counts(synthetic_shots: pd.DataFrame) -> N
 
 def test_load_population_counts_each_excluded_class(synthetic_shots: pd.DataFrame) -> None:
     _, counts = load_population(shots=synthetic_shots)
-    assert counts.penalties == len(ALL_SEASONS)
-    assert counts.shootouts == len(ALL_SEASONS)
-    assert counts.own_goals == len(ALL_SEASONS)
+    assert counts.penalties == len(REQUIRED_SEASONS)
+    assert counts.shootouts == len(REQUIRED_SEASONS)
+    assert counts.own_goals == len(REQUIRED_SEASONS)
 
 
 def test_load_population_drops_other_competitions(synthetic_shots: pd.DataFrame) -> None:
