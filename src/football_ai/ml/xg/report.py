@@ -1,0 +1,351 @@
+"""One renderer for the xG model report.
+
+A single pure function, for the reason day 14 gave: the report is read on
+screen, in `reports/xg_model.md`, and by whoever audits the day's claims. Three
+renderers would be three standards.
+
+**A `Gerekçe` section is required for a loss *and* for a cheap win.**
+`docs/PLAN.md` only demands a reason when the model is worse than OpenPlay. But
+the reference was measured and it drifts: OpenPlay over-predicts goals by 8.2%
+on 2025/26 (sum(xg)/goals = 1.082, the largest over-prediction of the twelve
+seasons), so any sanely calibrated model beats it on ECE without that proving
+much. Demanding a reason only for losing would let the easiest possible result
+read as a success.
+
+**The logistic coefficients are printed with a collinearity caveat, next to
+LightGBM's importances.** `distance_m`, `x`, `y`, `lateral_dev` and a 16-level
+`shot_zone` nearly determine one another, so a single coefficient is not an
+effect size. Selling them as "the interpretable account" without saying that
+would be the kind of unsupported claim day 14 built a numeric audit to catch.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from pydantic import BaseModel
+
+# Imported at runtime, not under TYPE_CHECKING: `XgModelRun` is a Pydantic
+# model whose fields reference these, and Pydantic resolves annotations when
+# the class is built.
+from football_ai.ml.xg.compare import ComparableSlice, ModelScore, SliceDiff
+from football_ai.ml.xg.data import ExclusionCounts
+from football_ai.ml.xg.persist import WriteResult
+
+ATTRIBUTION: str = "openplay (Noah Bair)"
+OPENPLAY_NAME: str = "openplay"
+
+
+class SeasonReference(BaseModel):
+    """OpenPlay's own xG scored on one season of the modelling population."""
+
+    season: str
+    n: int
+    log_loss: float
+    brier: float
+    xg_over_goals: float
+
+
+class DriftRow(BaseModel):
+    """How often a feature is flagged in one season."""
+
+    season: str
+    feature: str
+    share: float
+
+
+class XgModelRun(BaseModel):
+    """Everything one `make train-xg` run produced."""
+
+    scores: list[ModelScore]
+    exclusions: ExclusionCounts
+    split_sizes: dict[str, int]
+    comparable: ComparableSlice
+    slice_diffs: list[SliceDiff]
+    openplay_by_season: list[SeasonReference]
+    drift_table: list[DriftRow]
+    grid: list[dict[str, Any]]
+    determinism_params: dict[str, Any]
+    digests: dict[str, str]
+    write: WriteResult
+    coefficients: list[tuple[str, float]]
+    importances: list[tuple[str, float]]
+    duration_seconds: float
+
+    @property
+    def openplay(self) -> ModelScore | None:
+        return next((s for s in self.scores if s.name == OPENPLAY_NAME), None)
+
+    @property
+    def ours(self) -> list[ModelScore]:
+        return [s for s in self.scores if s.name != OPENPLAY_NAME]
+
+
+def _thousands(value: int) -> str:
+    return f"{value:,}".replace(",", " ")
+
+
+def _needs_reason(run: XgModelRun) -> tuple[bool, str]:
+    """Does this run owe the reader an explanation, and of which kind?"""
+    reference = run.openplay
+    candidates = [s for s in run.ours if s.name != "baseline_rate"]
+    if reference is None or not candidates:
+        return False, ""
+    best = min(candidates, key=lambda s: s.ece)
+    if best.ece > reference.ece:
+        return True, "worse"
+    # A win is cheap when the reference is badly calibrated on this season.
+    drift = next((r for r in run.openplay_by_season if r.season == "2526"), None)
+    if drift is not None and abs(drift.xg_over_goals - 1.0) >= 0.05:
+        return True, "cheap_win"
+    return False, ""
+
+
+def render_markdown(run: XgModelRun) -> str:
+    """The whole report, as markdown."""
+    out: list[str] = []
+    add = out.append
+
+    add("# Kendi xG modelimiz — Gün 18")
+    add("")
+    add(f"Koşu süresi: {run.duration_seconds:.1f} sn · maliyet: $0 (model çağrısı yok)")
+    add("")
+
+    add("## Popülasyon")
+    add("")
+    exc = run.exclusions
+    add("| Adım | Satır |")
+    add("| --- | --- |")
+    add(f"| Ham (eng/esp/ita dışı dahil) | {_thousands(exc.raw)} |")
+    add(f"| Lig dışı çıkarıldı | −{_thousands(exc.comps_dropped)} |")
+    add(f"| Penaltı çıkarıldı | −{_thousands(exc.penalties)} |")
+    add(f"| Seri atış çıkarıldı | −{_thousands(exc.shootouts)} |")
+    add(f"| Kendi kalesine gol çıkarıldı | −{_thousands(exc.own_goals)} |")
+    add(f"| **Modelleme popülasyonu** | **{_thousands(exc.kept)}** |")
+    add("")
+    if exc.shootouts == 0:
+        add(
+            "Seri atış filtresi bu üç ligde **0 satır** çıkardı — ölçüldü. Filtre "
+            "duruyor çünkü başka bir veri sürümünde satır olabilir, ama bugün bir şey "
+            "elemiyor."
+        )
+        add("")
+
+    add("## Bölme")
+    add("")
+    add("| Dilim | Sezon | Şut |")
+    add("| --- | --- | --- |")
+    labels = {
+        "train": ("Eğitim", "1415–2223"),
+        "selection": ("Seçim (grid + early stopping)", "2324"),
+        "calibration": ("Kalibrasyon (kalibratör fit)", "2425"),
+        "test": ("Test (bir kez skorlanır)", "2526"),
+    }
+    for key, size in run.split_sizes.items():
+        name, seasons = labels.get(key, (key, "—"))
+        add(f"| {name} | {seasons} | {_thousands(size)} |")
+    add("")
+    add(
+        "Seçim ve kalibrasyon **ayrı sezonlar**: modeli seçen satırlarda kalibratör "
+        "fit etmek düzeltme sonrası ECE'yi iyimser yapar, ve ECE bu günün başlık "
+        "sayısı."
+    )
+    add("")
+
+    add("## Sonuçlar")
+    add("")
+    add("| Model | n | log loss | Brier | ECE | ECE %95 aralık | Kalibre |")
+    add("| --- | --- | --- | --- | --- | --- | --- |")
+    for score in run.scores:
+        calibrated = score.calibrator_method or "—"
+        add(
+            f"| {score.name} | {_thousands(score.n)} | {score.log_loss:.4f} | "
+            f"{score.brier:.5f} | {score.ece:.4f} | "
+            f"{score.ece_ci.low:.4f}–{score.ece_ci.high:.4f} | {calibrated} |"
+        )
+    add("")
+    add(
+        'Aralıklar bootstrap yüzdelikleri. Aralık olmadan "karşılaştırılabilir" '
+        "demek anlamsız olurdu: bu büyüklükte bir test setinde küçük farklar "
+        "gürültüden ayrılamaz."
+    )
+    add("")
+
+    add("## Kalibrasyon")
+    add("")
+    add("| Model | İstenen kova | Etkin kova | ECE |")
+    add("| --- | --- | --- | --- |")
+    for score in run.scores:
+        table = score.calibration
+        add(
+            f"| {score.name} | {table.n_bins_requested} | "
+            f"{table.n_bins_effective} | {table.ece:.4f} |"
+        )
+    add("")
+    add(
+        "**Etkin kova sayısı ayrı basılıyor çünkü istenen sayıya eşit olmak zorunda "
+        "değil:** sabit tahmin üreten bir model (ör. `baseline_rate`) quantile "
+        "kovalarını sessizce tek kovaya düşürür. İstenen sayıyı basıp etkin sayıyı "
+        "saklamak raporda yalan bir alan olurdu."
+    )
+    add("")
+    for score in run.scores:
+        add(f"### {score.name} — kova dökümü")
+        add("")
+        add("| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |")
+        add("| --- | --- | --- | --- | --- |")
+        for b in score.calibration.bins:
+            add(
+                f"| {b.lower:.4f}–{b.upper:.4f} | {_thousands(b.n)} | "
+                f"{b.observed_goals} | {b.expected_goals:.1f} | {b.mean_predicted:.4f} |"
+            )
+        add("")
+
+    add("## OpenPlay karşılaştırması")
+    add("")
+    add(
+        f"Her iki model aynı satırlarda skorlandı: **{_thousands(run.comparable.n_scored)}** "
+        f"şut. OpenPlay'in `xg`'si olmayan **{run.comparable.n_dropped_null_xg}** şut "
+        "karşılaştırmadan düştü (eğitimde kaldılar — hedef `is_goal` ve o dolu)."
+    )
+    add("")
+    add("### Referansın kendisi 12 sezonda")
+    add("")
+    add("| Sezon | n | log loss | Brier | Σxg / gol |")
+    add("| --- | --- | --- | --- | --- |")
+    for row in run.openplay_by_season:
+        add(
+            f"| {row.season} | {_thousands(row.n)} | {row.log_loss:.4f} | "
+            f"{row.brier:.5f} | {row.xg_over_goals:.3f} |"
+        )
+    add("")
+    add(
+        "**Örneklem-içi avantaj kanıtı yok.** OpenPlay'in tüm sezonlarda tek bir "
+        "`xg_model` etiketi var, bu yüzden 2025/26'yı görmüş olabileceği düşünülmüştü; "
+        "görmüş olsaydı o sezonun **en iyi** sezonu olmasını beklerdik, değil. "
+        "Ölçüm bunun yerine başka bir şey gösteriyor: referans 2025/26'da golleri "
+        "fazla tahmin ediyor."
+    )
+    add("")
+
+    needs_reason, kind = _needs_reason(run)
+    if needs_reason:
+        add("### Gerekçe")
+        add("")
+        if kind == "worse":
+            add(
+                "Modelimiz OpenPlay'in ECE'sini geçemedi. Bu kabul edilebilir bir "
+                "sonuç ama sebepsiz bırakılamaz; aşağıdaki fark analizi ve özellik "
+                "kayması tablosu hangi dilimlerde ve neden ayrıldığımızı gösteriyor."
+            )
+        else:
+            add(
+                "Modelimiz ECE'de OpenPlay'i geçti, **ama bu kolay bir kazanç**: "
+                "referans bu test sezonunda golleri belirgin şekilde fazla tahmin "
+                "ediyor (yukarıdaki Σxg/gol), yani düzgün kalibre edilmiş herhangi "
+                "bir model onu bu metrikte geçer. Kazanç modelin iyiliğinin kanıtı "
+                "değil; asıl kanıt log loss ve dilim bazlı davranış."
+            )
+        add("")
+
+    add("## Fark analizi")
+    add("")
+    add("| Boyut | Seviye | n | Bizim ort. | OpenPlay ort. | Gözlenen oran | Kapsam |")
+    add("| --- | --- | --- | --- | --- | --- | --- |")
+    for diff in run.slice_diffs:
+        add(
+            f"| {diff.dimension} | {diff.level} | {_thousands(diff.n)} | "
+            f"{diff.mean_ours:.4f} | {diff.mean_openplay:.4f} | "
+            f"{diff.observed_rate:.4f} | {diff.scope} |"
+        )
+    add("")
+    add(
+        "`insufficient` işaretli dilimler yorumlanmaz: bu proje 900 dakika ve n < 20 "
+        "eşiklerinin altında başka hiçbir yerde rapor vermiyor, fark analizi de "
+        "istisna değil. Sayıları yine de basılıyor, çünkü ne kadar ince olduğunu "
+        "saklamak eşiği gizlemek olurdu."
+    )
+    add("")
+
+    add("### Lojistik katsayılar ve LightGBM önemleri")
+    add("")
+    add("| Özellik | Lojistik katsayı (standartlaştırılmış) |")
+    add("| --- | --- |")
+    for name, value in run.coefficients[:15]:
+        add(f"| {name} | {value:+.4f} |")
+    add("")
+    add("| Özellik | LightGBM kazanç önemi |")
+    add("| --- | --- |")
+    for name, value in run.importances[:15]:
+        add(f"| {name} | {value:.1f} |")
+    add("")
+    add(
+        "**Katsayılar tek tek etki büyüklüğü olarak okunamaz:** `distance_m`, `x`, "
+        "`y`, `lateral_dev` ve 16 seviyeli `shot_zone` birbirini neredeyse "
+        "belirliyor, yani özellikler **eşdoğrusal**. Yön bilgisi anlamlı, büyüklük "
+        "paylaşımı değil. LightGBM önemleri bu yüzden yanına basılıyor."
+    )
+    add("")
+
+    add("## Özellik kayması")
+    add("")
+    add("| Sezon | Özellik | İşaretlenme oranı |")
+    add("| --- | --- | --- |")
+    for row in run.drift_table:
+        add(f"| {row.season} | {row.feature} | %{row.share * 100:.2f} |")
+    add("")
+    add(
+        "Kolonların hepsi 12 sezonda %100 dolu, ama **doluluk dağılım değil**: "
+        "`is_one_on_one` dokuz eğitim sezonunun yedisinde neredeyse hiç "
+        "işaretlenmemiş, test sezonunda ise belirgin. Yakınlık ablation'ı "
+        '(`lightgbm_recency`) bu yüzden var: "daha çok veri mi, daha benzer veri mi?"'
+    )
+    add("")
+
+    add("## Üretilebilirlik")
+    add("")
+    add("| Model | Tahmin digest'i |")
+    add("| --- | --- |")
+    for name, digest in run.digests.items():
+        add(f"| {name} | `{digest}` |")
+    add("")
+    add(f"LightGBM determinizm ayarları: `{run.determinism_params}`")
+    add("")
+    add("Taranan grid:")
+    add("")
+    for candidate in run.grid:
+        add(f"- `{candidate}`")
+    add("")
+    add(
+        f"Tahminlerin veritabanına yazılması: **{run.write.status}** "
+        f"({run.write.rows} satır, model `{run.write.model_name}`, "
+        f"sürüm `{run.write.model_version}`)."
+        + (f" Ayrıntı: {run.write.detail}" if run.write.detail else "")
+    )
+    add("")
+
+    add("## Sınırlamalar")
+    add("")
+    add(
+        "- Model **ürüne bağlı değil**. OpenPlay'in `openplay_xg_v1`'i kanonik "
+        "kalıyor; raporlardaki, metriklerdeki ve benzerlik vektörlerindeki hiçbir "
+        "sayı bu modelden okunmuyor."
+    )
+    add(
+        "- Eğitim penceresinde ölçülmüş kovaryat kayması var (yukarıdaki tablo); "
+        "dokuz sezon eşit ağırlıkla eğitiliyor."
+    )
+    add("- Katsayılar eşdoğrusallık nedeniyle tek tek yorumlanamaz; yön evet, büyüklük hayır.")
+    add(
+        "- Penaltılar, seri atışlar ve kendi kalesine goller popülasyon dışında, "
+        "yani bu sayılar **açık oyun şutları** hakkında."
+    )
+    add(
+        "- Karşılaştırma OpenPlay'in `xg`'si olan satırlarla sınırlı; iki payda "
+        "yukarıda ayrı basıldı."
+    )
+    add("")
+    add(f"Veri: {ATTRIBUTION}, CC-BY 4.0.")
+    add("")
+
+    return "\n".join(out)
