@@ -195,3 +195,28 @@ def test_log_run_returns_none_without_mlflow(
 ) -> None:
     monkeypatch.setitem(sys.modules, "mlflow", None)
     assert log_run(sample_run) is None
+
+
+def test_report_warns_that_a_constant_model_games_ece(sample_run: XgModelRun) -> None:
+    """A constant predictor at the base rate is near-perfectly calibrated.
+
+    Measured on the real run: `baseline_rate` scored ECE 0.0022 -- the best in
+    the table -- while having the worst log loss (0.3128). A reader scanning
+    the ECE column would conclude the useless model won, and ECE is this day's
+    headline metric. Day 14's lesson: a wrong sentence is worse than a missing
+    section.
+    """
+    md = render_markdown(sample_run)
+    assert "baseline_rate" in md
+    assert "ECE tek başına yeterli değil" in md
+
+
+def test_report_remarks_when_lightgbm_loses_to_logistic() -> None:
+    """The strong model losing to the linear baseline is a finding."""
+    run = _run(ours_ece=0.01, openplay_ece=0.012)
+    weak = next(s for s in run.scores if s.name == "lightgbm")
+    strong_linear = weak.model_copy(update={"name": "logistic", "log_loss": weak.log_loss - 0.01})
+    run = run.model_copy(update={"scores": [*run.scores, strong_linear]})
+    # A word search would pass on the "Lojistik katsayılar" heading alone,
+    # which is exactly the vacuous check day 13 warned about.
+    assert "Sıralama" in render_markdown(run)

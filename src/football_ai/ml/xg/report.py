@@ -171,6 +171,67 @@ def render_markdown(run: XgModelRun) -> str:
     )
     add("")
 
+    baseline = next((s for s in run.scores if s.name == "baseline_rate"), None)
+    if baseline is not None:
+        best_ece = min(s.ece for s in run.scores if s.name != "baseline_rate")
+        worst_ll = max(s.log_loss for s in run.scores)
+        rank_note = (
+            "tablonun en kötüsü"
+            if baseline.log_loss >= worst_ll
+            else f"en kötüler arasında (en kötü {worst_ll:.4f})"
+        )
+        add(
+            "**ECE tek başına yeterli değil, ve bunun kanıtı tablonun içinde.** "
+            f"`baseline_rate` ECE'de {baseline.ece:.4f} alıyor — tablodaki en iyi "
+            f"değerlerden biri, hatta gerçek modellerin en iyisinden "
+            f"({best_ece:.4f}) daha düşük. Sebep yapısal: eğitim taban oranını "
+            "herkese tahmin eden bir model **tanım gereği** ortalamada doğru, tek "
+            "kovaya düşer ve o kovada tahmini ile gözleneni neredeyse birebir "
+            f"eşleşir. Aynı model log loss'ta {rank_note} "
+            f"({baseline.log_loss:.4f}) çünkü hiçbir şutu "
+            "diğerinden ayırt edemiyor. Yani kalibrasyon **ayırt ediciliği ölçmez**; "
+            "iki sayı birlikte okunmak zorunda ve bu raporun hiçbir yerinde ECE "
+            "yalnız başına bir model seçmek için kullanılmıyor."
+        )
+        add("")
+
+    ranked = sorted(
+        (s for s in run.scores if s.name not in {"openplay", "baseline_rate"}),
+        key=lambda s: s.log_loss,
+    )
+    if len(ranked) >= 2:
+        add(
+            f"**Sıralama (log loss):** en iyi `{ranked[0].name}` "
+            f"({ranked[0].log_loss:.4f}), en kötü `{ranked[-1].name}` "
+            f"({ranked[-1].log_loss:.4f})."
+        )
+        linear_best = min(
+            (s for s in ranked if s.name.startswith("logistic")),
+            key=lambda s: s.log_loss,
+            default=None,
+        )
+        tree_best = min(
+            (s for s in ranked if s.name.startswith("lightgbm")),
+            key=lambda s: s.log_loss,
+            default=None,
+        )
+        if linear_best and tree_best and linear_best.log_loss < tree_best.log_loss:
+            add("")
+            add(
+                "**Beklenmeyen sonuç ve geçiştirilmiyor:** temel çizgi olarak "
+                f"konulan lojistik regresyon ({linear_best.log_loss:.4f}) log "
+                f"loss'ta LightGBM'i ({tree_best.log_loss:.4f}) geçti. Bu günün "
+                "varsayımı tersiydi — ağaç tabanlı modelin etkileşimleri "
+                "yakalayıp öne geçmesi bekleniyordu. Makul açıklama: özellik "
+                "kümesi ağırlıklı olarak tek-sıcak kategoriler artı düzgün bir "
+                "geometrik ilişki (mesafe ve açı), ve lojistik regresyon bu "
+                "biçimi doğrudan modelliyor; ağaçlar aynı pürüzsüz yüzeyi basamak "
+                "fonksiyonlarıyla yaklaşmak zorunda. Bu bir açıklama, kanıt değil: "
+                "kesin cevap için özellik bazlı bir ablation gerekir ve o bugünün "
+                "kapsamında değil."
+            )
+        add("")
+
     add("## Kalibrasyon")
     add("")
     add("| Model | İstenen kova | Etkin kova | ECE |")

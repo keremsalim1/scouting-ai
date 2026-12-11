@@ -127,3 +127,13 @@ def small_split():
         shots=build_synthetic_shots(per_match=40, matches_per_season=10)
     )
     return split_by_season(population)
+
+
+@pytest.fixture(scope="module")
+def synthetic_shots_module() -> pd.DataFrame:
+    """Module-scoped twin of `synthetic_shots`.
+
+    The pipeline tests fit six models, so building the frame once per module
+    rather than once per test keeps the suite's runtime honest.
+    """
+    return build_synthetic_shots(per_match=25, matches_per_season=6)

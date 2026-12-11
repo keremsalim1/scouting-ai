@@ -51,3 +51,12 @@ reports/report_eval/runs/
 # ./mlruns because MLflow 3.18 refuses the filesystem backend.
 mlflow.db
 mlruns/
+
+# Day 18 model binaries. The markdown report and the calibration curve are
+# committed: PLAN.md's day-18 acceptance criterion 2 *is* that curve, and a
+# picture only the author ever saw is not evidence - the same reasoning that
+# keeps day 15's two shot maps in the repo. Serialised estimators are
+# rebuildable by paying for a run, so they stay out.
+reports/xg_model/*.joblib
+reports/xg_model/*.pkl
+reports/xg_model/*.txt

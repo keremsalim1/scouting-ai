@@ -18,7 +18,7 @@ PSQL_DB ?= football
         ask schema-prompt llm-models validate test test-data test-db lint fmt check setup \
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
-        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report \
+        eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
         xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold
 
 help:
@@ -183,6 +183,13 @@ xg:
 # reconciled against the season aggregates. Exits non-zero on either.
 xg-audit:
 	$(UV) run python scripts/xg.py --audit
+
+# Day 18's own xG model: train on 2014/15-2022/23, select on 2023/24,
+# calibrate on 2024/25, score 2025/26 once. Reads parquet, not Postgres, so
+# it needs no container; ARGS=--write is the only path that does. No LLM
+# anywhere, so the whole target costs $$0.
+train-xg:
+	$(UV) run python scripts/train_xg.py $(ARGS)
 
 eval-sql:
 	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG)
