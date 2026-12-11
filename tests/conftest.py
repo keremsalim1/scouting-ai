@@ -111,3 +111,19 @@ def build_synthetic_shots(per_match: int = 10, matches_per_season: int = 4) -> p
 @pytest.fixture
 def synthetic_shots() -> pd.DataFrame:
     return build_synthetic_shots()
+
+
+@pytest.fixture
+def small_split():
+    """A synthetic Split big enough to fit on.
+
+    Larger than `synthetic_shots` on purpose: the grid-selection test asserts
+    that a 60-tree candidate beats a 1-tree candidate on held-out log loss, and
+    on a few hundred rows that comparison is noise rather than evidence.
+    """
+    from football_ai.ml.xg.data import load_population, split_by_season
+
+    population, _ = load_population(
+        shots=build_synthetic_shots(per_match=40, matches_per_season=10)
+    )
+    return split_by_season(population)
