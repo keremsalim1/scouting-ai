@@ -103,6 +103,16 @@ jobs:
       # already applied, rather than only on one developer's machine.
       - name: RAG retrieval SQL (database, no models)
         run: uv run pytest -m db tests/test_rag_fts_db.py tests/test_rag_dense_db.py
+      # Day 18 schema half. Migration 011 deliberately carries no foreign key
+      # (an FK to football.shots would make `make etl`'s plain TRUNCATE fail
+      # with "cannot truncate a table referenced in a foreign key constraint")
+      # and it revokes SELECT from football_ro, because 001 grants it to later
+      # tables by default. Both are structural facts about the schema, so they
+      # are checkable here with migrations applied and no data loaded. The
+      # write and orphan tests in that file skip themselves when `shots` is
+      # empty, which is exactly CI's state.
+      - name: xG prediction schema (database, no data)
+        run: uv run pytest -m db tests/test_ml_xg_persist_db.py
       # Structural half only: CI applies migrations but never runs
       # `make ingest-kb`, so there is no corpus to resolve chunk references
       # against. It still catches every authoring mistake - calibration reuse,
