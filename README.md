@@ -111,6 +111,9 @@ Run `make help` for the current list.
 | `make report PLAYER="..."` | scouting report → `reports/scouting/`; `NARRATIVE=1` adds the prose |
 | `make xg PLAYER="..."` | shot-level xG + simulation + shot map → `reports/xg/` (no LLM) |
 | `make xg-audit` | simulation convergence and reconciliation over every player-season |
+| `make train-xg` | train our own xG model on 12 seasons, score 2025/26 → `reports/xg_model.md` (no LLM, no database) |
+| `make train-xg ARGS=--write` | the same, and store per-shot predictions in `football.shot_xg` |
+| `make train-xg ARGS=--rerender` | re-render the report from the cached run (4.9 s) |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
 | `make ui` | Streamlit page: agent, profile, report, xG, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
@@ -1094,6 +1097,91 @@ The four remaining unsupported claims are all qualitative and carry no number
 at all ("focuses on safe passing choices", "takes responsibility in
 transitions"). That is exactly the gap this criterion exists to cover: the
 numeric audit sees 20/20 clean, because there is no figure to check.
+
+## Day 18 — our own xG model
+
+Full report: [reports/xg_model.md](reports/xg_model.md), curve:
+[reports/xg_model/calibration.png](reports/xg_model/calibration.png). Train and
+measure with `make train-xg` (538 s, $0, no database needed), store per-shot
+predictions with `ARGS=--write`, and re-render the report from the cached run
+with `ARGS=--rerender` (4.9 s).
+
+This is the project's only supervised learning study, and the only day whose
+training input is parquet rather than Postgres: the database holds the frozen
+2025/26 season and training needs twelve. 338,503 shots after excluding
+penalties, shootout attempts and own goals; goal rate 9.68%. Train 2014/15–
+2022/23, select the grid on 2023/24, fit the calibrator on 2024/25, score
+2025/26 **once**.
+
+| Model | log loss | Brier | ECE | ECE 95% interval |
+| --- | --- | --- | --- | --- |
+| `baseline_rate` | 0.3128 | 0.08557 | 0.0022 | 0.0002–0.0055 |
+| `logistic` | 0.2724 | 0.07564 | 0.0075 | 0.0058–0.0116 |
+| `logistic_big_chance` | **0.2543** | **0.07079** | 0.0071 | 0.0050–0.0106 |
+| `lightgbm` | 0.2759 | 0.07484 | **0.0060** | 0.0045–0.0098 |
+| `lightgbm_big_chance` | 0.2606 | 0.07009 | 0.0065 | 0.0046–0.0096 |
+| `lightgbm_recency` | 0.2776 | 0.07494 | 0.0061 | 0.0048–0.0099 |
+| `lightgbm_balanced` (diagnostic) | 0.2706 | 0.07495 | 0.0066 | 0.0055–0.0107 |
+| **`openplay`** | 0.2750 | 0.07683 | 0.0112 | 0.0097–0.0152 |
+
+Scored on 27,960 rows: OpenPlay has no `xg` on 56 test shots, so they drop out
+of the comparison while staying in training. Both denominators are printed.
+
+**Calibration beats OpenPlay, but only just, and that has to be said.**
+`lightgbm`'s interval (0.0045–0.0098) and OpenPlay's (0.0097–0.0152) almost
+touch, and `logistic` does **not** clearly beat OpenPlay on ECE at all. The
+intervals were added during plan review; without them the honest-looking
+sentence would have been "nearly twice as good", with nothing behind it.
+
+**The day's real finding is about ECE itself.** `baseline_rate` scores 0.0022 —
+better than the best real model. A model that predicts the training base rate
+for every shot is **by definition** right on average, collapses into one bin,
+and matches observed to predicted there; it is also the worst in the table on
+log loss (0.3128), because it cannot tell one shot from another. Calibration
+does not measure discrimination. The report says so, and nothing here picks a
+model on ECE alone.
+
+**The design's hypothesis was wrong and the measurement replaced it.** Because
+all 343,825 rows carry one `xg_model` label, we assumed OpenPlay's 2025/26 xG
+might be in-sample for it — an unfairness tilted against us. Scored per season,
+OpenPlay's log loss runs 0.2594–0.2828 and 2025/26 is mid-pack (0.2750); an
+in-sample season would have been its *best*. What the data shows instead is
+that the reference drifts: Σxg/goals is **1.082** on the test season, the
+largest over-prediction of the twelve. So the caveat was reversed rather than
+deleted, and the report now demands a stated reason for a **cheap win** as well
+as for a loss.
+
+**Logistic regression beat LightGBM on log loss** (0.2543 vs 0.2606), which is
+the opposite of what the day assumed. The report carries a plausible
+explanation — mostly one-hot categories plus a smooth geometric relationship,
+which trees have to approximate with steps — and says it is an explanation, not
+evidence.
+
+**`is_big_chance` carries real signal** (logistic 0.2724 → 0.2543). Opta's human
+label makes part of the model a wrapper around that judgement, which is exactly
+why both variants are trained and reported.
+
+**The recency ablation measured the drift and the answer was "more data".**
+`is_one_on_one` is flagged on 0.00–0.42% of shots in seven of the nine training
+seasons but 1.76% in the test season, and `is_big_chance` climbs 12.5% → 17.5%.
+Even so, training on the last four seasons (0.2776) is slightly *worse* than on
+all nine (0.2759). The drift is real; shortening the window is not the answer.
+
+**Nothing in the product reads this model.** OpenPlay's `openplay_xg_v1` stays
+canonical. Replacing it would move four metrics in `config/metrics.yaml`, every
+percentile derived from them, day 8's similarity vectors, 38 gold-set references
+across the day 6/16/17 benchmarks, and day 17's 1,900 verified cells — with days
+19–24 then calibrating thresholds against a different system. Migration 011
+stores predictions (28,016 rows, 0 orphans) and **revokes SELECT from
+`football_ro`**, because `001_schema.sql` grants it to later tables by default
+and a second column called `xg` reachable by the text-to-SQL agent would be one
+name with two definitions.
+
+Two defects were caught in plan review, before any code existed: a foreign key
+from `shot_xg` to `football.shots` would have broken `make etl` (verified on
+throwaway tables — Postgres refuses to truncate a referenced table), and
+importing the MLflow URI from `evals/` into `ml/` would have made the eval
+package a runtime dependency of model training.
 
 ## Day 1 — data validation
 

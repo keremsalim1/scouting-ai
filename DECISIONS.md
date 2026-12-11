@@ -1410,3 +1410,84 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 **Hakemin tek kusuru bulundu ve $0'a düzeltildi.** Doğru bir cümleyi "çelişiyor" saydı: Barrenetxea'nın `miscontrols_per90` yüzdeliği 5,1 ve D-020 onu **zaten** çevirmiş (100 = en iyi), yani anlatının "iyileştirmeye ihtiyaç var" demesi doğruydu. Prompt sözleşmenin yalnız yarısını yazıyordu (düşük-iyi metrikte yüksek yüzdeliği kötü okumak), iki yönlü hale getirildi ve önbellekli anlatılar yeniden puanlandı: %96,9 → **%98,0**, sistemde tek satır değişmeden. Gerekçe bu başarısızlıktan bağımsız: prompt'un eksik bıraktığı yarı, hangi yöne düşerse düşsün eksikti.
 
 **Kalan dört desteklenmeyen iddianın dördü de niteliksel ve hiç sayı taşımıyor** ("güvenli pas tercihlerine odaklanıyor", "geçişlerde sorumluluk alıyor"). Bu kriterin var olma sebebi tam olarak bu boşluk: sayısal denetim 20/20 temiz görüyor, çünkü kontrol edilecek bir rakam yok.
+
+---
+
+## D-043: Kendi xG modeli — referansın kendisi kayıyor, ve ECE tek başına bir model seçemiyor
+
+**Tarih.** 2026-12-11 (Gün 18)
+
+**Bağlam.** D-021 xG modelini tampon günden çıkarıp Gün 18'e sabitledi: 24 günün tek gözetimli öğrenme çalışması bu. Değerlendirme için hazır bir referans var (OpenPlay'in `openplay_xg_v1`'i) ve şut verisi 12 sezon geriye gidiyor, yani gerçek bir zamansal eğitim/test ayrımı kurulabiliyor. Başarı tanımı sahibi tarafından konuldu ve "OpenPlay'i geçmek" değil: **kalibrasyonun daha doğru olması ve farkı açıklayabilmek.**
+
+**Karar.**
+
+**1. Model ürüne bağlanmadı; kapı açık bırakıldı.** OpenPlay xG kanonik kalıyor. Değiştirmenin bedeli ölçüldü: `config/metrics.yaml`'da 4 xG metriği (`npxg_per90`, `npxg_per_shot`, `goals_minus_npxg`, `npxg_xa_per90`) → her yüzdelik → Gün 8'in benzerlik vektörleri (ölçülmüş %70,7) → Gün 6'nın 15 ve Gün 16'nın 23 altın referansı → Gün 17'nin 1 900 hücresi; ve Gün 19–24 eşiklerini başka bir sistemde kalibre etmiş olurdu. D-040 aynı hamleyi Gün 4'ün `npxg_per_shot` paydası için bir kez reddetmişti. Tahminler `football.shot_xg`'ye yazılıyor (migration 011) ama **hiçbir şey okumuyor** — bağlamak bir sorgu, bir migration değil.
+
+**2. Eğitim verisi Postgres'ten değil parquet'ten geliyor, ve bu günün tek istisnası.** Veritabanı donmuş 2025/26'yı tutuyor, eğitim 12 sezon istiyor. `openplay.shots()` doğrudan okunuyor; yüklemeden hemen sonra 28 kolona projeksiyon yapılıyor (ölçüldü: 120 MB → 23 MB, ve bu makine bir kez sayfa dosyası tavanına çarptı).
+
+**3. Zamansal bölme, ve seçim ile kalibrasyon ayrı sezonlar.** Eğitim 1415–2223 (253 550), seçim 2324 (29 152), kalibrasyon 2425 (27 785), test 2526 (28 016, bir kez skorlanır). İlk taslak 2324+2425'i havuzlayıp grid, early stopping ve kalibratörü aynı satırlarda koşturuyordu: modeli seçen satırlarda kalibratör fit etmek düzeltme sonrası ECE'yi iyimser yapar, ve ECE günün başlık sayısı — yani en çok güvenmemiz gereken metrik bozulmuş olurdu. Ayırmanın maliyeti sıfır.
+
+**4. `log_loss`, `brier_score_loss` ve `calibration_curve` sklearn'den çağrılıyor, yazılmıyor.** İlk plan üçünü de elle yazıyordu. Ölçüldü: sklearn'in `log_loss`'u tam yanlış 0/1 tahminini zaten kırpıyor (36,04, sonsuz değil). Kendi kopyamızı yazmak, hazır ve doğru kodun yerine kendi aritmetiğimizi test etmek olurdu. ECE ve bootstrap sklearn'de yok, o yüzden onlar bizde.
+
+**5. Her `log_loss` çağrısı `labels=[0, 1]` geçiyor.** Ölçüldü: sklearn tek sınıflı `y_true`'da `ValueError: y_true contains only one label (0)` atıyor. %9,7 pozitifli bir popülasyondan 1 000 bootstrap çekmek **kesinlikle** tamamen golsüz örneklemler üretir, yani bu bir olasılık değil zorunluluk; koşunun ortasında düşerdi.
+
+**6. Kova kenarları bir kez türetilip her modele veriliyor.** Her modelin kendi quantile kenarlarını üretmesi, keskin bir modeli ve kör bir modeli farklı cetvellerle ölçmek demek — ECE sayıları karşılaştırılamaz olurdu. Kenarlar tüm modellerin test tahminleri **artı** OpenPlay'in `xg`'si havuzlanarak hesaplanıyor; `shared_edges` alanı hangisinin olduğunu kaydediyor. Düzgün [0,1] ızgara reddedildi: tahminlerin neredeyse tamamı 0,4'ün altında, ızgara kovaların çoğunu boş bırakırdı.
+
+**7. İstenen kova sayısı ile etkin kova sayısı ayrı alanlar.** Ölçüldü: sabit tahmin vektörü quantile kovalarını **sessizce** tek kovaya düşürüyor, sklearn uyarı bile vermiyor. `baseline_rate` tanım gereği bunu yapıyor. İstenen sayıyı basıp etkin sayıyı saklamak raporda yalan bir alan olurdu.
+
+**8. Boş kova düşürülüyor, sıfır hata sayılmıyor.** Kanıt taşımıyor; dahil etmek ECE'yi sıfıra doğru seyreltir ve her modeli eşit ölçüde kayırır.
+
+**9. Sınıf dengesizliği uygulanmıyor, ölçülüyor.** `docs/PLAN.md` bunu öğrenme başlığı olarak sayıyor; gol oranı %9,68, yani hafif, ve ağırlıklandırma tahmin edilen olasılıkları taban oranından uzaklaştırarak kalibrasyonu bozar. Bir teşhis fit'i (`class_weight='balanced'`) koşuluyor ve zararı rapora yazılıyor. **Sonuç tam beklendiği gibi çıkmadı ve bu da yazıldı:** ECE'yi bozdu (0,0060 → 0,0066) ama log loss'u *iyileştirdi* (0,2759 → 0,2706). "Sadece zarar verir" iddiası bu yüzden kurulmadı.
+
+**10. Migration 011'de foreign key yok, ve bu bilinçli.** Atılacak tablolarla doğrulandı: Postgres başka bir tablonun FK ile işaret ettiği tabloyu `TRUNCATE` etmeyi reddediyor (`cannot truncate a table referenced in a foreign key constraint`). `src/football_ai/data/load.py:135` düz `truncate table` kullanıyor ve `shots` o listede — yani FK `make etl` ve `make setup`'ı kırardı, ve ancak ETL bir sonraki koşuşunda, günler sonra, ilgisiz görünen bir yerde. `data_quality` zaten "ETL fact tablosu olmayan tablo" sınıfını kurmuş. Bütünlüğü `count_orphans` ve testleri taşıyor — ve bir test kasten bozuk anahtar yazıp denetleyicinin sıfırdan farklı dönebildiğini kanıtlıyor, çünkü yalnızca başarı raporlayabilen bir denetleyici hiç koşmayandan ayırt edilemez.
+
+**11. Tablo `football_ro`'dan açıkça geri alınıyor.** `001_schema.sql:426` sonradan eklenen her tabloya salt-okunur role `SELECT` veriyor (kendi yorumu bunu söylüyor). Hiçbir şey yapmamak text-to-SQL ajanına ikinci bir `xg` kolonu açardı: bir isim iki tanım. D-022 asıl savunmanın rol olduğunu, allowlist'in yalnız hızlı başarısızlık olduğunu belirlemişti. Canlı rolde doğrulandı: `ERROR: permission denied for table shot_xg`.
+
+**12. `TRACKING_URI` paket köküne taşındı** (`football_ai/mlflow_store.py`). `evals/rag/tracking.py`'de duruyordu çünkü MLflow'u ilk kullanan Gün 11'di. `ml/` üretim kodu, `evals/` üretimi ölçen kod; tersine import `evals/`'i model eğitiminin çalışma zamanı bağımlılığı yapardı. `naming.py`, `numbers.py` ve `pricing.py` için üç kez verilen kararın aynısı, geriye uyum aliası yok.
+
+**13. Eğitim ve değerlendirme veritabanı istemiyor.** `--write` tek bağlanan yol ve sonucunu üç değerli ilan ediyor (`written` / `skipped` / `failed`, Gün 16'nın Langfuse duruşu). Yazdığını sanıp yazmayan koşu eksik veriyi kayda geçirir.
+
+**14. Koşu önbellekleniyor ve `--rerender` var — planda yoktu, ihtiyacı yaşayarak bulduk.** Raporda iki eksik çekince fark edildi ve düzeltmenin bedeli tam bir yeniden koşuydu. Gün 16 koşuyu puanlamadan, Gün 17 hakem kararlarını üretimden tam bu yüzden ayırmıştı. Ölçülmüş karşılık: `--rerender` **4,9 sn**, tam koşu **538 sn**.
+
+**15. `insample_diagnostic` kod olarak yazılmadı.** Cevaplayacağı soru ("OpenPlay 2025/26'yı görmüş olabilir mi?") plan incelemesi sırasında ölçümle kapandı; bir fonksiyon, bir tip ve bir test yazmak elimizdeki tabloyu yeniden üretmek için altyapı kurmak olurdu. Tablo rapora statik bulgu olarak giriyor.
+
+**Alternatifler.**
+- *OpenPlay xG'yi değiştirmek.* Reddedildi, bedeli yukarıda ölçülü (madde 1).
+- *FK'yi korumak ve `shot_xg`'yi ETL'in truncate listesine eklemek.* Çalışıyor (iki tabloyu aynı ifadede adlandırmak kabul ediliyor, denendi) ama `make setup`'ı model çıktısını sessizce silen bir komut yapardı.
+- *`TRUNCATE ... CASCADE`.* Reddedildi: adlandırılmayan tabloları da boşaltır, bu projenin kaçındığı sessiz veri kaybının tam tanımı.
+- *Post-shot xG (PSxG).* Reddedildi: meşru ama OpenPlay xG ile karşılaştırılamaz; `goal_mouth_y/z`, `is_on_target`, `shot_target`, `result` yasaklı kolon listesinde ve bunu bir test zorluyor.
+- *Örneklem ağırlıklandırma ile kaymayı düzeltmek.* Ertelendi: yakınlık ablation'ı aynı soruyu tek ek fit'le cevaplıyor.
+- *Determinizm bayraklarını kapalı bırakmak.* Reddedildi: tasarımın ilk hali bayrakları reddedip bit-bit aynılık iddia ediyordu, ve LightGBM'in histogram kurulumu thread'e duyarlı. İkisi birlikte geçerli olamaz; bayraklar açıldı, ilan edildi, ve ikinci koşu her sayıyı birebir yeniden üretti.
+
+**Sonuç/ölçüm.** 338 503 şut (penaltı, seri atış, kendi kalesine gol hariç; gol oranı %9,68). Test: 28 016 şut, karşılaştırma 27 960 (OpenPlay'in `xg`'si olmayan 56 şut karşılaştırmadan düştü, eğitimde kaldı). Koşu **538,4 sn**, maliyet **$0**.
+
+| Model | log loss | Brier | ECE | ECE %95 aralık |
+| --- | --- | --- | --- | --- |
+| `baseline_rate` | 0,3128 | 0,08557 | 0,0022 | 0,0002–0,0055 |
+| `logistic` | 0,2724 | 0,07564 | 0,0075 | 0,0058–0,0116 |
+| `logistic_big_chance` | **0,2543** | **0,07079** | 0,0071 | 0,0050–0,0106 |
+| `lightgbm` | 0,2759 | 0,07484 | **0,0060** | 0,0045–0,0098 |
+| `lightgbm_big_chance` | 0,2606 | 0,07009 | 0,0065 | 0,0046–0,0096 |
+| `lightgbm_recency` | 0,2776 | 0,07494 | 0,0061 | 0,0048–0,0099 |
+| `lightgbm_balanced` (teşhis) | 0,2706 | 0,07495 | 0,0066 | 0,0055–0,0107 |
+| **`openplay`** | 0,2750 | 0,07683 | 0,0112 | 0,0097–0,0152 |
+
+**Kalibrasyonda OpenPlay geçildi, ama aralık kıl payı ayrışıyor ve bu söylenmek zorunda.** `lightgbm` 0,0060 (0,0045–0,0098) ile `openplay` 0,0112 (0,0097–0,0152) — üst ve alt sınırlar 0,0098 / 0,0097'de neredeyse değiyor. `logistic` ise OpenPlay'i ECE'de **net geçmiyor** (0,0058–0,0116 ile geniş çakışma). Aralıklar olmadan "neredeyse iki kat iyi" denirdi ve o cümlenin arkasında hiçbir şey olmazdı.
+
+**Günün en önemli bulgusu: ECE tek başına bir model seçemiyor, ve kanıtı tablonun içinde.** `baseline_rate` ECE'de 0,0022 alıyor — gerçek modellerin en iyisinden (0,0060) daha düşük. Sebep yapısal: eğitim taban oranını herkese tahmin eden model **tanım gereği** ortalamada doğru, tek kovaya düşer ve o kovada tahmin ile gözlenen birebir eşleşir. Aynı model log loss'ta tablonun en kötüsü (0,3128) çünkü hiçbir şutu diğerinden ayırt edemiyor. Kalibrasyon **ayırt ediciliği ölçmez**. Raporda bu açıkça yazılı ve hiçbir yerde ECE yalnız başına model seçmiyor.
+
+**Referansın kendisi kayıyor, ve tasarımın hipotezi yanlıştı.** Tasarım, tüm sezonlarda tek `xg_model` etiketi olduğu için OpenPlay'in 2025/26'yı görmüş (örneklem-içi) olabileceğini varsayıyordu. Ölçüm bunu çürüttü: 12 sezonda OpenPlay'in log loss'u 0,2594–0,2828 arasında ve 2025/26 **orta sıra** (0,2750) — örneklem-içi olsaydı en iyi olmasını beklerdik. Ama ölçüm başka bir şey gösterdi: 2025/26'da Σxg/gol **1,082**, on iki sezonun en büyük fazla tahmini. Çekince silinmedi, **yönü ters çevrildi** — ve rapor artık yalnız kaybetmek için değil **kolay kazanmak** için de `Gerekçe` istiyor, çünkü böyle bir referansı düzgün kalibre edilmiş her model ECE'de geçer.
+
+**Lojistik regresyon LightGBM'i log loss'ta geçti, ve bu geçiştirilmiyor.** 0,2543 vs 0,2606 (`big_chance` varyantları), 0,2724 vs 0,2759 (varyantsız). Günün varsayımı tersiydi. Makul açıklama rapora yazıldı (özellik kümesi tek-sıcak kategoriler artı pürüzsüz bir geometrik ilişki; ağaçlar o yüzeyi basamaklarla yaklaşmak zorunda) ve açıklama olduğu, kanıt olmadığı söylendi.
+
+**`is_big_chance` gerçek sinyal taşıyor.** Lojistik 0,2724 → 0,2543, LightGBM 0,2759 → 0,2606. Opta'nın insan etiketi modelin bir kısmını o yargının sarmalayıcısına çeviriyor, ve iki varyantı birlikte koşmanın gerekçesi buydu: fark ölçülebilir hale geldi.
+
+**Yakınlık ablation'ı kaymayı ölçtü ve cevap "daha çok veri" çıktı.** Eğitim penceresinde gerçek kovaryat kayması var: `is_one_on_one` dokuz eğitim sezonunun yedisinde %0,00–0,42, test sezonunda %1,76; `is_big_chance` %12,5 → %17,5. Buna rağmen son dört sezonla eğitilen model (0,2776) dokuz sezonluktan (0,2759) **biraz daha kötü**. Kayma gerçek ama pencereyi kısaltmayı haklı çıkarmıyor. Bu ablation plan incelemesinde eklendi; planın orijinal halinde yoktu.
+
+**Kalıcılık uçtan uca doğrulandı:** 28 016 satır, model `lightgbm`, sürüm `d6bf296-5251a2c4088c` (git sha + özellik digest'i), yalnız sezon 2526, **0 yetim satır**, `football_ro` için `permission denied`.
+
+**İlk süre ölçümüm yüklü bir makinede alındı ve düzeltildi.** 3 052,7 sn yazmıştım; o koşu arka planda tam veritabanı süitiyle yarışıyordu. Temiz koşu **538,4 sn** ve her sayıyı birebir yeniden üretti. Üç docstring'de duran "~51 dakika" rakamı savunulmadı, düzeltildi. Süreyi yiyen şey bootstrap değil (ölçüldü: 8,11 ms/tur, toplam ~30 sn) **16 LightGBM fit'i** (4 grid adayı × 4 fit) 253 550 × 48 üzerinde — plan incelemesinde "LightGBM grid süresi ölçülmedi" diye işaretlenen kalem baskın çıktı.
+
+**1 023 birim + 286 veritabanı testi yeşil** (Gün 17: 922 + 275).
+
+**Veritabanı süiti bir bakım adımı gerektirdi, ve bu Gün 18'in kusuru değil.** İlk tam koşuda `test_scouting_similarity_db.py::test_query_completes_under_200ms` düştü (medyan 234 ms; testin kendi docstring'i bu makinede medyanı 156 ms, p95'i 219 ms ölçmüş). Sebep ölçüldü: `pg_stat_user_tables`'a göre `player_vectors`'da 72 ölü tuple var ve `last_autovacuum` ile `last_autoanalyze` **NULL** — tablo hiç bakım görmemiş. `-m db` süitindeki vektör testleri geri alınan transaction'larla yazıyor, ve geri alınan yazma da ölü tuple bırakıyor. `vacuum analyze football.player_vectors` sonrası test anında geçti ve süit **286/286** yeşil oldu. Gün 18'in değişiklikleri benzerlik sorgusuna dokunmuyor; bulgu rapor edildi, çözümü `make build-vectors`'a ait ve ayrı bir iş olarak ayrıldı.

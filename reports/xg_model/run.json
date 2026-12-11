@@ -1,0 +1,1754 @@
+{
+  "scores": [
+    {
+      "name": "baseline_rate",
+      "n": 27960,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.3128382508617875,
+      "brier": 0.08556834340040485,
+      "ece": 0.0022304083163569577,
+      "log_loss_ci": {
+        "point": 0.3128382508617875,
+        "low": 0.30563069241935964,
+        "high": 0.32091079622371954
+      },
+      "brier_ci": {
+        "point": 0.08556834340040485,
+        "low": 0.08296636722744008,
+        "high": 0.08848258556086794
+      },
+      "ece_ci": {
+        "point": 0.0022304083163569577,
+        "low": 0.00016497794973747325,
+        "high": 0.0054564455123512325
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 27960,
+            "observed_goals": 2642,
+            "expected_goals": 2704.3622165253405,
+            "mean_predicted": 0.09672253993295209
+          }
+        ],
+        "ece": 0.0022304083163569577,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 1,
+        "shared_edges": true
+      },
+      "predicted_goals": 2704.3622165253405,
+      "actual_goals": 2642
+    },
+    {
+      "name": "logistic",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2723702390717592,
+      "brier": 0.07564160861379263,
+      "ece": 0.007523472351191169,
+      "log_loss_ci": {
+        "point": 0.2723702390717592,
+        "low": 0.264418369906284,
+        "high": 0.2819324787200737
+      },
+      "brier_ci": {
+        "point": 0.07564160861379263,
+        "low": 0.07335081699146392,
+        "high": 0.07829636960623698
+      },
+      "ece_ci": {
+        "point": 0.007523472351191169,
+        "low": 0.0058291002855882556,
+        "high": 0.011626491147535471
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 2276,
+            "observed_goals": 58,
+            "expected_goals": 36.48373208492821,
+            "mean_predicted": 0.01602975926402821
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 1817,
+            "observed_goals": 49,
+            "expected_goals": 52.663064491661316,
+            "mean_predicted": 0.028983524761508703
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 5142,
+            "observed_goals": 186,
+            "expected_goals": 169.53879565646596,
+            "mean_predicted": 0.032971372161895364
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 5004,
+            "observed_goals": 215,
+            "expected_goals": 233.23100003782253,
+            "mean_predicted": 0.046608912877262695
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 1867,
+            "observed_goals": 115,
+            "expected_goals": 112.84249763758409,
+            "mean_predicted": 0.060440545065658324
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 1622,
+            "observed_goals": 102,
+            "expected_goals": 126.55732937647,
+            "mean_predicted": 0.07802548050337238
+          },
+          {
+            "lower": 0.09050112191473449,
+            "upper": 0.09672253993295209,
+            "n": 1685,
+            "observed_goals": 151,
+            "expected_goals": 154.05865110142366,
+            "mean_predicted": 0.09142946652903482
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 574,
+            "observed_goals": 62,
+            "expected_goals": 58.629494949494955,
+            "mean_predicted": 0.1021419772639285
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 5023,
+            "observed_goals": 716,
+            "expected_goals": 761.528718061207,
+            "mean_predicted": 0.15160834522421002
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 2950,
+            "observed_goals": 988,
+            "expected_goals": 1059.812044199194,
+            "mean_predicted": 0.35925832006752334
+          }
+        ],
+        "ece": 0.007523472351191169,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2765.3453275962515,
+      "actual_goals": 2642
+    },
+    {
+      "name": "logistic_big_chance",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2543098871518343,
+      "brier": 0.07078720718778432,
+      "ece": 0.00710692771489295,
+      "log_loss_ci": {
+        "point": 0.2543098871518343,
+        "low": 0.24707993074162599,
+        "high": 0.2640109841160293
+      },
+      "brier_ci": {
+        "point": 0.07078720718778432,
+        "low": 0.06851932260662878,
+        "high": 0.07333900624525418
+      },
+      "ece_ci": {
+        "point": 0.00710692771489295,
+        "low": 0.005044521364640098,
+        "high": 0.010628080338436659
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 1555,
+            "observed_goals": 32,
+            "expected_goals": 18.052014685447507,
+            "mean_predicted": 0.011609012659451773
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 5427,
+            "observed_goals": 160,
+            "expected_goals": 156.26951039464143,
+            "mean_predicted": 0.028794824100726264
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 4128,
+            "observed_goals": 147,
+            "expected_goals": 148.89179375453887,
+            "mean_predicted": 0.03606874848704914
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 5389,
+            "observed_goals": 234,
+            "expected_goals": 243.05070812932064,
+            "mean_predicted": 0.045101263338155624
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 1,
+            "observed_goals": 0,
+            "expected_goals": 0.05367674132445695,
+            "mean_predicted": 0.05367674132445695
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 6376,
+            "observed_goals": 428,
+            "expected_goals": 515.4890284499209,
+            "mean_predicted": 0.08084834197771656
+          },
+          {
+            "lower": 0.09050112191473449,
+            "upper": 0.09672253993295209,
+            "n": 2,
+            "observed_goals": 0,
+            "expected_goals": 0.18825052855240193,
+            "mean_predicted": 0.09412526427620097
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 474,
+            "observed_goals": 37,
+            "expected_goals": 46.00902934537247,
+            "mean_predicted": 0.09706546275395035
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 755,
+            "observed_goals": 176,
+            "expected_goals": 148.1545188125258,
+            "mean_predicted": 0.19623115074506728
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 3853,
+            "observed_goals": 1428,
+            "expected_goals": 1473.503255851992,
+            "mean_predicted": 0.3824301209063047
+          }
+        ],
+        "ece": 0.00710692771489295,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2749.6617866936363,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2758935975248491,
+      "brier": 0.07483995371684958,
+      "ece": 0.005980544322843486,
+      "log_loss_ci": {
+        "point": 0.2758935975248491,
+        "low": 0.2672372897713432,
+        "high": 0.28770771494383135
+      },
+      "brier_ci": {
+        "point": 0.07483995371684958,
+        "low": 0.0725836186559503,
+        "high": 0.07744545080008534
+      },
+      "ece_ci": {
+        "point": 0.005980544322843486,
+        "low": 0.0045034833472897984,
+        "high": 0.00982704948561118
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 4667,
+            "observed_goals": 106,
+            "expected_goals": 96.53823552007715,
+            "mean_predicted": 0.020685287233785547
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 689,
+            "observed_goals": 21,
+            "expected_goals": 21.22447887389689,
+            "mean_predicted": 0.03080475888809418
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 3277,
+            "observed_goals": 118,
+            "expected_goals": 107.82754102825602,
+            "mean_predicted": 0.0329043457516802
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 2923,
+            "observed_goals": 102,
+            "expected_goals": 119.26337898053299,
+            "mean_predicted": 0.040801703380271295
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 4219,
+            "observed_goals": 220,
+            "expected_goals": 225.3911000288333,
+            "mean_predicted": 0.05342287272548787
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 2649,
+            "observed_goals": 200,
+            "expected_goals": 197.36086412080644,
+            "mean_predicted": 0.0745039124653856
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 2420,
+            "observed_goals": 242,
+            "expected_goals": 249.26435517205664,
+            "mean_predicted": 0.10300179965787465
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 3543,
+            "observed_goals": 492,
+            "expected_goals": 546.5535206395441,
+            "mean_predicted": 0.15426291861121763
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 3573,
+            "observed_goals": 1141,
+            "expected_goals": 1201.2458262409796,
+            "mean_predicted": 0.3362009029501762
+          }
+        ],
+        "ece": 0.005980544322843486,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 9,
+        "shared_edges": true
+      },
+      "predicted_goals": 2764.669300604983,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_big_chance",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2606247957150267,
+      "brier": 0.07009096669690565,
+      "ece": 0.006525510344856531,
+      "log_loss_ci": {
+        "point": 0.2606247957150267,
+        "low": 0.251113788775214,
+        "high": 0.27289804887994945
+      },
+      "brier_ci": {
+        "point": 0.07009096669690565,
+        "low": 0.06808710418174249,
+        "high": 0.07268776376738441
+      },
+      "ece_ci": {
+        "point": 0.006525510344856531,
+        "low": 0.004566627707013714,
+        "high": 0.009606737542766641
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 3516,
+            "observed_goals": 72,
+            "expected_goals": 64.7533494444811,
+            "mean_predicted": 0.018416766053606686
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 6175,
+            "observed_goals": 192,
+            "expected_goals": 183.65762147079434,
+            "mean_predicted": 0.029742124934541595
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 297,
+            "observed_goals": 7,
+            "expected_goals": 10.966153846153848,
+            "mean_predicted": 0.036923076923076927
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 1646,
+            "observed_goals": 55,
+            "expected_goals": 64.26712064999299,
+            "mean_predicted": 0.03904442323814884
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 7163,
+            "observed_goals": 336,
+            "expected_goals": 371.0258718665554,
+            "mean_predicted": 0.05179755296196502
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 2077,
+            "observed_goals": 116,
+            "expected_goals": 161.99725314946087,
+            "mean_predicted": 0.07799578870941785
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 2471,
+            "observed_goals": 249,
+            "expected_goals": 261.30068967737304,
+            "mean_predicted": 0.10574694037934967
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 719,
+            "observed_goals": 152,
+            "expected_goals": 132.65634761059917,
+            "mean_predicted": 0.18450117887426867
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 3896,
+            "observed_goals": 1463,
+            "expected_goals": 1503.9634985785272,
+            "mean_predicted": 0.3860275920376096
+          }
+        ],
+        "ece": 0.006525510344856531,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 9,
+        "shared_edges": true
+      },
+      "predicted_goals": 2754.587906293938,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_recency",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2775511829545997,
+      "brier": 0.07493882245557527,
+      "ece": 0.006085849065744712,
+      "log_loss_ci": {
+        "point": 0.2775511829545997,
+        "low": 0.2672026272310871,
+        "high": 0.28974735447330474
+      },
+      "brier_ci": {
+        "point": 0.07493882245557527,
+        "low": 0.07270007327859931,
+        "high": 0.07762282502668484
+      },
+      "ece_ci": {
+        "point": 0.006085849065744712,
+        "low": 0.004806720182894985,
+        "high": 0.009926555787762952
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 4781,
+            "observed_goals": 117,
+            "expected_goals": 97.6053300367594,
+            "mean_predicted": 0.020415254138623593
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 613,
+            "observed_goals": 14,
+            "expected_goals": 19.07124214289731,
+            "mean_predicted": 0.03111132486606413
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 4455,
+            "observed_goals": 141,
+            "expected_goals": 160.6425717722113,
+            "mean_predicted": 0.0360589386694077
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 2464,
+            "observed_goals": 111,
+            "expected_goals": 109.69806065863548,
+            "mean_predicted": 0.04452031682574492
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 3261,
+            "observed_goals": 188,
+            "expected_goals": 189.62477678107516,
+            "mean_predicted": 0.05814927224197337
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 2639,
+            "observed_goals": 184,
+            "expected_goals": 179.76610309971426,
+            "mean_predicted": 0.0681190235315325
+          },
+          {
+            "lower": 0.09050112191473449,
+            "upper": 0.09672253993295209,
+            "n": 1623,
+            "observed_goals": 149,
+            "expected_goals": 151.09626345788473,
+            "mean_predicted": 0.09309689677010766
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 1472,
+            "observed_goals": 147,
+            "expected_goals": 166.3283517390571,
+            "mean_predicted": 0.11299480417055509
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 3139,
+            "observed_goals": 459,
+            "expected_goals": 488.60011664271565,
+            "mean_predicted": 0.1556547042506262
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 3513,
+            "observed_goals": 1132,
+            "expected_goals": 1199.86651113749,
+            "mean_predicted": 0.34155038745729865
+          }
+        ],
+        "ece": 0.006085849065744712,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2762.2993274684404,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_balanced_diagnostic",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.27057819975618663,
+      "brier": 0.074946632389738,
+      "ece": 0.006596507481243576,
+      "log_loss_ci": {
+        "point": 0.27057819975618663,
+        "low": 0.2625135466307354,
+        "high": 0.27994187517928915
+      },
+      "brier_ci": {
+        "point": 0.074946632389738,
+        "low": 0.07268845438713552,
+        "high": 0.07765371792201597
+      },
+      "ece_ci": {
+        "point": 0.006596507481243576,
+        "low": 0.00553780093443289,
+        "high": 0.010653890584692405
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 1382,
+            "observed_goals": 31,
+            "expected_goals": 18.534763857625666,
+            "mean_predicted": 0.0134115512717986
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 4752,
+            "observed_goals": 116,
+            "expected_goals": 130.78985109337918,
+            "mean_predicted": 0.027523116812579795
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 3648,
+            "observed_goals": 121,
+            "expected_goals": 125.29876585261948,
+            "mean_predicted": 0.034347249411354024
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 3403,
+            "observed_goals": 155,
+            "expected_goals": 154.11838599839166,
+            "mean_predicted": 0.045288976197000196
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 2926,
+            "observed_goals": 186,
+            "expected_goals": 176.2318095517811,
+            "mean_predicted": 0.060229599983520545
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 1659,
+            "observed_goals": 115,
+            "expected_goals": 109.53998387295259,
+            "mean_predicted": 0.06602771782577009
+          },
+          {
+            "lower": 0.09050112191473449,
+            "upper": 0.09672253993295209,
+            "n": 2292,
+            "observed_goals": 209,
+            "expected_goals": 208.9183165591769,
+            "mean_predicted": 0.09115109797520807
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 619,
+            "observed_goals": 68,
+            "expected_goals": 67.98774521234483,
+            "mean_predicted": 0.10983480648197873
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 4266,
+            "observed_goals": 623,
+            "expected_goals": 694.724449313185,
+            "mean_predicted": 0.16285148835283286
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 3013,
+            "observed_goals": 1018,
+            "expected_goals": 1082.9562879686594,
+            "mean_predicted": 0.35942790838654476
+          }
+        ],
+        "ece": 0.006596507481243576,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2769.100359280116,
+      "actual_goals": 2642
+    },
+    {
+      "name": "openplay",
+      "n": 27960,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.27502743475985925,
+      "brier": 0.0768308573288685,
+      "ece": 0.011240378970250145,
+      "log_loss_ci": {
+        "point": 0.27502743475985925,
+        "low": 0.26808554065253115,
+        "high": 0.2833466773555098
+      },
+      "brier_ci": {
+        "point": 0.0768308573288685,
+        "low": 0.07444839374102799,
+        "high": 0.07936959279962992
+      },
+      "ece_ci": {
+        "point": 0.011240378970250145,
+        "low": 0.0096879805783549,
+        "high": 0.01516583081674499
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.02572347266881029,
+            "n": 3698,
+            "observed_goals": 102,
+            "expected_goals": 67.90478501992766,
+            "mean_predicted": 0.01836257031366351
+          },
+          {
+            "lower": 0.02572347266881029,
+            "upper": 0.03267504488330341,
+            "n": 1873,
+            "observed_goals": 67,
+            "expected_goals": 54.807463962584734,
+            "mean_predicted": 0.029261860097482505
+          },
+          {
+            "lower": 0.03267504488330341,
+            "upper": 0.03697284806470248,
+            "n": 1089,
+            "observed_goals": 32,
+            "expected_goals": 37.949945982545614,
+            "mean_predicted": 0.034848435245680084
+          },
+          {
+            "lower": 0.03697284806470248,
+            "upper": 0.047619047619047616,
+            "n": 2570,
+            "observed_goals": 110,
+            "expected_goals": 108.08569700270891,
+            "mean_predicted": 0.04205669144074277
+          },
+          {
+            "lower": 0.047619047619047616,
+            "upper": 0.06406685236768803,
+            "n": 3349,
+            "observed_goals": 127,
+            "expected_goals": 186.7471150495112,
+            "mean_predicted": 0.05576205286638137
+          },
+          {
+            "lower": 0.06406685236768803,
+            "upper": 0.09050112191473449,
+            "n": 4950,
+            "observed_goals": 319,
+            "expected_goals": 377.33377027511597,
+            "mean_predicted": 0.07622904450002342
+          },
+          {
+            "lower": 0.09050112191473449,
+            "upper": 0.09672253993295209,
+            "n": 870,
+            "observed_goals": 58,
+            "expected_goals": 81.38482191413641,
+            "mean_predicted": 0.09354577231509932
+          },
+          {
+            "lower": 0.09672253993295209,
+            "upper": 0.12484076433121018,
+            "n": 2986,
+            "observed_goals": 328,
+            "expected_goals": 327.71379275619984,
+            "mean_predicted": 0.10975009804293363
+          },
+          {
+            "lower": 0.12484076433121018,
+            "upper": 0.22916666666666666,
+            "n": 4136,
+            "observed_goals": 675,
+            "expected_goals": 680.7411088198423,
+            "mean_predicted": 0.16458924294483615
+          },
+          {
+            "lower": 0.22916666666666666,
+            "upper": 1.0,
+            "n": 2439,
+            "observed_goals": 824,
+            "expected_goals": 936.6359727084637,
+            "mean_predicted": 0.38402458905636067
+          }
+        ],
+        "ece": 0.011240378970250145,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2859.3044734910363,
+      "actual_goals": 2642
+    }
+  ],
+  "exclusions": {
+    "raw": 669404,
+    "comps_dropped": 325579,
+    "penalties": 4189,
+    "shootouts": 0,
+    "own_goals": 1133,
+    "kept": 338503
+  },
+  "split_sizes": {
+    "train": 253550,
+    "selection": 29152,
+    "calibration": 27785,
+    "test": 28016
+  },
+  "comparable": {
+    "n_scored": 27960,
+    "n_dropped_null_xg": 56
+  },
+  "slice_diffs": [
+    {
+      "dimension": "shot_zone",
+      "level": "Box Centre",
+      "n": 10244,
+      "mean_ours": 0.12908495979599033,
+      "mean_openplay": 0.131935805288514,
+      "observed_rate": 0.12631784459195627,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Box Left",
+      "n": 2530,
+      "mean_ours": 0.06811604683601849,
+      "mean_openplay": 0.07569192734477018,
+      "observed_rate": 0.050197628458498025,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Box Right",
+      "n": 2341,
+      "mean_ours": 0.06521268096794569,
+      "mean_openplay": 0.07562653610378581,
+      "observed_rate": 0.05339598462195643,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Deep Box Left",
+      "n": 303,
+      "mean_ours": 0.07333218023562307,
+      "mean_openplay": 0.07181276902003159,
+      "observed_rate": 0.08250825082508251,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Deep Box Right",
+      "n": 309,
+      "mean_ours": 0.06416564848662948,
+      "mean_openplay": 0.07159666992832446,
+      "observed_rate": 0.07766990291262135,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Out Of Box Centre",
+      "n": 9426,
+      "mean_ours": 0.039062301774790816,
+      "mean_openplay": 0.037169099724129295,
+      "observed_rate": 0.042435815828559306,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Out Of Box Deep Left",
+      "n": 64,
+      "mean_ours": 0.07994898126223336,
+      "mean_openplay": 0.020244984327291604,
+      "observed_rate": 0.03125,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Out Of Box Deep Right",
+      "n": 37,
+      "mean_ours": 0.08751899531690056,
+      "mean_openplay": 0.021527972978514595,
+      "observed_rate": 0.05405405405405406,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Out Of Box Left",
+      "n": 43,
+      "mean_ours": 0.059258081041949115,
+      "mean_openplay": 0.012972046469533167,
+      "observed_rate": 0.09302325581395349,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Out Of Box Right",
+      "n": 39,
+      "mean_ours": 0.05914030864111719,
+      "mean_openplay": 0.010867769244867258,
+      "observed_rate": 0.07692307692307693,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Small Box Centre",
+      "n": 1265,
+      "mean_ours": 0.40231559125150174,
+      "mean_openplay": 0.4393848404700577,
+      "observed_rate": 0.3778656126482213,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Small Box Left",
+      "n": 650,
+      "mean_ours": 0.1477644244019827,
+      "mean_openplay": 0.15320169664346256,
+      "observed_rate": 0.1076923076923077,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Small Box Right",
+      "n": 583,
+      "mean_ours": 0.14580738287285439,
+      "mean_openplay": 0.1473855555511206,
+      "observed_rate": 0.13893653516295026,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Thirty Five Plus Centre",
+      "n": 159,
+      "mean_ours": 0.02669086594279304,
+      "mean_openplay": 0.005007462949530843,
+      "observed_rate": 0.0440251572327044,
+      "scope": "reported"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Thirty Five Plus Left",
+      "n": 8,
+      "mean_ours": 0.0343737711304973,
+      "mean_openplay": 0.0017988333323349555,
+      "observed_rate": 0.0,
+      "scope": "insufficient"
+    },
+    {
+      "dimension": "shot_zone",
+      "level": "Thirty Five Plus Right",
+      "n": 15,
+      "mean_ours": 0.041763542613656626,
+      "mean_openplay": 0.0015878333409394447,
+      "observed_rate": 0.06666666666666667,
+      "scope": "insufficient"
+    },
+    {
+      "dimension": "body_part",
+      "level": "Head",
+      "n": 5175,
+      "mean_ours": 0.09896436392441826,
+      "mean_openplay": 0.10573641339307965,
+      "observed_rate": 0.0944927536231884,
+      "scope": "reported"
+    },
+    {
+      "dimension": "body_part",
+      "level": "Left Foot",
+      "n": 9313,
+      "mean_ours": 0.09832998692847146,
+      "mean_openplay": 0.10220492380756918,
+      "observed_rate": 0.0914850209384731,
+      "scope": "reported"
+    },
+    {
+      "dimension": "body_part",
+      "level": "Other Body Part",
+      "n": 91,
+      "mean_ours": 0.18569770544671776,
+      "mean_openplay": 0.17931646106580457,
+      "observed_rate": 0.18681318681318682,
+      "scope": "reported"
+    },
+    {
+      "dimension": "body_part",
+      "level": "Right Foot",
+      "n": 13437,
+      "mean_ours": 0.09832114785268763,
+      "mean_openplay": 0.10044038180517188,
+      "observed_rate": 0.09563146535685049,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "Direct Freekick",
+      "n": 781,
+      "mean_ours": 0.0578048901596639,
+      "mean_openplay": 0.026997444067513535,
+      "observed_rate": 0.052496798975672214,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "Fast Break",
+      "n": 2067,
+      "mean_ours": 0.16065368881661457,
+      "mean_openplay": 0.1724023780323854,
+      "observed_rate": 0.14271891630382197,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "From Corner",
+      "n": 4677,
+      "mean_ours": 0.08854882591436054,
+      "mean_openplay": 0.11992404960762564,
+      "observed_rate": 0.08980115458627325,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "Regular Play",
+      "n": 17597,
+      "mean_ours": 0.09809629225062233,
+      "mean_openplay": 0.09437925462153118,
+      "observed_rate": 0.0946184008637836,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "Set Piece",
+      "n": 1786,
+      "mean_ours": 0.08291479565758056,
+      "mean_openplay": 0.08864699849156998,
+      "observed_rate": 0.0755879059350504,
+      "scope": "reported"
+    },
+    {
+      "dimension": "play_pattern",
+      "level": "Throwin Set Piece",
+      "n": 1108,
+      "mean_ours": 0.09050683563825807,
+      "mean_openplay": 0.09906701982695448,
+      "observed_rate": 0.07851985559566788,
+      "scope": "reported"
+    },
+    {
+      "dimension": "season",
+      "level": "2526",
+      "n": 28016,
+      "mean_ours": 0.09872670996808731,
+      "mean_openplay": 0.10226410849395695,
+      "observed_rate": 0.09433894917190178,
+      "scope": "reported"
+    },
+    {
+      "dimension": "comp",
+      "level": "eng",
+      "n": 9411,
+      "mean_ours": 0.10613490906145513,
+      "mean_openplay": 0.10973992479797381,
+      "observed_rate": 0.09860801190096695,
+      "scope": "reported"
+    },
+    {
+      "dimension": "comp",
+      "level": "esp",
+      "n": 9352,
+      "mean_ours": 0.09626124238547669,
+      "mean_openplay": 0.09908210176191627,
+      "observed_rate": 0.09580838323353294,
+      "scope": "reported"
+    },
+    {
+      "dimension": "comp",
+      "level": "ita",
+      "n": 9253,
+      "mean_ours": 0.0936838580459961,
+      "mean_openplay": 0.09787248753292761,
+      "observed_rate": 0.08851183399978385,
+      "scope": "reported"
+    }
+  ],
+  "openplay_by_season": [
+    {
+      "season": "1415",
+      "n": 28610,
+      "log_loss": 0.25938695472392415,
+      "brier": 0.07296247977187599,
+      "xg_over_goals": 0.9599684579696774
+    },
+    {
+      "season": "1516",
+      "n": 28319,
+      "log_loss": 0.26397222597918346,
+      "brier": 0.07479349533188695,
+      "xg_over_goals": 0.9593759344905223
+    },
+    {
+      "season": "1617",
+      "n": 28605,
+      "log_loss": 0.27675443988039206,
+      "brier": 0.07853960791398966,
+      "xg_over_goals": 0.8955685650537606
+    },
+    {
+      "season": "1718",
+      "n": 27881,
+      "log_loss": 0.269979810179417,
+      "brier": 0.07652839278978722,
+      "xg_over_goals": 0.9688134224188563
+    },
+    {
+      "season": "1819",
+      "n": 29046,
+      "log_loss": 0.2632744845913234,
+      "brier": 0.07348659933631012,
+      "xg_over_goals": 1.0386024298221326
+    },
+    {
+      "season": "1920",
+      "n": 28378,
+      "log_loss": 0.2714797142816663,
+      "brier": 0.07636854578144933,
+      "xg_over_goals": 1.0142535940532802
+    },
+    {
+      "season": "2021",
+      "n": 26297,
+      "log_loss": 0.28275538296963315,
+      "brier": 0.08055021230541218,
+      "xg_over_goals": 0.971657175343158
+    },
+    {
+      "season": "2122",
+      "n": 27908,
+      "log_loss": 0.27078226817347434,
+      "brier": 0.07621711934653026,
+      "xg_over_goals": 0.976104791071945
+    },
+    {
+      "season": "2223",
+      "n": 28112,
+      "log_loss": 0.2691335144826973,
+      "brier": 0.0752776926553488,
+      "xg_over_goals": 0.9947939080973014
+    },
+    {
+      "season": "2324",
+      "n": 29095,
+      "log_loss": 0.2759312127806853,
+      "brier": 0.07796436870017841,
+      "xg_over_goals": 1.0016713065657548
+    },
+    {
+      "season": "2425",
+      "n": 27737,
+      "log_loss": 0.2783238711078796,
+      "brier": 0.07840679993041522,
+      "xg_over_goals": 1.0162433639103992
+    },
+    {
+      "season": "2526",
+      "n": 27960,
+      "log_loss": 0.27502743475985925,
+      "brier": 0.0768308573288685,
+      "xg_over_goals": 1.0822499899663272
+    }
+  ],
+  "drift_table": [
+    {
+      "season": "1415",
+      "feature": "is_one_on_one",
+      "share": 0.0037718716166660845
+    },
+    {
+      "season": "1415",
+      "feature": "is_big_chance",
+      "share": 0.11570565431495128
+    },
+    {
+      "season": "1516",
+      "feature": "is_one_on_one",
+      "share": 0.0001410984514444954
+    },
+    {
+      "season": "1516",
+      "feature": "is_big_chance",
+      "share": 0.12402553881971146
+    },
+    {
+      "season": "1617",
+      "feature": "is_one_on_one",
+      "share": 0.0
+    },
+    {
+      "season": "1617",
+      "feature": "is_big_chance",
+      "share": 0.1150516615470539
+    },
+    {
+      "season": "1718",
+      "feature": "is_one_on_one",
+      "share": 0.00007158196134574088
+    },
+    {
+      "season": "1718",
+      "feature": "is_big_chance",
+      "share": 0.13550465282748747
+    },
+    {
+      "season": "1819",
+      "feature": "is_one_on_one",
+      "share": 0.00003437371098583803
+    },
+    {
+      "season": "1819",
+      "feature": "is_big_chance",
+      "share": 0.1370136119895504
+    },
+    {
+      "season": "1920",
+      "feature": "is_one_on_one",
+      "share": 0.004293053698360194
+    },
+    {
+      "season": "1920",
+      "feature": "is_big_chance",
+      "share": 0.1374832852417482
+    },
+    {
+      "season": "2021",
+      "feature": "is_one_on_one",
+      "share": 0.0037194473963868225
+    },
+    {
+      "season": "2021",
+      "feature": "is_big_chance",
+      "share": 0.15044785182936085
+    },
+    {
+      "season": "2122",
+      "feature": "is_one_on_one",
+      "share": 0.01019203948074241
+    },
+    {
+      "season": "2122",
+      "feature": "is_big_chance",
+      "share": 0.136144190537496
+    },
+    {
+      "season": "2223",
+      "feature": "is_one_on_one",
+      "share": 0.01083135054511879
+    },
+    {
+      "season": "2223",
+      "feature": "is_big_chance",
+      "share": 0.14403920593771086
+    },
+    {
+      "season": "2324",
+      "feature": "is_one_on_one",
+      "share": 0.015161909989023052
+    },
+    {
+      "season": "2324",
+      "feature": "is_big_chance",
+      "share": 0.1575192096597146
+    },
+    {
+      "season": "2425",
+      "feature": "is_one_on_one",
+      "share": 0.020370703617059564
+    },
+    {
+      "season": "2425",
+      "feature": "is_big_chance",
+      "share": 0.16750044988303042
+    },
+    {
+      "season": "2526",
+      "feature": "is_one_on_one",
+      "share": 0.01784694460308395
+    },
+    {
+      "season": "2526",
+      "feature": "is_big_chance",
+      "share": 0.16533409480296973
+    }
+  ],
+  "grid": [
+    {
+      "n_estimators": 400,
+      "num_leaves": 31,
+      "learning_rate": 0.05,
+      "min_child_samples": 50
+    },
+    {
+      "n_estimators": 400,
+      "num_leaves": 15,
+      "learning_rate": 0.05,
+      "min_child_samples": 100
+    },
+    {
+      "n_estimators": 800,
+      "num_leaves": 31,
+      "learning_rate": 0.02,
+      "min_child_samples": 50
+    },
+    {
+      "n_estimators": 800,
+      "num_leaves": 63,
+      "learning_rate": 0.02,
+      "min_child_samples": 200
+    }
+  ],
+  "determinism_params": {
+    "deterministic": true,
+    "force_row_wise": true,
+    "num_threads": 4
+  },
+  "digests": {
+    "baseline_rate": "dcc3709f760b8ab3eb2670bfb996c4e0",
+    "logistic": "c888a8db12b4a03ff89c64fbf315cdd9",
+    "logistic_big_chance": "f545db1a7b758b40979658ee728fc0eb",
+    "lightgbm": "8fd1bade0fcde4975cce4c463a607ca2",
+    "lightgbm_big_chance": "44e9cff58b027c50636079e3c882762c",
+    "lightgbm_recency": "b3adde5bd6763cd377b294efbc5076d7",
+    "lightgbm_balanced_diagnostic": "e1ff4832b8b60919817e87f8a500db72"
+  },
+  "write": {
+    "status": "written",
+    "rows": 28016,
+    "model_name": "lightgbm",
+    "model_version": "d6bf296-5251a2c4088c",
+    "detail": null
+  },
+  "coefficients": [
+    [
+      "distance_m",
+      -1.2801930349860144
+    ],
+    [
+      "visible_angle",
+      0.4796110882738246
+    ],
+    [
+      "x",
+      -0.3402356565563869
+    ],
+    [
+      "body_part_Head",
+      -0.22503839023226913
+    ],
+    [
+      "play_pattern_Direct Freekick",
+      0.20541222922367589
+    ],
+    [
+      "assist_type_through_ball",
+      0.16908143691084881
+    ],
+    [
+      "play_pattern_From Corner",
+      -0.1272099646896247
+    ],
+    [
+      "shot_zone_Thirty Five Plus Centre",
+      0.12642973110193761
+    ],
+    [
+      "body_part_Right Foot",
+      0.10217389167473014
+    ],
+    [
+      "shot_zone_Out Of Box Deep Left",
+      0.09116815529114558
+    ],
+    [
+      "shot_zone_Out Of Box Left",
+      0.08646416300300007
+    ],
+    [
+      "assist_type_cross",
+      -0.08624379064907073
+    ],
+    [
+      "assist_type_corner",
+      -0.0826786499247356
+    ],
+    [
+      "body_part_Left Foot",
+      0.07619515666734891
+    ],
+    [
+      "assist_type_pass",
+      0.07408298891441138
+    ],
+    [
+      "shot_zone_Thirty Five Plus Left",
+      0.07133337478937037
+    ],
+    [
+      "shot_zone_Out Of Box Right",
+      0.07105397367549604
+    ],
+    [
+      "shot_zone_Small Box Centre",
+      -0.07042378823089726
+    ],
+    [
+      "is_volley",
+      -0.07016099095210396
+    ],
+    [
+      "lateral_dev",
+      -0.06887326652181244
+    ],
+    [
+      "shot_zone_Thirty Five Plus Right",
+      0.06764152077799358
+    ],
+    [
+      "shot_zone_Out Of Box Deep Right",
+      0.06464248659216032
+    ],
+    [
+      "play_pattern_Set Piece",
+      -0.05855881879119956
+    ],
+    [
+      "play_pattern_Fast Break",
+      0.05729865113811055
+    ],
+    [
+      "is_fast_break",
+      0.05729865113811055
+    ],
+    [
+      "is_assisted",
+      -0.05340289727070122
+    ],
+    [
+      "shot_zone_Out Of Box Centre",
+      0.04952111659013838
+    ],
+    [
+      "is_one_on_one",
+      0.04920619975750978
+    ],
+    [
+      "shot_zone_Small Box Right",
+      -0.04545714459912914
+    ],
+    [
+      "is_first_touch",
+      -0.044285257083830215
+    ],
+    [
+      "is_set_piece",
+      -0.0420854474120755
+    ],
+    [
+      "assist_type_none",
+      -0.03763596905844837
+    ],
+    [
+      "shot_zone_Small Box Left",
+      -0.03716209868025553
+    ],
+    [
+      "body_part_Other Body Part",
+      -0.03656343460688859
+    ],
+    [
+      "shot_zone_Box Centre",
+      -0.03561250777625194
+    ],
+    [
+      "is_individual_play",
+      0.035141094499762236
+    ],
+    [
+      "play_pattern_none",
+      -0.024623162360764003
+    ],
+    [
+      "play_pattern_Regular Play",
+      0.022815517683455494
+    ],
+    [
+      "play_pattern_Throwin Set Piece",
+      -0.0196335579763395
+    ],
+    [
+      "shot_zone_Box Right",
+      -0.018640876320362074
+    ],
+    [
+      "shot_zone_Deep Box Right",
+      -0.018039166529446284
+    ],
+    [
+      "shot_zone_Deep Box Left",
+      -0.013441308672888373
+    ],
+    [
+      "shot_zone_Box Left",
+      -0.008397068154332808
+    ],
+    [
+      "y",
+      0.00701113044321125
+    ],
+    [
+      "assist_type_other",
+      -0.005494337554935436
+    ],
+    [
+      "assist_type_free_kick",
+      0.0025059263716699634
+    ]
+  ],
+  "importances": [
+    [
+      "visible_angle",
+      173305.04641461372
+    ],
+    [
+      "distance_m",
+      52861.791556060314
+    ],
+    [
+      "body_part_Head",
+      24355.821367025375
+    ],
+    [
+      "assist_type_through_ball",
+      15254.929789245129
+    ],
+    [
+      "x",
+      8185.033740758896
+    ],
+    [
+      "lateral_dev",
+      7929.6909918785095
+    ],
+    [
+      "is_set_piece",
+      6681.493785381317
+    ],
+    [
+      "assist_type_cross",
+      4628.416187763214
+    ],
+    [
+      "play_pattern_Fast Break",
+      3951.477474927902
+    ],
+    [
+      "assist_type_corner",
+      3754.4260976314545
+    ],
+    [
+      "play_pattern_From Corner",
+      3273.2153630256653
+    ],
+    [
+      "y",
+      3237.9461862444878
+    ],
+    [
+      "play_pattern_Direct Freekick",
+      3145.2221868038177
+    ],
+    [
+      "is_one_on_one",
+      1992.944708108902
+    ],
+    [
+      "is_volley",
+      1301.869925558567
+    ],
+    [
+      "assist_type_pass",
+      1126.6246237158775
+    ],
+    [
+      "is_first_touch",
+      928.8319091796875
+    ],
+    [
+      "body_part_Other Body Part",
+      612.0030167102814
+    ],
+    [
+      "body_part_Right Foot",
+      532.9364873766899
+    ],
+    [
+      "assist_type_none",
+      479.17935824394226
+    ],
+    [
+      "play_pattern_Regular Play",
+      401.39614939689636
+    ],
+    [
+      "is_individual_play",
+      345.6210663318634
+    ],
+    [
+      "body_part_Left Foot",
+      264.9785214662552
+    ],
+    [
+      "assist_type_other",
+      184.56213331222534
+    ],
+    [
+      "shot_zone_Small Box Left",
+      169.19386172294617
+    ],
+    [
+      "play_pattern_Set Piece",
+      166.87144029140472
+    ],
+    [
+      "shot_zone_Small Box Right",
+      157.81410020589828
+    ],
+    [
+      "play_pattern_Throwin Set Piece",
+      155.5683786869049
+    ],
+    [
+      "assist_type_free_kick",
+      110.32610988616943
+    ],
+    [
+      "shot_zone_Box Right",
+      80.09388017654419
+    ],
+    [
+      "shot_zone_Box Centre",
+      64.62641954421997
+    ],
+    [
+      "shot_zone_Thirty Five Plus Centre",
+      61.19804000854492
+    ],
+    [
+      "is_assisted",
+      52.06874084472656
+    ],
+    [
+      "shot_zone_Deep Box Left",
+      47.43151891231537
+    ],
+    [
+      "shot_zone_Box Left",
+      46.087520360946655
+    ],
+    [
+      "shot_zone_Out Of Box Deep Left",
+      38.045276045799255
+    ],
+    [
+      "shot_zone_Small Box Centre",
+      31.493419647216797
+    ],
+    [
+      "shot_zone_Out Of Box Centre",
+      24.41108012199402
+    ],
+    [
+      "shot_zone_Out Of Box Deep Right",
+      22.26058053970337
+    ],
+    [
+      "shot_zone_Deep Box Right",
+      14.371830224990845
+    ],
+    [
+      "shot_zone_Out Of Box Left",
+      9.47633981704712
+    ],
+    [
+      "play_pattern_none",
+      0.0
+    ],
+    [
+      "shot_zone_Out Of Box Right",
+      0.0
+    ],
+    [
+      "shot_zone_Thirty Five Plus Left",
+      0.0
+    ],
+    [
+      "shot_zone_Thirty Five Plus Right",
+      0.0
+    ],
+    [
+      "is_fast_break",
+      0.0
+    ]
+  ],
+  "duration_seconds": 305.4521281000052
+}

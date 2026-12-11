@@ -60,3 +60,8 @@ mlruns/
 reports/xg_model/*.joblib
 reports/xg_model/*.pkl
 reports/xg_model/*.txt
+# `run.json` IS committed, unlike day 16's cached agent runs. Those are
+# rebuildable by paying for a run; this one is rebuildable only by someone
+# who already has the OpenPlay parquet, and that never enters git. Without
+# it a reader can see the committed report but cannot re-render or audit it.
+# 47 KB buys that, so it stays.
