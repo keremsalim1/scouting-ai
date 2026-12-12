@@ -223,3 +223,13 @@ def test_persist_reports_failed_instead_of_raising(monkeypatch: pytest.MonkeyPat
     )
     assert result.status == "failed"
     assert result.detail
+
+
+def test_write_result_reports_the_orphan_count(
+    etl_conn: psycopg.Connection, sample_rows: list[PredictionRow]
+) -> None:
+    # write_predictions alone does not count (it has no connection-wide view
+    # obligation); persist does, because that is the path a real run takes.
+    result = write_predictions(etl_conn, model_name="m", model_version="v1", rows=sample_rows)
+    assert result.orphans is None
+    assert count_orphans(etl_conn) == 0

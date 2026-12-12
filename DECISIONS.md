@@ -1427,7 +1427,7 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **3. Zamansal bölme, ve seçim ile kalibrasyon ayrı sezonlar.** Eğitim 1415–2223 (253 550), seçim 2324 (29 152), kalibrasyon 2425 (27 785), test 2526 (28 016, bir kez skorlanır). İlk taslak 2324+2425'i havuzlayıp grid, early stopping ve kalibratörü aynı satırlarda koşturuyordu: modeli seçen satırlarda kalibratör fit etmek düzeltme sonrası ECE'yi iyimser yapar, ve ECE günün başlık sayısı — yani en çok güvenmemiz gereken metrik bozulmuş olurdu. Ayırmanın maliyeti sıfır.
 
-**4. `log_loss`, `brier_score_loss` ve `calibration_curve` sklearn'den çağrılıyor, yazılmıyor.** İlk plan üçünü de elle yazıyordu. Ölçüldü: sklearn'in `log_loss`'u tam yanlış 0/1 tahminini zaten kırpıyor (36,04, sonsuz değil). Kendi kopyamızı yazmak, hazır ve doğru kodun yerine kendi aritmetiğimizi test etmek olurdu. ECE ve bootstrap sklearn'de yok, o yüzden onlar bizde.
+**4. `log_loss` ve `brier_score_loss` sklearn'den çağrılıyor, yazılmıyor.** İlk plan ikisini de elle yazıyordu. (Plan `calibration_curve`'ü de çağırmayı öngörüyordu; uygulamada çağrılmadı — kova dökümü `scoring.calibration_table` içinde elle kuruldu, çünkü paylaşılan kenarları dışarıdan almak ve etkin kova sayısını raporlamak gerekiyordu, ikisi de sklearn'in arayüzünde yok. Bu, incelemede yakalanan bir doküman hatasıydı: iddia tam olarak "elle aritmetik yazmadık" cümlesinin içindeydi.) Ölçüldü: sklearn'in `log_loss`'u tam yanlış 0/1 tahminini zaten kırpıyor (36,04, sonsuz değil). Kendi kopyamızı yazmak, hazır ve doğru kodun yerine kendi aritmetiğimizi test etmek olurdu. ECE ve bootstrap sklearn'de yok, o yüzden onlar bizde.
 
 **5. Her `log_loss` çağrısı `labels=[0, 1]` geçiyor.** Ölçüldü: sklearn tek sınıflı `y_true`'da `ValueError: y_true contains only one label (0)` atıyor. %9,7 pozitifli bir popülasyondan 1 000 bootstrap çekmek **kesinlikle** tamamen golsüz örneklemler üretir, yani bu bir olasılık değil zorunluluk; koşunun ortasında düşerdi.
 
@@ -1437,7 +1437,7 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **8. Boş kova düşürülüyor, sıfır hata sayılmıyor.** Kanıt taşımıyor; dahil etmek ECE'yi sıfıra doğru seyreltir ve her modeli eşit ölçüde kayırır.
 
-**9. Sınıf dengesizliği uygulanmıyor, ölçülüyor.** `docs/PLAN.md` bunu öğrenme başlığı olarak sayıyor; gol oranı %9,68, yani hafif, ve ağırlıklandırma tahmin edilen olasılıkları taban oranından uzaklaştırarak kalibrasyonu bozar. Bir teşhis fit'i (`class_weight='balanced'`) koşuluyor ve zararı rapora yazılıyor. **Sonuç tam beklendiği gibi çıkmadı ve bu da yazıldı:** ECE'yi bozdu (0,0060 → 0,0066) ama log loss'u *iyileştirdi* (0,2759 → 0,2706). "Sadece zarar verir" iddiası bu yüzden kurulmadı.
+**9. Sınıf dengesizliği uygulanmıyor, ölçülüyor.** `docs/PLAN.md` bunu öğrenme başlığı olarak sayıyor; gol oranı %9,68, yani hafif, ve ağırlıklandırma tahmin edilen olasılıkları taban oranından uzaklaştırarak kalibrasyonu bozar. Bir teşhis fit'i (`class_weight='balanced'`) koşuluyor ve zararı rapora yazılıyor. **Zarar ham skorlarda ölçüldü, kalibre skorlarda değil:** ham ECE 0,0117 → **0,3009**, ham log loss 0,2675 → **0,5622**. Bu rakam ilk kez yanlış yayınlandı (0,0060 → 0,0066) çünkü teşhis fit'i de kalibre ediliyordu ve izotonik düzeltme zararı emiyordu; inceleme bunu yakaladı.
 
 **10. Migration 011'de foreign key yok, ve bu bilinçli.** Atılacak tablolarla doğrulandı: Postgres başka bir tablonun FK ile işaret ettiği tabloyu `TRUNCATE` etmeyi reddediyor (`cannot truncate a table referenced in a foreign key constraint`). `src/football_ai/data/load.py:135` düz `truncate table` kullanıyor ve `shots` o listede — yani FK `make etl` ve `make setup`'ı kırardı, ve ancak ETL bir sonraki koşuşunda, günler sonra, ilgisiz görünen bir yerde. `data_quality` zaten "ETL fact tablosu olmayan tablo" sınıfını kurmuş. Bütünlüğü `count_orphans` ve testleri taşıyor — ve bir test kasten bozuk anahtar yazıp denetleyicinin sıfırdan farklı dönebildiğini kanıtlıyor, çünkü yalnızca başarı raporlayabilen bir denetleyici hiç koşmayandan ayırt edilemez.
 
@@ -1459,20 +1459,36 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 - *Örneklem ağırlıklandırma ile kaymayı düzeltmek.* Ertelendi: yakınlık ablation'ı aynı soruyu tek ek fit'le cevaplıyor.
 - *Determinizm bayraklarını kapalı bırakmak.* Reddedildi: tasarımın ilk hali bayrakları reddedip bit-bit aynılık iddia ediyordu, ve LightGBM'in histogram kurulumu thread'e duyarlı. İkisi birlikte geçerli olamaz; bayraklar açıldı, ilan edildi, ve ikinci koşu her sayıyı birebir yeniden üretti.
 
-**Sonuç/ölçüm.** 338 503 şut (penaltı, seri atış, kendi kalesine gol hariç; gol oranı %9,68). Test: 28 016 şut, karşılaştırma 27 960 (OpenPlay'in `xg`'si olmayan 56 şut karşılaştırmadan düştü, eğitimde kaldı). Koşu **538,4 sn**, maliyet **$0**.
+**Sonuç/ölçüm.** 338 503 şut (penaltı, seri atış, kendi kalesine gol hariç; gol oranı %9,68). Test: 28 016 şut, karşılaştırma 27 960 (OpenPlay'in `xg`'si olmayan 56 şut karşılaştırmadan düştü, eğitimde kaldı). Koşu **626,6 sn** (her fit iki kez skorlandığı için ilk koşunun 538,4 sn'sinden uzun), maliyet **$0**.
 
-| Model | log loss | Brier | ECE | ECE %95 aralık |
-| --- | --- | --- | --- | --- |
-| `baseline_rate` | 0,3128 | 0,08557 | 0,0022 | 0,0002–0,0055 |
-| `logistic` | 0,2724 | 0,07564 | 0,0075 | 0,0058–0,0116 |
-| `logistic_big_chance` | **0,2543** | **0,07079** | 0,0071 | 0,0050–0,0106 |
-| `lightgbm` | 0,2759 | 0,07484 | **0,0060** | 0,0045–0,0098 |
-| `lightgbm_big_chance` | 0,2606 | 0,07009 | 0,0065 | 0,0046–0,0096 |
-| `lightgbm_recency` | 0,2776 | 0,07494 | 0,0061 | 0,0048–0,0099 |
-| `lightgbm_balanced` (teşhis) | 0,2706 | 0,07495 | 0,0066 | 0,0055–0,0107 |
-| **`openplay`** | 0,2750 | 0,07683 | 0,0112 | 0,0097–0,0152 |
+| Model | log loss | log loss %95 | Brier | ECE | ECE %95 |
+| --- | --- | --- | --- | --- | --- |
+| `baseline_rate` | 0,3128 | 0,3050–0,3208 | 0,08557 | 0,0022 | 0,0001–0,0057 |
+| `logistic` (ham) | 0,2708 | 0,2640–0,2781 | 0,07592 | 0,0129 | 0,0103–0,0164 |
+| `logistic` (kalibre) | 0,2724 | 0,2647–0,2808 | 0,07564 | 0,0075 | 0,0054–0,0112 |
+| `logistic_big_chance` (ham) | 0,2528 | 0,2461–0,2602 | 0,07111 | 0,0118 | 0,0098–0,0155 |
+| `logistic_big_chance` (kalibre) | 0,2543 | 0,2468–0,2629 | 0,07079 | 0,0072 | 0,0053–0,0108 |
+| `lightgbm` (ham) | 0,2675 | 0,2605–0,2749 | 0,07508 | 0,0117 | 0,0092–0,0153 |
+| `lightgbm` (kalibre) | 0,2759 | 0,2669–0,2873 | 0,07484 | 0,0065 | 0,0047–0,0101 |
+| `lightgbm_big_chance` (ham) | **0,2501** | 0,2435–0,2576 | 0,07039 | 0,0147 | 0,0118–0,0179 |
+| `lightgbm_big_chance` (kalibre) | 0,2606 | 0,2510–0,2717 | **0,07009** | **0,0058** | 0,0042–0,0093 |
+| `lightgbm_recency` (ham) | 0,2672 | 0,2603–0,2749 | 0,07505 | 0,0113 | 0,0090–0,0152 |
+| `lightgbm_recency` (kalibre) | 0,2776 | 0,2677–0,2882 | 0,07494 | 0,0060 | 0,0048–0,0102 |
+| `lightgbm_balanced` teşhis (ham) | **0,5622** | 0,5564–0,5684 | **0,18933** | **0,3009** | 0,2972–0,3045 |
+| `lightgbm_balanced` teşhis (kalibre) | 0,2706 | 0,2628–0,2788 | 0,07495 | 0,0077 | 0,0057–0,0113 |
+| **`openplay`** | 0,2750 | 0,2681–0,2826 | 0,07683 | 0,0117 | 0,0099–0,0155 |
 
-**Kalibrasyonda OpenPlay geçildi, ama aralık kıl payı ayrışıyor ve bu söylenmek zorunda.** `lightgbm` 0,0060 (0,0045–0,0098) ile `openplay` 0,0112 (0,0097–0,0152) — üst ve alt sınırlar 0,0098 / 0,0097'de neredeyse değiyor. `logistic` ise OpenPlay'i ECE'de **net geçmiyor** (0,0058–0,0116 ile geniş çakışma). Aralıklar olmadan "neredeyse iki kat iyi" denirdi ve o cümlenin arkasında hiçbir şey olmazdı.
+**Ham ve kalibre skorlar ayrı ayrı basılıyor, ve bu bir inceleme bulgusunun sonucu.** İlk uygulama her fit'i koşulsuz kalibre edip yalnız düzeltilmiş vektörü skorluyordu. Bu iki iddiayı doğrulanamaz yapıyordu, ve kötüsü teşhis fit'ini anlamsızlaştırıyordu: izotonik regresyon monoton bir olasılık bozulmasını büyük ölçüde emer, sınıf ağırlıklandırması tam olarak bunu üretir. **Düzeltmeden sonra ölçülen gerçek zarar şu: `class_weight='balanced'` ham ECE'yi 0,0117'den 0,3009'a çıkarıyor, log loss'u 0,2675'ten 0,5622'ye.** Daha önce bu farkı 0,0060 → 0,0066 olarak yayınlamıştım; o sayı zararı değil, düzeltme sonrası artığı ölçüyordu — iki mertebeden fazla yanlış bir rakam, ve kalibratör onu gizliyordu.
+
+**Kalibrasyon üstünlüğü modelin değil düzeltmenin eseri, ve bu artık görünür.** Ham modellerimizin ECE'si 0,0113–0,0147, yani OpenPlay'in 0,0117'siyle aynı mertebede ya da daha kötü — aralıklar çakışıyor. Kalibre edilmiş `lightgbm_big_chance` 0,0058 (0,0042–0,0093) ise OpenPlay'in aralığıyla (0,0099–0,0155) **hiç çakışmıyor**, yani o kazanç istatistiksel olarak net. Ama onu üreten şey ayrı tutulmuş bir sezonda fit edilen izotonik düzeltme, ve OpenPlay böyle bir düzeltme almıyor. Dürüst cümle: **ham modelimiz daha iyi kalibre değil; düzeltilmiş modelimiz daha iyi kalibre.**
+
+**Ayırt edicilikte üstünlük net.** `lightgbm_big_chance` ham log loss 0,2501 (0,2435–0,2576), OpenPlay 0,2750 (0,2681–0,2826) — aralıklar çakışmıyor. Bu, kalibrasyon kazancının aksine, bir düzeltmeye borçlu olmayan tek net üstünlük.
+
+**İzotonik düzeltme ECE'yi iyileştirip log loss'u bozuyor**, ve ikisi birlikte basıldığı için bu takas artık görülebiliyor (`lightgbm` 0,2675 → 0,2759).
+
+**"Yakınlık ablation'ı biraz daha kötü" iddiam gürültüydü ve aralıklar bunu söyledi.** `lightgbm_recency` ham 0,2672 (0,2603–0,2749) ile `lightgbm` ham 0,2675 (0,2605–0,2749) neredeyse birebir aynı aralığa sahip. Doğru ifade "biraz daha kötü" değil **"ayırt edilemez"**: ölçülmüş kovaryat kayması başlık metriğini hareket ettirmiyor. Nokta tahminlerini sıralayıp fark okumak, aralıkları eklemenin tam olarak engellediği hata.
+
+**Toplam gol mutabakatı hikâyeyi tamamladı, ve çerçeveyi bir kez daha düzeltti.** Spec §7 bu kontrolü adıyla istiyordu; ilk uygulama onu atlamıştı ve inceleme yakaladı. Sonuç: **ham modellerimiz OpenPlay'den daha çok fazla tahmin ediyor** — `lightgbm_big_chance` +%12,3, `lightgbm` +%9,3, OpenPlay +%8,2 (gerçekleşen 2 642 gol). Kalibrasyondan sonra +%4,1–4,8'e iniyoruz. Teşhis fit'i ham halde **+%318,5** (11 056 tahmin gol), ki ECE 0,3009'u tek başına açıklıyor. Tutarlı okuma şu: modelimiz şutları **daha iyi sıralıyor** (log loss 0,2501 vs 0,2750, aralıklar çakışmıyor) ama **mutlak seviyeyi sistematik olarak abartıyor**; izotonik düzeltme seviyeyi oturtup karşılığında biraz sıralama veriyor. OpenPlay'in fazla tahminini yazıp kendimizinkini yazmamak seçici alıntı olurdu, ve ilk taslak tam olarak bunu yapıyordu.
 
 **Günün en önemli bulgusu: ECE tek başına bir model seçemiyor, ve kanıtı tablonun içinde.** `baseline_rate` ECE'de 0,0022 alıyor — gerçek modellerin en iyisinden (0,0060) daha düşük. Sebep yapısal: eğitim taban oranını herkese tahmin eden model **tanım gereği** ortalamada doğru, tek kovaya düşer ve o kovada tahmin ile gözlenen birebir eşleşir. Aynı model log loss'ta tablonun en kötüsü (0,3128) çünkü hiçbir şutu diğerinden ayırt edemiyor. Kalibrasyon **ayırt ediciliği ölçmez**. Raporda bu açıkça yazılı ve hiçbir yerde ECE yalnız başına model seçmiyor.
 
@@ -1482,7 +1498,7 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **`is_big_chance` gerçek sinyal taşıyor.** Lojistik 0,2724 → 0,2543, LightGBM 0,2759 → 0,2606. Opta'nın insan etiketi modelin bir kısmını o yargının sarmalayıcısına çeviriyor, ve iki varyantı birlikte koşmanın gerekçesi buydu: fark ölçülebilir hale geldi.
 
-**Yakınlık ablation'ı kaymayı ölçtü ve cevap "daha çok veri" çıktı.** Eğitim penceresinde gerçek kovaryat kayması var: `is_one_on_one` dokuz eğitim sezonunun yedisinde %0,00–0,42, test sezonunda %1,76; `is_big_chance` %12,5 → %17,5. Buna rağmen son dört sezonla eğitilen model (0,2776) dokuz sezonluktan (0,2759) **biraz daha kötü**. Kayma gerçek ama pencereyi kısaltmayı haklı çıkarmıyor. Bu ablation plan incelemesinde eklendi; planın orijinal halinde yoktu.
+**Yakınlık ablation'ı kaymayı ölçtü ve cevap "daha çok veri" çıktı.** Eğitim penceresinde gerçek kovaryat kayması var: `is_one_on_one` dokuz eğitim sezonunun yedisinde %0,00–0,42, test sezonunda %1,76; `is_big_chance` %12,5 → %17,5. Buna rağmen son dört sezonla eğitilen model (ham 0,2672; 0,2603–0,2749) dokuz sezonluktan (ham 0,2675; 0,2605–0,2749) **ayırt edilemez** — aralıklar neredeyse birebir. Kayma gerçek ama başlık metriğini hareket ettirmiyor, ve "biraz daha kötü" diye okumak aralıkları olmayan bir fark okumak olurdu. Bu ablation plan incelemesinde eklendi; planın orijinal halinde yoktu.
 
 **Kalıcılık uçtan uca doğrulandı:** 28 016 satır, model `lightgbm`, sürüm `d6bf296-5251a2c4088c` (git sha + özellik digest'i), yalnız sezon 2526, **0 yetim satır**, `football_ro` için `permission denied`.
 

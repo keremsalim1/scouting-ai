@@ -48,13 +48,20 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 MIN_SLICE_N: int = 20
 
+# `openplay_decile` is a derived dimension, not a column: spec 7 names it, and
+# it is the breakdown that locates *where* the summed-goal totals diverge.
+# `season` was dropped again after the first real run: the test set is one
+# season, so it produced a literal one-row table.
 SLICE_DIMENSIONS: tuple[str, ...] = (
     "shot_zone",
     "body_part",
     "play_pattern",
-    "season",
+    "openplay_decile",
     "comp",
 )
+
+DECILE_COLUMN: str = "openplay_decile"
+N_LARGEST_DISAGREEMENTS: int = 15
 
 
 class ModelScore(BaseModel):
@@ -82,12 +89,27 @@ class ComparableSlice(BaseModel):
     n_dropped_null_xg: int
 
 
+class Disagreement(BaseModel):
+    """One shot where we and OpenPlay disagree most, with its attributes."""
+
+    match_id: int
+    event_id: int
+    ours: float
+    openplay: float
+    is_goal: bool
+    shot_zone: str
+    body_part: str
+    play_pattern: str
+    distance_m: float
+
+
 class SliceDiff(BaseModel):
     """One level of one dimension: us, OpenPlay, and what actually happened."""
 
     dimension: str
     level: str
     n: int
+    n_openplay: int
     mean_ours: float
     mean_openplay: float
     observed_rate: float
@@ -147,6 +169,18 @@ def comparable_subset(
     )
 
 
+def _with_decile(frame: pd.DataFrame) -> pd.DataFrame:
+    """Label each row by the decile of OpenPlay's xg, NaN rows in their own bucket."""
+    values = frame["xg"].to_numpy(dtype=float)
+    labels = np.full(len(frame), "xg yok", dtype=object)
+    present = ~np.isnan(values)
+    if present.any():
+        edges = np.unique(np.quantile(values[present], np.linspace(0, 1, 11)))
+        index = np.clip(np.digitize(values[present], edges[1:-1], right=False), 0, len(edges) - 2)
+        labels[present] = [f"D{slot + 1} {edges[slot]:.3f}-{edges[slot + 1]:.3f}" for slot in index]
+    return frame.assign(**{DECILE_COLUMN: labels})
+
+
 def slice_differences(
     df: pd.DataFrame,
     p_ours: np.ndarray,
@@ -154,25 +188,56 @@ def slice_differences(
 ) -> list[SliceDiff]:
     """Where do we and OpenPlay disagree, and is the slice thick enough to say?"""
     prob = np.asarray(p_ours, dtype=float)
-    frame = df.assign(_ours=prob)
-    goals = frame["is_goal"].fillna(False).astype(bool).astype(int)
-    frame = frame.assign(_goal=goals)
+    frame = df.assign(ours_pred=prob)
+    frame = frame.assign(goal_flag=frame["is_goal"].fillna(False).astype(bool).astype(int))
+    if DECILE_COLUMN in dimensions:
+        frame = _with_decile(frame)
 
     diffs: list[SliceDiff] = []
     for dimension in dimensions:
         levels = frame[dimension].astype("object").where(frame[dimension].notna(), "none")
         for level, group in frame.groupby(levels, dropna=False, observed=True):
-            count = len(group)
             theirs = group["xg"].to_numpy(dtype=float)
+            present = ~np.isnan(theirs)
+            count = len(group)
             diffs.append(
                 SliceDiff(
                     dimension=dimension,
                     level=str(level),
                     n=count,
-                    mean_ours=float(group["_ours"].mean()),
-                    mean_openplay=float(np.nanmean(theirs)) if np.isfinite(theirs).any() else 0.0,
-                    observed_rate=float(group["_goal"].mean()),
+                    # Separate from `n`: mean_openplay can only average the rows
+                    # where OpenPlay has a value, and one printed row must not
+                    # carry two silent denominators.
+                    n_openplay=int(present.sum()),
+                    mean_ours=float(group["ours_pred"].mean()),
+                    mean_openplay=float(theirs[present].mean()) if present.any() else 0.0,
+                    observed_rate=float(group["goal_flag"].mean()),
                     scope="reported" if count >= MIN_SLICE_N else "insufficient",
                 )
             )
     return diffs
+
+
+def largest_disagreements(
+    df: pd.DataFrame, p_ours: np.ndarray, *, n: int = N_LARGEST_DISAGREEMENTS
+) -> list[Disagreement]:
+    """The shots where we and OpenPlay differ most, largest gap first."""
+    prob = np.asarray(p_ours, dtype=float)
+    frame = df.assign(ours_pred=prob)
+    frame = frame[frame["xg"].notna()]
+    gap = (frame["ours_pred"] - frame["xg"].astype(float)).abs()
+    worst = frame.assign(gap=gap).nlargest(n, "gap")
+    return [
+        Disagreement(
+            match_id=int(row.match_id),
+            event_id=int(row.event_id),
+            ours=float(row.ours_pred),
+            openplay=float(row.xg),
+            is_goal=bool(row.is_goal),
+            shot_zone=str(row.shot_zone),
+            body_part=str(row.body_part),
+            play_pattern=str(row.play_pattern) if row.play_pattern is not None else "none",
+            distance_m=float(row.distance_m),
+        )
+        for row in worst.itertuples(index=False)
+    ]

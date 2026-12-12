@@ -28,7 +28,7 @@ from pydantic import BaseModel
 # Imported at runtime, not under TYPE_CHECKING: `XgModelRun` is a Pydantic
 # model whose fields reference these, and Pydantic resolves annotations when
 # the class is built.
-from football_ai.ml.xg.compare import ComparableSlice, ModelScore, SliceDiff
+from football_ai.ml.xg.compare import ComparableSlice, Disagreement, ModelScore, SliceDiff
 from football_ai.ml.xg.data import ExclusionCounts
 from football_ai.ml.xg.persist import WriteResult
 
@@ -62,6 +62,7 @@ class XgModelRun(BaseModel):
     split_sizes: dict[str, int]
     comparable: ComparableSlice
     slice_diffs: list[SliceDiff]
+    largest_disagreements: list[Disagreement] = []
     openplay_by_season: list[SeasonReference]
     drift_table: list[DriftRow]
     grid: list[dict[str, Any]]
@@ -154,12 +155,13 @@ def render_markdown(run: XgModelRun) -> str:
 
     add("## Sonuçlar")
     add("")
-    add("| Model | n | log loss | Brier | ECE | ECE %95 aralık | Kalibre |")
-    add("| --- | --- | --- | --- | --- | --- | --- |")
+    add("| Model | n | log loss | log loss %95 | Brier | ECE | ECE %95 | Kalibre |")
+    add("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for score in run.scores:
         calibrated = score.calibrator_method or "—"
         add(
             f"| {score.name} | {_thousands(score.n)} | {score.log_loss:.4f} | "
+            f"{score.log_loss_ci.low:.4f}–{score.log_loss_ci.high:.4f} | "
             f"{score.brier:.5f} | {score.ece:.4f} | "
             f"{score.ece_ci.low:.4f}–{score.ece_ci.high:.4f} | {calibrated} |"
         )
@@ -173,7 +175,13 @@ def render_markdown(run: XgModelRun) -> str:
 
     baseline = next((s for s in run.scores if s.name == "baseline_rate"), None)
     if baseline is not None:
-        best_ece = min(s.ece for s in run.scores if s.name != "baseline_rate")
+        real = [
+            s
+            for s in run.scores
+            if s.name not in {"baseline_rate", OPENPLAY_NAME} and "diagnostic" not in s.name
+        ]
+        best_ece = min((s.ece for s in real), default=float("inf"))
+        beats_real = baseline.ece < best_ece
         worst_ll = max(s.log_loss for s in run.scores)
         rank_note = (
             "tablonun en kötüsü"
@@ -182,9 +190,13 @@ def render_markdown(run: XgModelRun) -> str:
         )
         add(
             "**ECE tek başına yeterli değil, ve bunun kanıtı tablonun içinde.** "
-            f"`baseline_rate` ECE'de {baseline.ece:.4f} alıyor — tablodaki en iyi "
-            f"değerlerden biri, hatta gerçek modellerin en iyisinden "
-            f"({best_ece:.4f}) daha düşük. Sebep yapısal: eğitim taban oranını "
+            f"`baseline_rate` ECE'de {baseline.ece:.4f} alıyor — "
+            + (
+                f"gerçek modellerin en iyisinden ({best_ece:.4f}) **daha düşük**. "
+                if beats_real
+                else f"gerçek modellerin en iyisi ({best_ece:.4f}) ile aynı mertebede. "
+            )
+            + "Sebep yapısal: eğitim taban oranını "
             "herkese tahmin eden bir model **tanım gereği** ortalamada doğru, tek "
             "kovaya düşer ve o kovada tahmini ile gözleneni neredeyse birebir "
             f"eşleşir. Aynı model log loss'ta {rank_note} "
@@ -250,6 +262,18 @@ def render_markdown(run: XgModelRun) -> str:
         "saklamak raporda yalan bir alan olurdu."
     )
     add("")
+    add(
+        "**Cetvel: havuzlanmış quantile kenarları.** Kova kenarları bir kez, "
+        "tüm modellerin test tahminleri **artı** OpenPlay'in `xg`'si "
+        "havuzlanarak hesaplanıyor ve her modele aynısı veriliyor. Sonuç: "
+        "kenarlar hiçbir model için eşit-sayılı değil — bazı kovalarda birkaç "
+        "satır, bazılarında binlerce var. Bu bilinçli; her modelin kendi "
+        "quantile'ını alması keskin ve kör modelleri farklı cetvellerle ölçmek "
+        "olurdu ve ECE'leri karşılaştırılamaz hale gelirdi. Düzgün [0,1] ızgara "
+        "ise tahminlerin neredeyse tamamı 0,4'ün altında olduğu için kovaların "
+        "çoğunu boş bırakırdı."
+    )
+    add("")
     for score in run.scores:
         add(f"### {score.name} — kova dökümü")
         add("")
@@ -270,6 +294,48 @@ def render_markdown(run: XgModelRun) -> str:
         "karşılaştırmadan düştü (eğitimde kaldılar — hedef `is_goal` ve o dolu)."
     )
     add("")
+    add("### Toplam gol mutabakatı")
+    add("")
+    add("| Model | Toplam tahmin | Gerçekleşen | Fark |")
+    add("| --- | --- | --- | --- |")
+    for score in run.scores:
+        if score.actual_goals:
+            ratio = score.predicted_goals / score.actual_goals
+            add(
+                f"| {score.name} | {score.predicted_goals:.1f} | {score.actual_goals} | "
+                f"%{(ratio - 1) * 100:+.1f} |"
+            )
+    add("")
+    add(
+        "**Bu tablo bizi de bağlıyor, yalnız referansı değil.** OpenPlay'in "
+        "2025/26'da golleri fazla tahmin ettiğini söylemek, aynı yönde fazla "
+        "tahmin eden kendi modellerimizi yazmadan yapılırsa seçici alıntı olur. "
+        "Yukarıdaki fark kolonu her model için aynı hesapla basılıyor."
+    )
+    add("")
+
+    reference = run.openplay
+    if reference is not None:
+        overlapping = [
+            s.name
+            for s in run.scores
+            if s.name not in {"baseline_rate", OPENPLAY_NAME}
+            and "diagnostic" not in s.name
+            and s.ece_ci.high >= reference.ece_ci.low
+        ]
+        if overlapping:
+            add(
+                "**Kalibrasyon üstünlüğü her modelde net değil ve aralıklar bunu "
+                "söylüyor.** Aşağıdaki modellerin ECE %95 aralığı OpenPlay'in "
+                f"aralığıyla ({reference.ece_ci.low:.4f}–{reference.ece_ci.high:.4f}) "
+                'çakışıyor, yani onlar için "OpenPlay\'i geçtik" demek '
+                f"desteklenmiyor: {', '.join(f'`{n}`' for n in overlapping)}. "
+                "Çakışmayan modellerde bile ayrışma kıl payı olabilir; nokta "
+                "tahminlerini aralıklarına bakmadan sıralamak bu raporun "
+                "yapmadığı şey."
+            )
+            add("")
+
     add("### Referansın kendisi 12 sezonda")
     add("")
     add("| Sezon | n | log loss | Brier | Σxg / gol |")
@@ -311,11 +377,15 @@ def render_markdown(run: XgModelRun) -> str:
 
     add("## Fark analizi")
     add("")
-    add("| Boyut | Seviye | n | Bizim ort. | OpenPlay ort. | Gözlenen oran | Kapsam |")
-    add("| --- | --- | --- | --- | --- | --- | --- |")
+    add(
+        "| Boyut | Seviye | n | n (OpenPlay) | Bizim ort. | OpenPlay ort. | "
+        "Gözlenen oran | Kapsam |"
+    )
+    add("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for diff in run.slice_diffs:
         add(
             f"| {diff.dimension} | {diff.level} | {_thousands(diff.n)} | "
+            f"{_thousands(diff.n_openplay)} | "
             f"{diff.mean_ours:.4f} | {diff.mean_openplay:.4f} | "
             f"{diff.observed_rate:.4f} | {diff.scope} |"
         )
@@ -327,6 +397,19 @@ def render_markdown(run: XgModelRun) -> str:
         "saklamak eşiği gizlemek olurdu."
     )
     add("")
+
+    if run.largest_disagreements:
+        add("### En büyük anlaşmazlıklar")
+        add("")
+        add("| Bizim | OpenPlay | Gol? | Bölge | Vücut | Örüntü | Mesafe (m) |")
+        add("| --- | --- | --- | --- | --- | --- | --- |")
+        for row in run.largest_disagreements:
+            add(
+                f"| {row.ours:.3f} | {row.openplay:.3f} | "
+                f"{'evet' if row.is_goal else 'hayır'} | {row.shot_zone} | "
+                f"{row.body_part} | {row.play_pattern} | {row.distance_m:.1f} |"
+            )
+        add("")
 
     add("### Lojistik katsayılar ve LightGBM önemleri")
     add("")
@@ -381,6 +464,7 @@ def render_markdown(run: XgModelRun) -> str:
         f"Tahminlerin veritabanına yazılması: **{run.write.status}** "
         f"({run.write.rows} satır, model `{run.write.model_name}`, "
         f"sürüm `{run.write.model_version}`)."
+        + (f" Yetim satır: {run.write.orphans}." if run.write.orphans is not None else "")
         + (f" Ayrıntı: {run.write.detail}" if run.write.detail else "")
     )
     add("")

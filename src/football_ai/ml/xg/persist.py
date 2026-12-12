@@ -56,6 +56,7 @@ class WriteResult(BaseModel):
 
     status: WriteStatus
     rows: int
+    orphans: int | None = None
     model_name: str
     model_version: str
     detail: str | None = None
@@ -174,6 +175,11 @@ def persist(
         result = write_predictions(
             connection, model_name=model_name, model_version=model_version, rows=rows
         )
+        # Migration 011 has no foreign key, so this count *is* the integrity
+        # guarantee -- and a checker nothing calls is indistinguishable from one
+        # that does not exist. Reported, not asserted: a non-zero count is a
+        # finding for the reader, not a reason to throw away a finished run.
+        result = result.model_copy(update={"orphans": count_orphans(connection)})
         connection.commit()
         return result
     except (psycopg.Error, OSError) as exc:

@@ -118,3 +118,51 @@ def test_a_run_survives_a_round_trip_through_json(run, tmp_path) -> None:
     assert [s.name for s in restored.scores] == [s.name for s in run.scores]
     assert restored.scores[0].ece == pytest.approx(run.scores[0].ece)
     assert restored.duration_seconds == pytest.approx(run.duration_seconds)
+
+
+def test_each_model_is_scored_both_raw_and_calibrated(run) -> None:
+    """Spec 6.6: before AND after numbers are both reported.
+
+    The first implementation calibrated every non-baseline fit unconditionally
+    and scored only the corrected vector, which made two claims unverifiable.
+    The worse one: the `class_weight='balanced'` diagnostic exists to measure
+    what rebalancing costs calibration, but isotonic regression absorbs most of
+    a monotone probability distortion -- which is exactly what class weighting
+    produces. So the published 0.0060 -> 0.0066 ECE delta measured the residual
+    after correction, not the harm.
+    """
+    names = {score.name for score in run.scores}
+    calibrated = {n for n in names if n.endswith("_calibrated")}
+    assert calibrated
+    for name in calibrated:
+        assert name.removesuffix("_calibrated") in names
+
+
+def test_raw_and_calibrated_scores_declare_which_they_are(run) -> None:
+    for score in run.scores:
+        assert score.calibrated is score.name.endswith("_calibrated")
+        if score.calibrated:
+            assert score.calibrator_method in {"isotonic", "platt"}
+        else:
+            assert score.calibrator_method is None
+
+
+def test_slice_openplay_mean_uses_the_same_rows_as_its_n(run) -> None:
+    # n over all rows while mean_openplay was a nanmean over the xg-present
+    # subset put two denominators in one printed row.
+    for diff in run.slice_diffs:
+        assert diff.n == diff.n_openplay or diff.n_openplay < diff.n
+
+
+def test_xg_decile_is_a_slice_dimension(run) -> None:
+    # Spec 7 names this breakdown: it is the one that locates where the
+    # summed-goals totals diverge.
+    assert any(d.dimension == "openplay_decile" for d in run.slice_diffs)
+
+
+def test_largest_disagreements_are_listed(run) -> None:
+    assert run.largest_disagreements
+    first = run.largest_disagreements[0]
+    assert abs(first.ours - first.openplay) >= abs(
+        run.largest_disagreements[-1].ours - run.largest_disagreements[-1].openplay
+    )

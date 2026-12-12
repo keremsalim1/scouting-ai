@@ -27,6 +27,7 @@ import numpy as np
 from football_ai.ml.xg import data as xgdata
 from football_ai.ml.xg.compare import (
     comparable_subset,
+    largest_disagreements,
     score_model,
     slice_differences,
 )
@@ -55,6 +56,7 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 DRIFT_FEATURES: tuple[str, ...] = ("is_one_on_one", "is_big_chance")
 PRIMARY_MODEL: str = "lightgbm"
+CALIBRATED_SUFFIX: str = "_calibrated"
 N_BINS: int = 10
 
 
@@ -137,13 +139,19 @@ def run_pipeline(
         truth = split.calibration["is_goal"].fillna(False).astype(bool).astype(int).to_numpy()
         calibrators[_label(fit)] = choose_calibrator(truth, predict(fit, split.calibration))
 
-    # Test-season predictions, calibrated where a calibrator exists.
+    # Two vectors per fit: raw, and calibrated. Scoring only the calibrated one
+    # made two of the spec's claims unverifiable. The worse case was the
+    # class_weight diagnostic: isotonic regression absorbs most of a monotone
+    # probability distortion, which is exactly what rebalancing produces, so a
+    # post-correction ECE measures the residual rather than the harm.
     raw: dict[str, np.ndarray] = {}
     for fit in fits:
         label = _label(fit)
         values = predict(fit, split.test)
+        raw[label] = values
         calibrator = calibrators.get(label)
-        raw[label] = calibrator.transform(values) if calibrator else values
+        if calibrator is not None:
+            raw[f"{label}{CALIBRATED_SUFFIX}"] = calibrator.transform(values)
 
     # One ruler: pooled quantile edges over every model's test predictions,
     # plus OpenPlay's own xg so the reference is binned on the same scale.
@@ -152,17 +160,19 @@ def run_pipeline(
     edges = bin_edges(pooled, n_bins=N_BINS, strategy="quantile")
 
     scores = []
-    for fit in fits:
-        label = _label(fit)
-        truth, ours, _theirs, info = comparable_subset(split.test, raw[label])
+    info = None
+    for label, values in raw.items():
+        truth, ours, _theirs, info = comparable_subset(split.test, values)
+        base = label.removesuffix(CALIBRATED_SUFFIX)
+        is_calibrated = label.endswith(CALIBRATED_SUFFIX)
         scores.append(
             score_model(
                 label,
                 truth,
                 ours,
                 edges=edges,
-                calibrated=label in calibrators,
-                calibrator_method=(calibrators[label].method if label in calibrators else None),
+                calibrated=is_calibrated,
+                calibrator_method=(calibrators[base].method if is_calibrated else None),
                 n_resamples=n_resamples,
             )
         )
@@ -183,6 +193,8 @@ def run_pipeline(
     primary = next(fit for fit in fits if _label(fit) == PRIMARY_MODEL)
     linear = next(fit for fit in fits if _label(fit) == "logistic")
 
+    shipped = f"{PRIMARY_MODEL}{CALIBRATED_SUFFIX}"
+    _SHIPPED = shipped if shipped in raw else PRIMARY_MODEL
     version = model_version()
     rows = [
         PredictionRow(
@@ -195,9 +207,10 @@ def run_pipeline(
         )
         for row, value in zip(split.test.itertuples(index=False), raw[PRIMARY_MODEL], strict=True)
     ]
-    write_result = persist(
-        model_name=PRIMARY_MODEL, model_version=version, rows=rows, enabled=write
-    )
+    # The stored name is the *shipped* label, not PRIMARY_MODEL: the values are
+    # the calibrated vector, and a row labelled `lightgbm` holding calibrated
+    # predictions would misname what it contains.
+    write_result = persist(model_name=_SHIPPED, model_version=version, rows=rows, enabled=write)
 
     return XgModelRun(
         scores=scores,
@@ -209,7 +222,8 @@ def run_pipeline(
             "test": len(split.test),
         },
         comparable=info,
-        slice_diffs=slice_differences(split.test, raw[PRIMARY_MODEL]),
+        slice_diffs=slice_differences(split.test, raw[_SHIPPED]),
+        largest_disagreements=largest_disagreements(split.test, raw[_SHIPPED]),
         openplay_by_season=_reference_by_season(population),
         drift_table=_drift_table(population),
         grid=[dict(candidate) for candidate in grid],

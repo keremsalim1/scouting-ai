@@ -10,24 +10,24 @@
       "ece": 0.0022304083163569577,
       "log_loss_ci": {
         "point": 0.3128382508617875,
-        "low": 0.30563069241935964,
-        "high": 0.32091079622371954
+        "low": 0.30599426659799656,
+        "high": 0.32107660203046057
       },
       "brier_ci": {
         "point": 0.08556834340040485,
-        "low": 0.08296636722744008,
-        "high": 0.08848258556086794
+        "low": 0.08309761990578808,
+        "high": 0.0885424425515431
       },
       "ece_ci": {
         "point": 0.0022304083163569577,
-        "low": 0.00016497794973747325,
-        "high": 0.0054564455123512325
+        "low": 0.00015603660495921678,
+        "high": 0.005293713037386996
       },
       "calibration": {
         "bins": [
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
             "n": 27960,
             "observed_goals": 2642,
             "expected_goals": 2704.3622165253405,
@@ -46,110 +46,225 @@
     {
       "name": "logistic",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.2723702390717592,
-      "brier": 0.07564160861379263,
-      "ece": 0.007523472351191169,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.2708052164136011,
+      "brier": 0.0759197070385361,
+      "ece": 0.012861801147404917,
       "log_loss_ci": {
-        "point": 0.2723702390717592,
-        "low": 0.264418369906284,
-        "high": 0.2819324787200737
+        "point": 0.2708052164136011,
+        "low": 0.2642837005059739,
+        "high": 0.27917753908993487
       },
       "brier_ci": {
-        "point": 0.07564160861379263,
-        "low": 0.07335081699146392,
-        "high": 0.07829636960623698
+        "point": 0.0759197070385361,
+        "low": 0.07384970396709535,
+        "high": 0.07858797757602898
       },
       "ece_ci": {
-        "point": 0.007523472351191169,
-        "low": 0.0058291002855882556,
-        "high": 0.011626491147535471
+        "point": 0.012861801147404917,
+        "low": 0.010540985042597257,
+        "high": 0.01670361351221706
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 2276,
-            "observed_goals": 58,
-            "expected_goals": 36.48373208492821,
-            "mean_predicted": 0.01602975926402821
+            "upper": 0.024132231404958678,
+            "n": 3792,
+            "observed_goals": 96,
+            "expected_goals": 65.40012446397154,
+            "mean_predicted": 0.017246868265815278
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 1817,
-            "observed_goals": 49,
-            "expected_goals": 52.663064491661316,
-            "mean_predicted": 0.028983524761508703
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2553,
+            "observed_goals": 95,
+            "expected_goals": 71.96422896839503,
+            "mean_predicted": 0.028188103787072084
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
-            "n": 5142,
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 2209,
+            "observed_goals": 78,
+            "expected_goals": 79.45973797401746,
+            "mean_predicted": 0.03597090899683905
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2646,
+            "observed_goals": 86,
+            "expected_goals": 118.81085937365653,
+            "mean_predicted": 0.044902063255350164
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 3055,
+            "observed_goals": 156,
+            "expected_goals": 176.51303041786173,
+            "mean_predicted": 0.05777840602875998
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 4012,
+            "observed_goals": 261,
+            "expected_goals": 311.3985300465031,
+            "mean_predicted": 0.07761678216513038
+          },
+          {
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 1039,
+            "observed_goals": 92,
+            "expected_goals": 99.20928236247289,
+            "mean_predicted": 0.09548535357312117
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 4224,
+            "observed_goals": 518,
+            "expected_goals": 541.4573599775766,
+            "mean_predicted": 0.12818592802499446
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2753,
+            "observed_goals": 579,
+            "expected_goals": 620.0469700341064,
+            "mean_predicted": 0.22522592445844766
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 1677,
+            "observed_goals": 681,
+            "expected_goals": 810.0845433276132,
+            "mean_predicted": 0.48305578015957856
+          }
+        ],
+        "ece": 0.012861801147404917,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2894.3446669461746,
+      "actual_goals": 2642
+    },
+    {
+      "name": "logistic_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2723702390717592,
+      "brier": 0.07564160861379263,
+      "ece": 0.007485608149624685,
+      "log_loss_ci": {
+        "point": 0.2723702390717592,
+        "low": 0.2642856136603629,
+        "high": 0.28224331558618254
+      },
+      "brier_ci": {
+        "point": 0.07564160861379263,
+        "low": 0.0735294453176696,
+        "high": 0.07830792871032333
+      },
+      "ece_ci": {
+        "point": 0.007485608149624685,
+        "low": 0.00564523905102891,
+        "high": 0.011268042416881667
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 2006,
+            "observed_goals": 52,
+            "expected_goals": 29.619325305267196,
+            "mean_predicted": 0.014765366552974675
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2086,
+            "observed_goals": 55,
+            "expected_goals": 59.49481627846543,
+            "mean_predicted": 0.02852100492735639
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 5143,
             "observed_goals": 186,
-            "expected_goals": 169.53879565646596,
-            "mean_predicted": 0.032971372161895364
+            "expected_goals": 169.57145064932286,
+            "mean_predicted": 0.03297131064540596
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
             "n": 5004,
             "observed_goals": 215,
             "expected_goals": 233.23100003782253,
             "mean_predicted": 0.046608912877262695
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
             "n": 1867,
             "observed_goals": 115,
             "expected_goals": 112.84249763758409,
             "mean_predicted": 0.060440545065658324
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
-            "n": 1622,
-            "observed_goals": 102,
-            "expected_goals": 126.55732937647,
-            "mean_predicted": 0.07802548050337238
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 3015,
+            "observed_goals": 223,
+            "expected_goals": 252.62539220369513,
+            "mean_predicted": 0.08378951648547102
           },
           {
-            "lower": 0.09050112191473449,
-            "upper": 0.09672253993295209,
-            "n": 1685,
-            "observed_goals": 151,
-            "expected_goals": 154.05865110142366,
-            "mean_predicted": 0.09142946652903482
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 292,
+            "observed_goals": 30,
+            "expected_goals": 27.990588274198537,
+            "mean_predicted": 0.09585817902122787
           },
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 574,
-            "observed_goals": 62,
-            "expected_goals": 58.629494949494955,
-            "mean_predicted": 0.1021419772639285
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 4682,
+            "observed_goals": 608,
+            "expected_goals": 633.1681495234884,
+            "mean_predicted": 0.1352345471002752
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 5023,
-            "observed_goals": 716,
-            "expected_goals": 761.528718061207,
-            "mean_predicted": 0.15160834522421002
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2290,
+            "observed_goals": 507,
+            "expected_goals": 549.7466959422974,
+            "mean_predicted": 0.24006405936344863
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 2950,
-            "observed_goals": 988,
-            "expected_goals": 1059.812044199194,
-            "mean_predicted": 0.35925832006752334
+            "n": 1575,
+            "observed_goals": 651,
+            "expected_goals": 697.05541174411,
+            "mean_predicted": 0.4425748645994349
           }
         ],
-        "ece": 0.007523472351191169,
+        "ece": 0.007485608149624685,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 10,
@@ -161,110 +276,225 @@
     {
       "name": "logistic_big_chance",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.2543098871518343,
-      "brier": 0.07078720718778432,
-      "ece": 0.00710692771489295,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.2527982512055998,
+      "brier": 0.07111164237348004,
+      "ece": 0.011833239684411478,
       "log_loss_ci": {
-        "point": 0.2543098871518343,
-        "low": 0.24707993074162599,
-        "high": 0.2640109841160293
+        "point": 0.2527982512055998,
+        "low": 0.24664819760700737,
+        "high": 0.260719787919918
       },
       "brier_ci": {
-        "point": 0.07078720718778432,
-        "low": 0.06851932260662878,
-        "high": 0.07333900624525418
+        "point": 0.07111164237348004,
+        "low": 0.06932411737889048,
+        "high": 0.07373294778109009
       },
       "ece_ci": {
-        "point": 0.00710692771489295,
-        "low": 0.005044521364640098,
-        "high": 0.010628080338436659
+        "point": 0.011833239684411478,
+        "low": 0.01020722296840988,
+        "high": 0.015464459405030575
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 1555,
+            "upper": 0.024132231404958678,
+            "n": 2466,
+            "observed_goals": 58,
+            "expected_goals": 48.3511079609535,
+            "mean_predicted": 0.019607099740857056
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 3474,
+            "observed_goals": 97,
+            "expected_goals": 98.56488114148456,
+            "mean_predicted": 0.028372159223225262
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 3469,
+            "observed_goals": 124,
+            "expected_goals": 124.64594651988925,
+            "mean_predicted": 0.03593137691550569
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 4071,
+            "observed_goals": 154,
+            "expected_goals": 183.12001418760116,
+            "mean_predicted": 0.04498158049314693
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 4523,
+            "observed_goals": 219,
+            "expected_goals": 259.69230243545223,
+            "mean_predicted": 0.0574159412857511
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 3520,
+            "observed_goals": 234,
+            "expected_goals": 267.4045490709881,
+            "mean_predicted": 0.07596720144062162
+          },
+          {
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 530,
+            "observed_goals": 42,
+            "expected_goals": 50.65051358287097,
+            "mean_predicted": 0.09556700676013391
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 1253,
+            "observed_goals": 108,
+            "expected_goals": 152.86703258803107,
+            "mean_predicted": 0.1220008240926026
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 1708,
+            "observed_goals": 423,
+            "expected_goals": 430.0313732763922,
+            "mean_predicted": 0.2517748087098315
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 2946,
+            "observed_goals": 1183,
+            "expected_goals": 1338.231876734389,
+            "mean_predicted": 0.45425386175641175
+          }
+        ],
+        "ece": 0.011833239684411478,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2953.5595974980524,
+      "actual_goals": 2642
+    },
+    {
+      "name": "logistic_big_chance_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2543098871518343,
+      "brier": 0.07078720718778432,
+      "ece": 0.007186406429574515,
+      "log_loss_ci": {
+        "point": 0.2543098871518343,
+        "low": 0.246898867819844,
+        "high": 0.26429738481271176
+      },
+      "brier_ci": {
+        "point": 0.07078720718778432,
+        "low": 0.0689857776783176,
+        "high": 0.07335646003952526
+      },
+      "ece_ci": {
+        "point": 0.007186406429574515,
+        "low": 0.005081280078982952,
+        "high": 0.010450263747450471
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 1554,
             "observed_goals": 32,
-            "expected_goals": 18.052014685447507,
-            "mean_predicted": 0.011609012659451773
+            "expected_goals": 18.026782896166047,
+            "mean_predicted": 0.011600246393929245
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 5427,
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 5428,
             "observed_goals": 160,
-            "expected_goals": 156.26951039464143,
-            "mean_predicted": 0.028794824100726264
+            "expected_goals": 156.2947421839229,
+            "mean_predicted": 0.028794167683110335
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
             "n": 4128,
             "observed_goals": 147,
             "expected_goals": 148.89179375453887,
             "mean_predicted": 0.03606874848704914
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
             "n": 5389,
             "observed_goals": 234,
             "expected_goals": 243.05070812932064,
             "mean_predicted": 0.045101263338155624
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
             "n": 1,
             "observed_goals": 0,
             "expected_goals": 0.05367674132445695,
             "mean_predicted": 0.05367674132445695
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
             "n": 6376,
             "observed_goals": 428,
             "expected_goals": 515.4890284499209,
             "mean_predicted": 0.08084834197771656
           },
           {
-            "lower": 0.09050112191473449,
-            "upper": 0.09672253993295209,
-            "n": 2,
-            "observed_goals": 0,
-            "expected_goals": 0.18825052855240193,
-            "mean_predicted": 0.09412526427620097
-          },
-          {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 474,
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 476,
             "observed_goals": 37,
-            "expected_goals": 46.00902934537247,
-            "mean_predicted": 0.09706546275395035
+            "expected_goals": 46.19727987392487,
+            "mean_predicted": 0.09705310897883376
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 755,
-            "observed_goals": 176,
-            "expected_goals": 148.1545188125258,
-            "mean_predicted": 0.19623115074506728
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 27,
+            "observed_goals": 4,
+            "expected_goals": 4.500583439156613,
+            "mean_predicted": 0.166688275524319
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2012,
+            "observed_goals": 520,
+            "expected_goals": 491.04340638127746,
+            "mean_predicted": 0.2440573590364202
+          },
+          {
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 3853,
-            "observed_goals": 1428,
-            "expected_goals": 1473.503255851992,
-            "mean_predicted": 0.3824301209063047
+            "n": 2569,
+            "observed_goals": 1080,
+            "expected_goals": 1126.1137848440835,
+            "mean_predicted": 0.43834713306503836
           }
         ],
-        "ece": 0.00710692771489295,
+        "ece": 0.007186406429574515,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 10,
@@ -276,102 +506,217 @@
     {
       "name": "lightgbm",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.2758935975248491,
-      "brier": 0.07483995371684958,
-      "ece": 0.005980544322843486,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.26749785110541047,
+      "brier": 0.07507646907380942,
+      "ece": 0.011654180861201255,
       "log_loss_ci": {
-        "point": 0.2758935975248491,
-        "low": 0.2672372897713432,
-        "high": 0.28770771494383135
+        "point": 0.26749785110541047,
+        "low": 0.2609685803549342,
+        "high": 0.27625045052561414
       },
       "brier_ci": {
-        "point": 0.07483995371684958,
-        "low": 0.0725836186559503,
-        "high": 0.07744545080008534
+        "point": 0.07507646907380942,
+        "low": 0.0729675599303746,
+        "high": 0.07776517843092018
       },
       "ece_ci": {
-        "point": 0.005980544322843486,
-        "low": 0.0045034833472897984,
-        "high": 0.00982704948561118
+        "point": 0.011654180861201255,
+        "low": 0.009559232281424215,
+        "high": 0.015214382702347692
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 4667,
+            "upper": 0.024132231404958678,
+            "n": 4703,
             "observed_goals": 106,
-            "expected_goals": 96.53823552007715,
-            "mean_predicted": 0.020685287233785547
+            "expected_goals": 77.49790611674459,
+            "mean_predicted": 0.016478398068625257
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 689,
-            "observed_goals": 21,
-            "expected_goals": 21.22447887389689,
-            "mean_predicted": 0.03080475888809418
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2516,
+            "observed_goals": 82,
+            "expected_goals": 70.75850426166927,
+            "mean_predicted": 0.028123411868707978
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
-            "n": 3277,
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 2243,
+            "observed_goals": 77,
+            "expected_goals": 80.99241834291503,
+            "mean_predicted": 0.03610896939051049
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2878,
             "observed_goals": 118,
-            "expected_goals": 107.82754102825602,
-            "mean_predicted": 0.0329043457516802
+            "expected_goals": 128.48530317387022,
+            "mean_predicted": 0.04464395523761995
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
-            "n": 2923,
-            "observed_goals": 102,
-            "expected_goals": 119.26337898053299,
-            "mean_predicted": 0.040801703380271295
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 2819,
+            "observed_goals": 154,
+            "expected_goals": 164.195258098291,
+            "mean_predicted": 0.0582459234119514
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
-            "n": 4219,
-            "observed_goals": 220,
-            "expected_goals": 225.3911000288333,
-            "mean_predicted": 0.05342287272548787
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 2979,
+            "observed_goals": 209,
+            "expected_goals": 230.22569706167587,
+            "mean_predicted": 0.0772828791747821
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
-            "n": 2649,
-            "observed_goals": 200,
-            "expected_goals": 197.36086412080644,
-            "mean_predicted": 0.0745039124653856
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 910,
+            "observed_goals": 85,
+            "expected_goals": 87.15358136769461,
+            "mean_predicted": 0.09577316633812595
           },
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 2420,
-            "observed_goals": 242,
-            "expected_goals": 249.26435517205664,
-            "mean_predicted": 0.10300179965787465
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 4064,
+            "observed_goals": 457,
+            "expected_goals": 518.0066700570153,
+            "mean_predicted": 0.12746227117544667
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 3543,
-            "observed_goals": 492,
-            "expected_goals": 546.5535206395441,
-            "mean_predicted": 0.15426291861121763
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2933,
+            "observed_goals": 600,
+            "expected_goals": 670.5681610096001,
+            "mean_predicted": 0.22862876270357999
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 3573,
-            "observed_goals": 1141,
-            "expected_goals": 1201.2458262409796,
-            "mean_predicted": 0.3362009029501762
+            "n": 1915,
+            "observed_goals": 754,
+            "expected_goals": 860.4802181465387,
+            "mean_predicted": 0.44933692853605156
           }
         ],
-        "ece": 0.005980544322843486,
+        "ece": 0.011654180861201255,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2888.363717636015,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2758935975248491,
+      "brier": 0.07483995371684958,
+      "ece": 0.006497045554027053,
+      "log_loss_ci": {
+        "point": 0.2758935975248491,
+        "low": 0.26810004658431225,
+        "high": 0.28796387081224284
+      },
+      "brier_ci": {
+        "point": 0.07483995371684958,
+        "low": 0.072599005111958,
+        "high": 0.07749440490221673
+      },
+      "ece_ci": {
+        "point": 0.006497045554027053,
+        "low": 0.004844435663561989,
+        "high": 0.010098465339392319
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 3081,
+            "observed_goals": 74,
+            "expected_goals": 56.71400450940547,
+            "mean_predicted": 0.01840766131431531
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2275,
+            "observed_goals": 53,
+            "expected_goals": 61.048709884568574,
+            "mean_predicted": 0.026834597751458713
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 5087,
+            "observed_goals": 174,
+            "expected_goals": 174.74839602536753,
+            "mean_predicted": 0.034351955184856994
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 1135,
+            "observed_goals": 47,
+            "expected_goals": 53.39014303104055,
+            "mean_predicted": 0.04703977359563044
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 4563,
+            "observed_goals": 260,
+            "expected_goals": 247.7919489477881,
+            "mean_predicted": 0.05430461296247821
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 2283,
+            "observed_goals": 159,
+            "expected_goals": 173.9123961542326,
+            "mean_predicted": 0.0761771336637024
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 5190,
+            "observed_goals": 601,
+            "expected_goals": 657.9541376233776,
+            "mean_predicted": 0.12677343692165272
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2727,
+            "observed_goals": 602,
+            "expected_goals": 616.9810204234575,
+            "mean_predicted": 0.22624899905517326
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 1619,
+            "observed_goals": 672,
+            "expected_goals": 722.1285440057457,
+            "mean_predicted": 0.4460336899356057
+          }
+        ],
+        "ece": 0.006497045554027053,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 9,
@@ -383,102 +728,217 @@
     {
       "name": "lightgbm_big_chance",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.2606247957150267,
-      "brier": 0.07009096669690565,
-      "ece": 0.006525510344856531,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.25011224189837117,
+      "brier": 0.07038843667738387,
+      "ece": 0.014729472688452983,
       "log_loss_ci": {
-        "point": 0.2606247957150267,
-        "low": 0.251113788775214,
-        "high": 0.27289804887994945
+        "point": 0.25011224189837117,
+        "low": 0.24427163491990805,
+        "high": 0.2581197154965695
       },
       "brier_ci": {
-        "point": 0.07009096669690565,
-        "low": 0.06808710418174249,
-        "high": 0.07268776376738441
+        "point": 0.07038843667738387,
+        "low": 0.0686126236230677,
+        "high": 0.07294444570109315
       },
       "ece_ci": {
-        "point": 0.006525510344856531,
-        "low": 0.004566627707013714,
-        "high": 0.009606737542766641
+        "point": 0.014729472688452983,
+        "low": 0.012030593904516227,
+        "high": 0.017630554354851155
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 3516,
+            "upper": 0.024132231404958678,
+            "n": 5171,
+            "observed_goals": 113,
+            "expected_goals": 83.72917671409759,
+            "mean_predicted": 0.01619206666294674
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2670,
+            "observed_goals": 90,
+            "expected_goals": 75.54188650581384,
+            "mean_predicted": 0.028292841387945255
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 2512,
+            "observed_goals": 77,
+            "expected_goals": 90.56364540390769,
+            "mean_predicted": 0.036052406609835864
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2984,
+            "observed_goals": 120,
+            "expected_goals": 133.43134562882054,
+            "mean_predicted": 0.04471559840107927
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 3341,
+            "observed_goals": 149,
+            "expected_goals": 192.964720614707,
+            "mean_predicted": 0.05775657605947531
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 3647,
+            "observed_goals": 203,
+            "expected_goals": 282.3130612184882,
+            "mean_predicted": 0.07740966855456216
+          },
+          {
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 942,
+            "observed_goals": 52,
+            "expected_goals": 89.87217712362516,
+            "mean_predicted": 0.09540570819917746
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 2005,
+            "observed_goals": 213,
+            "expected_goals": 238.25767292199643,
+            "mean_predicted": 0.1188317570683274
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 1652,
+            "observed_goals": 378,
+            "expected_goals": 414.6628512184259,
+            "mean_predicted": 0.2510065685341561
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 3036,
+            "observed_goals": 1247,
+            "expected_goals": 1365.0416454590859,
+            "mean_predicted": 0.4496184602961416
+          }
+        ],
+        "ece": 0.014729472688452983,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2966.378182808968,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_big_chance_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2606247957150267,
+      "brier": 0.07009096669690565,
+      "ece": 0.0057857639161661865,
+      "log_loss_ci": {
+        "point": 0.2606247957150267,
+        "low": 0.25161962195703697,
+        "high": 0.2729681801395815
+      },
+      "brier_ci": {
+        "point": 0.07009096669690565,
+        "low": 0.06823611940848195,
+        "high": 0.07269591073996981
+      },
+      "ece_ci": {
+        "point": 0.0057857639161661865,
+        "low": 0.004246182368495169,
+        "high": 0.009250913622349404
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 3515,
             "observed_goals": 72,
-            "expected_goals": 64.7533494444811,
-            "mean_predicted": 0.018416766053606686
+            "expected_goals": 64.72787363622236,
+            "mean_predicted": 0.018414757791243914
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 6175,
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 6176,
             "observed_goals": 192,
-            "expected_goals": 183.65762147079434,
-            "mean_predicted": 0.029742124934541595
+            "expected_goals": 183.68309727905307,
+            "mean_predicted": 0.029741434144924396
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
-            "n": 297,
-            "observed_goals": 7,
-            "expected_goals": 10.966153846153848,
-            "mean_predicted": 0.036923076923076927
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 1942,
+            "observed_goals": 62,
+            "expected_goals": 75.19164404223227,
+            "mean_predicted": 0.0387186632555264
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
-            "n": 1646,
-            "observed_goals": 55,
-            "expected_goals": 64.26712064999299,
-            "mean_predicted": 0.03904442323814884
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 3560,
+            "observed_goals": 155,
+            "expected_goals": 170.0872018862801,
+            "mean_predicted": 0.04777730390064048
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
-            "n": 7163,
-            "observed_goals": 336,
-            "expected_goals": 371.0258718665554,
-            "mean_predicted": 0.05179755296196502
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 3604,
+            "observed_goals": 181,
+            "expected_goals": 200.98030043418987,
+            "mean_predicted": 0.05576589912158431
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
             "n": 2077,
             "observed_goals": 116,
             "expected_goals": 161.99725314946087,
             "mean_predicted": 0.07799578870941785
           },
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 2471,
-            "observed_goals": 249,
-            "expected_goals": 261.30068967737304,
-            "mean_predicted": 0.10574694037934967
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 2522,
+            "observed_goals": 258,
+            "expected_goals": 269.12202696446604,
+            "mean_predicted": 0.10670976485506187
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 719,
-            "observed_goals": 152,
-            "expected_goals": 132.65634761059917,
-            "mean_predicted": 0.18450117887426867
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 1985,
+            "observed_goals": 494,
+            "expected_goals": 484.9980026836903,
+            "mean_predicted": 0.24433148749808076
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 3896,
-            "observed_goals": 1463,
-            "expected_goals": 1503.9634985785272,
-            "mean_predicted": 0.3860275920376096
+            "n": 2579,
+            "observed_goals": 1112,
+            "expected_goals": 1143.8005062183431,
+            "mean_predicted": 0.44350543087178873
           }
         ],
-        "ece": 0.006525510344856531,
+        "ece": 0.0057857639161661865,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 9,
@@ -490,110 +950,225 @@
     {
       "name": "lightgbm_recency",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.2775511829545997,
-      "brier": 0.07493882245557527,
-      "ece": 0.006085849065744712,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.2671959379404267,
+      "brier": 0.07504592750414377,
+      "ece": 0.011316318824255375,
       "log_loss_ci": {
-        "point": 0.2775511829545997,
-        "low": 0.2672026272310871,
-        "high": 0.28974735447330474
+        "point": 0.2671959379404267,
+        "low": 0.26098986270120206,
+        "high": 0.2761123982189797
       },
       "brier_ci": {
-        "point": 0.07493882245557527,
-        "low": 0.07270007327859931,
-        "high": 0.07762282502668484
+        "point": 0.07504592750414377,
+        "low": 0.07297238155797656,
+        "high": 0.07775677710799019
       },
       "ece_ci": {
-        "point": 0.006085849065744712,
-        "low": 0.004806720182894985,
-        "high": 0.009926555787762952
+        "point": 0.011316318824255375,
+        "low": 0.009404628521206774,
+        "high": 0.015163944039149599
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 4781,
+            "upper": 0.024132231404958678,
+            "n": 4822,
             "observed_goals": 117,
-            "expected_goals": 97.6053300367594,
-            "mean_predicted": 0.020415254138623593
+            "expected_goals": 78.71502831393093,
+            "mean_predicted": 0.016324145233083974
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 613,
-            "observed_goals": 14,
-            "expected_goals": 19.07124214289731,
-            "mean_predicted": 0.03111132486606413
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2412,
+            "observed_goals": 60,
+            "expected_goals": 67.69746374786527,
+            "mean_predicted": 0.028066941852348787
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
-            "n": 4455,
-            "observed_goals": 141,
-            "expected_goals": 160.6425717722113,
-            "mean_predicted": 0.0360589386694077
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 2299,
+            "observed_goals": 84,
+            "expected_goals": 82.77203419617305,
+            "mean_predicted": 0.03600349464818314
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
-            "n": 2464,
-            "observed_goals": 111,
-            "expected_goals": 109.69806065863548,
-            "mean_predicted": 0.04452031682574492
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2959,
+            "observed_goals": 131,
+            "expected_goals": 132.23107197140408,
+            "mean_predicted": 0.04468775666488816
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
-            "n": 3261,
-            "observed_goals": 188,
-            "expected_goals": 189.62477678107516,
-            "mean_predicted": 0.05814927224197337
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 2737,
+            "observed_goals": 160,
+            "expected_goals": 158.54395253370922,
+            "mean_predicted": 0.057926179223130876
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
-            "n": 2639,
-            "observed_goals": 184,
-            "expected_goals": 179.76610309971426,
-            "mean_predicted": 0.0681190235315325
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 3059,
+            "observed_goals": 210,
+            "expected_goals": 236.59042070803883,
+            "mean_predicted": 0.07734240624649848
           },
           {
-            "lower": 0.09050112191473449,
-            "upper": 0.09672253993295209,
-            "n": 1623,
-            "observed_goals": 149,
-            "expected_goals": 151.09626345788473,
-            "mean_predicted": 0.09309689677010766
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 806,
+            "observed_goals": 59,
+            "expected_goals": 76.95768656342412,
+            "mean_predicted": 0.09548100069903737
           },
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 1472,
-            "observed_goals": 147,
-            "expected_goals": 166.3283517390571,
-            "mean_predicted": 0.11299480417055509
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 4086,
+            "observed_goals": 460,
+            "expected_goals": 527.6000216961614,
+            "mean_predicted": 0.12912384280375952
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 3139,
-            "observed_goals": 459,
-            "expected_goals": 488.60011664271565,
-            "mean_predicted": 0.1556547042506262
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2843,
+            "observed_goals": 597,
+            "expected_goals": 644.2102945477698,
+            "mean_predicted": 0.22659524957712618
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 3513,
-            "observed_goals": 1132,
-            "expected_goals": 1199.86651113749,
-            "mean_predicted": 0.34155038745729865
+            "n": 1937,
+            "observed_goals": 764,
+            "expected_goals": 871.1483301353301,
+            "mean_predicted": 0.4497410067812752
           }
         ],
-        "ece": 0.006085849065744712,
+        "ece": 0.011316318824255375,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 2876.466304413807,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_recency_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.2775511829545997,
+      "brier": 0.07493882245557527,
+      "ece": 0.006012102101514975,
+      "log_loss_ci": {
+        "point": 0.2775511829545997,
+        "low": 0.26783491923840214,
+        "high": 0.28970076136775846
+      },
+      "brier_ci": {
+        "point": 0.07493882245557527,
+        "low": 0.07278729684817645,
+        "high": 0.07765297020169096
+      },
+      "ece_ci": {
+        "point": 0.006012102101514975,
+        "low": 0.004925153276914345,
+        "high": 0.010332262448159109
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 1776,
+            "observed_goals": 41,
+            "expected_goals": 25.087974664858564,
+            "mean_predicted": 0.014126111860843785
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 3618,
+            "observed_goals": 90,
+            "expected_goals": 91.58859751479814,
+            "mean_predicted": 0.025314703569595948
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 4458,
+            "observed_goals": 141,
+            "expected_goals": 160.75935948335643,
+            "mean_predicted": 0.03606087022955506
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2465,
+            "observed_goals": 111,
+            "expected_goals": 109.7771429270377,
+            "mean_predicted": 0.04453433790143517
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 4872,
+            "observed_goals": 290,
+            "expected_goals": 293.95965113809746,
+            "mean_predicted": 0.06033654580010211
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 1024,
+            "observed_goals": 82,
+            "expected_goals": 75.23535876314469,
+            "mean_predicted": 0.07347203004213348
+          },
+          {
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 1756,
+            "observed_goals": 162,
+            "expected_goals": 164.04316611275198,
+            "mean_predicted": 0.09341865951751252
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 2583,
+            "observed_goals": 274,
+            "expected_goals": 322.95837412005847,
+            "mean_predicted": 0.12503227801783137
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 3895,
+            "observed_goals": 802,
+            "expected_goals": 832.0532921321169,
+            "mean_predicted": 0.21362087089399664
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 1513,
+            "observed_goals": 649,
+            "expected_goals": 686.8364106122203,
+            "mean_predicted": 0.4539566494462791
+          }
+        ],
+        "ece": 0.006012102101514975,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 10,
@@ -605,110 +1180,225 @@
     {
       "name": "lightgbm_balanced_diagnostic",
       "n": 27960,
-      "calibrated": true,
-      "calibrator_method": "isotonic",
-      "log_loss": 0.27057819975618663,
-      "brier": 0.074946632389738,
-      "ece": 0.006596507481243576,
+      "calibrated": false,
+      "calibrator_method": null,
+      "log_loss": 0.5622356786980222,
+      "brier": 0.18932777948004845,
+      "ece": 0.3009344969885868,
       "log_loss_ci": {
-        "point": 0.27057819975618663,
-        "low": 0.2625135466307354,
-        "high": 0.27994187517928915
+        "point": 0.5622356786980222,
+        "low": 0.5568003098836833,
+        "high": 0.5705996185094753
       },
       "brier_ci": {
-        "point": 0.074946632389738,
-        "low": 0.07268845438713552,
-        "high": 0.07765371792201597
+        "point": 0.18932777948004845,
+        "low": 0.18698385752903404,
+        "high": 0.19256405108310307
       },
       "ece_ci": {
-        "point": 0.006596507481243576,
-        "low": 0.00553780093443289,
-        "high": 0.010653890584692405
+        "point": 0.3009344969885868,
+        "low": 0.29680882993125324,
+        "high": 0.30467991517490595
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 1382,
+            "upper": 0.024132231404958678,
+            "n": 94,
+            "observed_goals": 1,
+            "expected_goals": 1.6572791042397987,
+            "mean_predicted": 0.0176306287685085
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 80,
+            "observed_goals": 0,
+            "expected_goals": 2.257150089213363,
+            "mean_predicted": 0.02821437611516704
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 111,
+            "observed_goals": 1,
+            "expected_goals": 3.9916972762933,
+            "mean_predicted": 0.035961236723363064
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 223,
+            "observed_goals": 6,
+            "expected_goals": 10.075990778835013,
+            "mean_predicted": 0.045183815151726515
+          },
+          {
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 443,
+            "observed_goals": 10,
+            "expected_goals": 26.00782627014802,
+            "mean_predicted": 0.05870841144502939
+          },
+          {
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 948,
+            "observed_goals": 22,
+            "expected_goals": 74.71215316965842,
+            "mean_predicted": 0.07881028815364813
+          },
+          {
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 364,
+            "observed_goals": 10,
+            "expected_goals": 34.82249312626977,
+            "mean_predicted": 0.09566618990733453
+          },
+          {
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 2991,
+            "observed_goals": 74,
+            "expected_goals": 398.3429293974581,
+            "mean_predicted": 0.13318051801987899
+          },
+          {
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 7092,
+            "observed_goals": 254,
+            "expected_goals": 1713.421648629222,
+            "mean_predicted": 0.24159921723480288
+          },
+          {
+            "lower": 0.3148148148148148,
+            "upper": 1.0,
+            "n": 15614,
+            "observed_goals": 2264,
+            "expected_goals": 8790.83936795955,
+            "mean_predicted": 0.5630100786447771
+          }
+        ],
+        "ece": 0.3009344969885868,
+        "strategy": "quantile",
+        "n_bins_requested": 10,
+        "n_bins_effective": 10,
+        "shared_edges": true
+      },
+      "predicted_goals": 11056.128535800886,
+      "actual_goals": 2642
+    },
+    {
+      "name": "lightgbm_balanced_diagnostic_calibrated",
+      "n": 27960,
+      "calibrated": true,
+      "calibrator_method": "isotonic",
+      "log_loss": 0.27057819975618663,
+      "brier": 0.074946632389738,
+      "ece": 0.007678505263894776,
+      "log_loss_ci": {
+        "point": 0.27057819975618663,
+        "low": 0.26260473775820553,
+        "high": 0.28002848885744785
+      },
+      "brier_ci": {
+        "point": 0.074946632389738,
+        "low": 0.07274983278025828,
+        "high": 0.0776719276327823
+      },
+      "ece_ci": {
+        "point": 0.007678505263894776,
+        "low": 0.005841387974491174,
+        "high": 0.011247431896753098
+      },
+      "calibration": {
+        "bins": [
+          {
+            "lower": 0.0,
+            "upper": 0.024132231404958678,
+            "n": 1380,
             "observed_goals": 31,
-            "expected_goals": 18.534763857625666,
-            "mean_predicted": 0.0134115512717986
+            "expected_goals": 18.484035690118745,
+            "mean_predicted": 0.013394228760955612
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 4752,
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 4754,
             "observed_goals": 116,
-            "expected_goals": 130.78985109337918,
-            "mean_predicted": 0.027523116812579795
+            "expected_goals": 130.8405792608861,
+            "mean_predicted": 0.0275222085109142
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
             "n": 3648,
             "observed_goals": 121,
             "expected_goals": 125.29876585261948,
             "mean_predicted": 0.034347249411354024
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
-            "n": 3403,
-            "observed_goals": 155,
-            "expected_goals": 154.11838599839166,
-            "mean_predicted": 0.045288976197000196
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 3485,
+            "observed_goals": 161,
+            "expected_goals": 158.0861279338755,
+            "mean_predicted": 0.04536187315175768
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
-            "n": 2926,
-            "observed_goals": 186,
-            "expected_goals": 176.2318095517811,
-            "mean_predicted": 0.060229599983520545
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 3951,
+            "observed_goals": 260,
+            "expected_goals": 243.61572638406972,
+            "mean_predicted": 0.061659257500397295
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
-            "n": 1659,
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 1561,
             "observed_goals": 115,
-            "expected_goals": 109.53998387295259,
-            "mean_predicted": 0.06602771782577009
+            "expected_goals": 130.087855621612,
+            "mean_predicted": 0.08333623037899551
           },
           {
-            "lower": 0.09050112191473449,
-            "upper": 0.09672253993295209,
-            "n": 2292,
-            "observed_goals": 209,
-            "expected_goals": 208.9183165591769,
-            "mean_predicted": 0.09115109797520807
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 1283,
+            "observed_goals": 129,
+            "expected_goals": 117.01878604274498,
+            "mean_predicted": 0.09120715981507793
           },
           {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 619,
-            "observed_goals": 68,
-            "expected_goals": 67.98774521234483,
-            "mean_predicted": 0.10983480648197873
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 2295,
+            "observed_goals": 235,
+            "expected_goals": 290.5809439545436,
+            "mean_predicted": 0.12661479039413664
           },
           {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 4266,
-            "observed_goals": 623,
-            "expected_goals": 694.724449313185,
-            "mean_predicted": 0.16285148835283286
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 4321,
+            "observed_goals": 906,
+            "expected_goals": 939.0012350564228,
+            "mean_predicted": 0.21731109350993355
           },
           {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 3013,
-            "observed_goals": 1018,
-            "expected_goals": 1082.9562879686594,
-            "mean_predicted": 0.35942790838654476
+            "n": 1282,
+            "observed_goals": 568,
+            "expected_goals": 616.0863034832228,
+            "mean_predicted": 0.4805665393784889
           }
         ],
-        "ece": 0.006596507481243576,
+        "ece": 0.007678505263894776,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 10,
@@ -724,106 +1414,106 @@
       "calibrator_method": null,
       "log_loss": 0.27502743475985925,
       "brier": 0.0768308573288685,
-      "ece": 0.011240378970250145,
+      "ece": 0.01165269714387021,
       "log_loss_ci": {
         "point": 0.27502743475985925,
-        "low": 0.26808554065253115,
-        "high": 0.2833466773555098
+        "low": 0.26811961824645786,
+        "high": 0.2834000253244625
       },
       "brier_ci": {
         "point": 0.0768308573288685,
-        "low": 0.07444839374102799,
-        "high": 0.07936959279962992
+        "low": 0.07448859687948815,
+        "high": 0.07943896511760563
       },
       "ece_ci": {
-        "point": 0.011240378970250145,
-        "low": 0.0096879805783549,
-        "high": 0.01516583081674499
+        "point": 0.01165269714387021,
+        "low": 0.009897211870823352,
+        "high": 0.015712765885734354
       },
       "calibration": {
         "bins": [
           {
             "lower": 0.0,
-            "upper": 0.02572347266881029,
-            "n": 3698,
+            "upper": 0.024132231404958678,
+            "n": 3235,
+            "observed_goals": 88,
+            "expected_goals": 56.36391903052572,
+            "mean_predicted": 0.017423158896607643
+          },
+          {
+            "lower": 0.024132231404958678,
+            "upper": 0.03226548284120993,
+            "n": 2228,
+            "observed_goals": 76,
+            "expected_goals": 62.84252796508372,
+            "mean_predicted": 0.02820580249779341
+          },
+          {
+            "lower": 0.03226548284120993,
+            "upper": 0.03979340929004172,
+            "n": 1933,
+            "observed_goals": 69,
+            "expected_goals": 69.67658194154501,
+            "mean_predicted": 0.0360458261466865
+          },
+          {
+            "lower": 0.03979340929004172,
+            "upper": 0.05040088797101556,
+            "n": 2409,
             "observed_goals": 102,
-            "expected_goals": 67.90478501992766,
-            "mean_predicted": 0.01836257031366351
+            "expected_goals": 108.04997006431222,
+            "mean_predicted": 0.04485262352192288
           },
           {
-            "lower": 0.02572347266881029,
-            "upper": 0.03267504488330341,
-            "n": 1873,
-            "observed_goals": 67,
-            "expected_goals": 54.807463962584734,
-            "mean_predicted": 0.029261860097482505
+            "lower": 0.05040088797101556,
+            "upper": 0.0657596371882086,
+            "n": 3144,
+            "observed_goals": 115,
+            "expected_goals": 182.6047799885273,
+            "mean_predicted": 0.0580804007597097
           },
           {
-            "lower": 0.03267504488330341,
-            "upper": 0.03697284806470248,
-            "n": 1089,
-            "observed_goals": 32,
-            "expected_goals": 37.949945982545614,
-            "mean_predicted": 0.034848435245680084
+            "lower": 0.0657596371882086,
+            "upper": 0.09120521172638436,
+            "n": 4681,
+            "observed_goals": 310,
+            "expected_goals": 362.46258233487606,
+            "mean_predicted": 0.07743272427576929
           },
           {
-            "lower": 0.03697284806470248,
-            "upper": 0.047619047619047616,
-            "n": 2570,
-            "observed_goals": 110,
-            "expected_goals": 108.08569700270891,
-            "mean_predicted": 0.04205669144074277
+            "lower": 0.09120521172638436,
+            "upper": 0.1001001001001001,
+            "n": 1219,
+            "observed_goals": 94,
+            "expected_goals": 116.51278680562973,
+            "mean_predicted": 0.09558062904481521
           },
           {
-            "lower": 0.047619047619047616,
-            "upper": 0.06406685236768803,
-            "n": 3349,
-            "observed_goals": 127,
-            "expected_goals": 186.7471150495112,
-            "mean_predicted": 0.05576205286638137
+            "lower": 0.1001001001001001,
+            "upper": 0.1673108779679735,
+            "n": 4958,
+            "observed_goals": 639,
+            "expected_goals": 629.5410836786032,
+            "mean_predicted": 0.12697480509854844
           },
           {
-            "lower": 0.06406685236768803,
-            "upper": 0.09050112191473449,
-            "n": 4950,
-            "observed_goals": 319,
-            "expected_goals": 377.33377027511597,
-            "mean_predicted": 0.07622904450002342
+            "lower": 0.1673108779679735,
+            "upper": 0.3148148148148148,
+            "n": 2848,
+            "observed_goals": 621,
+            "expected_goals": 635.5658435970545,
+            "mean_predicted": 0.22316216418435902
           },
           {
-            "lower": 0.09050112191473449,
-            "upper": 0.09672253993295209,
-            "n": 870,
-            "observed_goals": 58,
-            "expected_goals": 81.38482191413641,
-            "mean_predicted": 0.09354577231509932
-          },
-          {
-            "lower": 0.09672253993295209,
-            "upper": 0.12484076433121018,
-            "n": 2986,
-            "observed_goals": 328,
-            "expected_goals": 327.71379275619984,
-            "mean_predicted": 0.10975009804293363
-          },
-          {
-            "lower": 0.12484076433121018,
-            "upper": 0.22916666666666666,
-            "n": 4136,
-            "observed_goals": 675,
-            "expected_goals": 680.7411088198423,
-            "mean_predicted": 0.16458924294483615
-          },
-          {
-            "lower": 0.22916666666666666,
+            "lower": 0.3148148148148148,
             "upper": 1.0,
-            "n": 2439,
-            "observed_goals": 824,
-            "expected_goals": 936.6359727084637,
-            "mean_predicted": 0.38402458905636067
+            "n": 1305,
+            "observed_goals": 528,
+            "expected_goals": 635.6843980848789,
+            "mean_predicted": 0.48711448129109497
           }
         ],
-        "ece": 0.011240378970250145,
+        "ece": 0.01165269714387021,
         "strategy": "quantile",
         "n_bins_requested": 10,
         "n_bins_effective": 10,
@@ -856,6 +1546,7 @@
       "dimension": "shot_zone",
       "level": "Box Centre",
       "n": 10244,
+      "n_openplay": 10244,
       "mean_ours": 0.12908495979599033,
       "mean_openplay": 0.131935805288514,
       "observed_rate": 0.12631784459195627,
@@ -865,6 +1556,7 @@
       "dimension": "shot_zone",
       "level": "Box Left",
       "n": 2530,
+      "n_openplay": 2530,
       "mean_ours": 0.06811604683601849,
       "mean_openplay": 0.07569192734477018,
       "observed_rate": 0.050197628458498025,
@@ -874,6 +1566,7 @@
       "dimension": "shot_zone",
       "level": "Box Right",
       "n": 2341,
+      "n_openplay": 2341,
       "mean_ours": 0.06521268096794569,
       "mean_openplay": 0.07562653610378581,
       "observed_rate": 0.05339598462195643,
@@ -883,6 +1576,7 @@
       "dimension": "shot_zone",
       "level": "Deep Box Left",
       "n": 303,
+      "n_openplay": 303,
       "mean_ours": 0.07333218023562307,
       "mean_openplay": 0.07181276902003159,
       "observed_rate": 0.08250825082508251,
@@ -892,6 +1586,7 @@
       "dimension": "shot_zone",
       "level": "Deep Box Right",
       "n": 309,
+      "n_openplay": 309,
       "mean_ours": 0.06416564848662948,
       "mean_openplay": 0.07159666992832446,
       "observed_rate": 0.07766990291262135,
@@ -901,6 +1596,7 @@
       "dimension": "shot_zone",
       "level": "Out Of Box Centre",
       "n": 9426,
+      "n_openplay": 9426,
       "mean_ours": 0.039062301774790816,
       "mean_openplay": 0.037169099724129295,
       "observed_rate": 0.042435815828559306,
@@ -910,6 +1606,7 @@
       "dimension": "shot_zone",
       "level": "Out Of Box Deep Left",
       "n": 64,
+      "n_openplay": 64,
       "mean_ours": 0.07994898126223336,
       "mean_openplay": 0.020244984327291604,
       "observed_rate": 0.03125,
@@ -919,6 +1616,7 @@
       "dimension": "shot_zone",
       "level": "Out Of Box Deep Right",
       "n": 37,
+      "n_openplay": 37,
       "mean_ours": 0.08751899531690056,
       "mean_openplay": 0.021527972978514595,
       "observed_rate": 0.05405405405405406,
@@ -928,6 +1626,7 @@
       "dimension": "shot_zone",
       "level": "Out Of Box Left",
       "n": 43,
+      "n_openplay": 43,
       "mean_ours": 0.059258081041949115,
       "mean_openplay": 0.012972046469533167,
       "observed_rate": 0.09302325581395349,
@@ -937,6 +1636,7 @@
       "dimension": "shot_zone",
       "level": "Out Of Box Right",
       "n": 39,
+      "n_openplay": 39,
       "mean_ours": 0.05914030864111719,
       "mean_openplay": 0.010867769244867258,
       "observed_rate": 0.07692307692307693,
@@ -946,6 +1646,7 @@
       "dimension": "shot_zone",
       "level": "Small Box Centre",
       "n": 1265,
+      "n_openplay": 1265,
       "mean_ours": 0.40231559125150174,
       "mean_openplay": 0.4393848404700577,
       "observed_rate": 0.3778656126482213,
@@ -955,6 +1656,7 @@
       "dimension": "shot_zone",
       "level": "Small Box Left",
       "n": 650,
+      "n_openplay": 650,
       "mean_ours": 0.1477644244019827,
       "mean_openplay": 0.15320169664346256,
       "observed_rate": 0.1076923076923077,
@@ -964,6 +1666,7 @@
       "dimension": "shot_zone",
       "level": "Small Box Right",
       "n": 583,
+      "n_openplay": 583,
       "mean_ours": 0.14580738287285439,
       "mean_openplay": 0.1473855555511206,
       "observed_rate": 0.13893653516295026,
@@ -973,6 +1676,7 @@
       "dimension": "shot_zone",
       "level": "Thirty Five Plus Centre",
       "n": 159,
+      "n_openplay": 108,
       "mean_ours": 0.02669086594279304,
       "mean_openplay": 0.005007462949530843,
       "observed_rate": 0.0440251572327044,
@@ -982,6 +1686,7 @@
       "dimension": "shot_zone",
       "level": "Thirty Five Plus Left",
       "n": 8,
+      "n_openplay": 6,
       "mean_ours": 0.0343737711304973,
       "mean_openplay": 0.0017988333323349555,
       "observed_rate": 0.0,
@@ -991,6 +1696,7 @@
       "dimension": "shot_zone",
       "level": "Thirty Five Plus Right",
       "n": 15,
+      "n_openplay": 12,
       "mean_ours": 0.041763542613656626,
       "mean_openplay": 0.0015878333409394447,
       "observed_rate": 0.06666666666666667,
@@ -1000,6 +1706,7 @@
       "dimension": "body_part",
       "level": "Head",
       "n": 5175,
+      "n_openplay": 5175,
       "mean_ours": 0.09896436392441826,
       "mean_openplay": 0.10573641339307965,
       "observed_rate": 0.0944927536231884,
@@ -1009,6 +1716,7 @@
       "dimension": "body_part",
       "level": "Left Foot",
       "n": 9313,
+      "n_openplay": 9298,
       "mean_ours": 0.09832998692847146,
       "mean_openplay": 0.10220492380756918,
       "observed_rate": 0.0914850209384731,
@@ -1018,6 +1726,7 @@
       "dimension": "body_part",
       "level": "Other Body Part",
       "n": 91,
+      "n_openplay": 91,
       "mean_ours": 0.18569770544671776,
       "mean_openplay": 0.17931646106580457,
       "observed_rate": 0.18681318681318682,
@@ -1027,6 +1736,7 @@
       "dimension": "body_part",
       "level": "Right Foot",
       "n": 13437,
+      "n_openplay": 13396,
       "mean_ours": 0.09832114785268763,
       "mean_openplay": 0.10044038180517188,
       "observed_rate": 0.09563146535685049,
@@ -1036,6 +1746,7 @@
       "dimension": "play_pattern",
       "level": "Direct Freekick",
       "n": 781,
+      "n_openplay": 777,
       "mean_ours": 0.0578048901596639,
       "mean_openplay": 0.026997444067513535,
       "observed_rate": 0.052496798975672214,
@@ -1045,6 +1756,7 @@
       "dimension": "play_pattern",
       "level": "Fast Break",
       "n": 2067,
+      "n_openplay": 2030,
       "mean_ours": 0.16065368881661457,
       "mean_openplay": 0.1724023780323854,
       "observed_rate": 0.14271891630382197,
@@ -1054,6 +1766,7 @@
       "dimension": "play_pattern",
       "level": "From Corner",
       "n": 4677,
+      "n_openplay": 4677,
       "mean_ours": 0.08854882591436054,
       "mean_openplay": 0.11992404960762564,
       "observed_rate": 0.08980115458627325,
@@ -1063,6 +1776,7 @@
       "dimension": "play_pattern",
       "level": "Regular Play",
       "n": 17597,
+      "n_openplay": 17582,
       "mean_ours": 0.09809629225062233,
       "mean_openplay": 0.09437925462153118,
       "observed_rate": 0.0946184008637836,
@@ -1072,6 +1786,7 @@
       "dimension": "play_pattern",
       "level": "Set Piece",
       "n": 1786,
+      "n_openplay": 1786,
       "mean_ours": 0.08291479565758056,
       "mean_openplay": 0.08864699849156998,
       "observed_rate": 0.0755879059350504,
@@ -1081,24 +1796,127 @@
       "dimension": "play_pattern",
       "level": "Throwin Set Piece",
       "n": 1108,
+      "n_openplay": 1108,
       "mean_ours": 0.09050683563825807,
       "mean_openplay": 0.09906701982695448,
       "observed_rate": 0.07851985559566788,
       "scope": "reported"
     },
     {
-      "dimension": "season",
-      "level": "2526",
-      "n": 28016,
-      "mean_ours": 0.09872670996808731,
-      "mean_openplay": 0.10226410849395695,
-      "observed_rate": 0.09433894917190178,
+      "dimension": "openplay_decile",
+      "level": "D1 0.000-0.023",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.023409835150208072,
+      "mean_openplay": 0.016483318676730054,
+      "observed_rate": 0.027181688125894134,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D10 0.212-0.977",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.33885345231037,
+      "mean_openplay": 0.3631531297467724,
+      "observed_rate": 0.32439198855507867,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D2 0.023-0.033",
+      "n": 2795,
+      "n_openplay": 2795,
+      "mean_ours": 0.03108627707681067,
+      "mean_openplay": 0.027649002848776166,
+      "observed_rate": 0.0332737030411449,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D3 0.033-0.044",
+      "n": 2797,
+      "n_openplay": 2797,
+      "mean_ours": 0.03579154475754092,
+      "mean_openplay": 0.03822512477156858,
+      "observed_rate": 0.03539506614229532,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D4 0.044-0.057",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.042553136024195685,
+      "mean_openplay": 0.050310358369139385,
+      "observed_rate": 0.0407725321888412,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D5 0.057-0.071",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.05260564992795484,
+      "mean_openplay": 0.06396731326972083,
+      "observed_rate": 0.03934191702432046,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D6 0.071-0.085",
+      "n": 2795,
+      "n_openplay": 2795,
+      "mean_ours": 0.06838251289844138,
+      "mean_openplay": 0.07754523910861962,
+      "observed_rate": 0.07549194991055456,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D7 0.085-0.106",
+      "n": 2797,
+      "n_openplay": 2797,
+      "mean_ours": 0.09611065252078498,
+      "mean_openplay": 0.09531275359570746,
+      "observed_rate": 0.08115838398283876,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D8 0.106-0.138",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.12617474600731587,
+      "mean_openplay": 0.12078748421692882,
+      "observed_rate": 0.12410586552217454,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "D9 0.138-0.212",
+      "n": 2796,
+      "n_openplay": 2796,
+      "mean_ours": 0.17381504997790845,
+      "mean_openplay": 0.16919722312658983,
+      "observed_rate": 0.16380543633762518,
+      "scope": "reported"
+    },
+    {
+      "dimension": "openplay_decile",
+      "level": "xg yok",
+      "n": 56,
+      "n_openplay": 0,
+      "mean_ours": 0.022467961802691987,
+      "mean_openplay": 0.0,
+      "observed_rate": 0.017857142857142856,
       "scope": "reported"
     },
     {
       "dimension": "comp",
       "level": "eng",
       "n": 9411,
+      "n_openplay": 9396,
       "mean_ours": 0.10613490906145513,
       "mean_openplay": 0.10973992479797381,
       "observed_rate": 0.09860801190096695,
@@ -1108,6 +1926,7 @@
       "dimension": "comp",
       "level": "esp",
       "n": 9352,
+      "n_openplay": 9328,
       "mean_ours": 0.09626124238547669,
       "mean_openplay": 0.09908210176191627,
       "observed_rate": 0.09580838323353294,
@@ -1117,10 +1936,178 @@
       "dimension": "comp",
       "level": "ita",
       "n": 9253,
+      "n_openplay": 9236,
       "mean_ours": 0.0936838580459961,
       "mean_openplay": 0.09787248753292761,
       "observed_rate": 0.08851183399978385,
       "scope": "reported"
+    }
+  ],
+  "largest_disagreements": [
+    {
+      "match_id": 1903481,
+      "event_id": 2880369299,
+      "ours": 0.9090909090909091,
+      "openplay": 0.006508999969810247,
+      "is_goal": true,
+      "shot_zone": "Out Of Box Deep Left",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 33.46011734008789
+    },
+    {
+      "match_id": 1903268,
+      "event_id": 2894699873,
+      "ours": 0.7857142857142857,
+      "openplay": 0.006548000033944845,
+      "is_goal": true,
+      "shot_zone": "Out Of Box Deep Right",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 33.39064025878906
+    },
+    {
+      "match_id": 1903197,
+      "event_id": 2864662953,
+      "ours": 0.5555555555555556,
+      "openplay": 0.006380999926477671,
+      "is_goal": true,
+      "shot_zone": "Out Of Box Deep Right",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 33.66802215576172
+    },
+    {
+      "match_id": 1914170,
+      "event_id": 2915515425,
+      "ours": 0.6388888888888888,
+      "openplay": 0.22095400094985962,
+      "is_goal": true,
+      "shot_zone": "Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 9.52423095703125
+    },
+    {
+      "match_id": 1914016,
+      "event_id": 2879069819,
+      "ours": 0.271117166212534,
+      "openplay": 0.6511970162391663,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 4.200550556182861
+    },
+    {
+      "match_id": 1901083,
+      "event_id": 2846980359,
+      "ours": 0.6153846153846154,
+      "openplay": 0.24493299424648285,
+      "is_goal": false,
+      "shot_zone": "Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 8.814071655273438
+    },
+    {
+      "match_id": 1914052,
+      "event_id": 2887729655,
+      "ours": 0.4861111111111111,
+      "openplay": 0.11632400006055832,
+      "is_goal": false,
+      "shot_zone": "Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 15.400136947631836
+    },
+    {
+      "match_id": 1901266,
+      "event_id": 2879085387,
+      "ours": 0.336,
+      "openplay": 0.6948189735412598,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.7952585220336914
+    },
+    {
+      "match_id": 1903129,
+      "event_id": 2838240071,
+      "ours": 0.5263157894736841,
+      "openplay": 0.17156200110912323,
+      "is_goal": false,
+      "shot_zone": "Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 11.950064659118652
+    },
+    {
+      "match_id": 1903389,
+      "event_id": 2927641287,
+      "ours": 0.4861111111111111,
+      "openplay": 0.13192600011825562,
+      "is_goal": true,
+      "shot_zone": "Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 12.44795036315918
+    },
+    {
+      "match_id": 1903420,
+      "event_id": 2932039519,
+      "ours": 0.336,
+      "openplay": 0.686369001865387,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.8670718669891357
+    },
+    {
+      "match_id": 1901233,
+      "event_id": 2923023815,
+      "ours": 0.38323353293413176,
+      "openplay": 0.731548011302948,
+      "is_goal": true,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.360684871673584
+    },
+    {
+      "match_id": 1903184,
+      "event_id": 2860424757,
+      "ours": 0.4861111111111111,
+      "openplay": 0.13846200704574585,
+      "is_goal": true,
+      "shot_zone": "Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 14.44483757019043
+    },
+    {
+      "match_id": 1914156,
+      "event_id": 2898175475,
+      "ours": 0.271117166212534,
+      "openplay": 0.6179140210151672,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 4.515515327453613
+    },
+    {
+      "match_id": 1913945,
+      "event_id": 2851039003,
+      "ours": 0.4861111111111111,
+      "openplay": 0.1402219980955124,
+      "is_goal": false,
+      "shot_zone": "Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 14.267833709716797
     }
   ],
   "openplay_by_season": [
@@ -1364,18 +2351,25 @@
   },
   "digests": {
     "baseline_rate": "dcc3709f760b8ab3eb2670bfb996c4e0",
-    "logistic": "c888a8db12b4a03ff89c64fbf315cdd9",
-    "logistic_big_chance": "f545db1a7b758b40979658ee728fc0eb",
-    "lightgbm": "8fd1bade0fcde4975cce4c463a607ca2",
-    "lightgbm_big_chance": "44e9cff58b027c50636079e3c882762c",
-    "lightgbm_recency": "b3adde5bd6763cd377b294efbc5076d7",
-    "lightgbm_balanced_diagnostic": "e1ff4832b8b60919817e87f8a500db72"
+    "logistic": "a1b404a1863c2b3af51272d10a0e0e46",
+    "logistic_calibrated": "c888a8db12b4a03ff89c64fbf315cdd9",
+    "logistic_big_chance": "e5cf2e8704d59643796cddaffdffc1f4",
+    "logistic_big_chance_calibrated": "f545db1a7b758b40979658ee728fc0eb",
+    "lightgbm": "2c1de76facbaefa9605dde326edf7b51",
+    "lightgbm_calibrated": "8fd1bade0fcde4975cce4c463a607ca2",
+    "lightgbm_big_chance": "3d499bf08788fcc1ebad7db5e90b57a0",
+    "lightgbm_big_chance_calibrated": "44e9cff58b027c50636079e3c882762c",
+    "lightgbm_recency": "9b7e160439587ff3f4ae503241bb98b5",
+    "lightgbm_recency_calibrated": "b3adde5bd6763cd377b294efbc5076d7",
+    "lightgbm_balanced_diagnostic": "03a142afbbfe1804816ddd4f8fb05daa",
+    "lightgbm_balanced_diagnostic_calibrated": "e1ff4832b8b60919817e87f8a500db72"
   },
   "write": {
     "status": "written",
     "rows": 28016,
-    "model_name": "lightgbm",
-    "model_version": "d6bf296-5251a2c4088c",
+    "orphans": 0,
+    "model_name": "lightgbm_calibrated",
+    "model_version": "1c15cc1-5251a2c4088c",
     "detail": null
   },
   "coefficients": [
@@ -1750,5 +2744,5 @@
       0.0
     ]
   ],
-  "duration_seconds": 305.4521281000052
+  "duration_seconds": 286.1793633999914
 }

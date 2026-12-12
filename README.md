@@ -1102,7 +1102,7 @@ numeric audit sees 20/20 clean, because there is no figure to check.
 
 Full report: [reports/xg_model.md](reports/xg_model.md), curve:
 [reports/xg_model/calibration.png](reports/xg_model/calibration.png). Train and
-measure with `make train-xg` (538 s, $0, no database needed), store per-shot
+measure with `make train-xg` (627 s, $0, no database needed), store per-shot
 predictions with `ARGS=--write`, and re-render the report from the cached run
 with `ARGS=--rerender` (4.9 s).
 
@@ -1113,25 +1113,63 @@ penalties, shootout attempts and own goals; goal rate 9.68%. Train 2014/15–
 2022/23, select the grid on 2023/24, fit the calibrator on 2024/25, score
 2025/26 **once**.
 
-| Model | log loss | Brier | ECE | ECE 95% interval |
-| --- | --- | --- | --- | --- |
-| `baseline_rate` | 0.3128 | 0.08557 | 0.0022 | 0.0002–0.0055 |
-| `logistic` | 0.2724 | 0.07564 | 0.0075 | 0.0058–0.0116 |
-| `logistic_big_chance` | **0.2543** | **0.07079** | 0.0071 | 0.0050–0.0106 |
-| `lightgbm` | 0.2759 | 0.07484 | **0.0060** | 0.0045–0.0098 |
-| `lightgbm_big_chance` | 0.2606 | 0.07009 | 0.0065 | 0.0046–0.0096 |
-| `lightgbm_recency` | 0.2776 | 0.07494 | 0.0061 | 0.0048–0.0099 |
-| `lightgbm_balanced` (diagnostic) | 0.2706 | 0.07495 | 0.0066 | 0.0055–0.0107 |
-| **`openplay`** | 0.2750 | 0.07683 | 0.0112 | 0.0097–0.0152 |
+| Model | log loss | log loss 95% | Brier | ECE | ECE 95% |
+| --- | --- | --- | --- | --- | --- |
+| `baseline_rate` | 0.3128 | 0.3050–0.3208 | 0.08557 | 0.0022 | 0.0001–0.0057 |
+| `logistic` (raw) | 0.2708 | 0.2640–0.2781 | 0.07592 | 0.0129 | 0.0103–0.0164 |
+| `logistic` (calibrated) | 0.2724 | 0.2647–0.2808 | 0.07564 | 0.0075 | 0.0054–0.0112 |
+| `logistic_big_chance` (raw) | 0.2528 | 0.2461–0.2602 | 0.07111 | 0.0118 | 0.0098–0.0155 |
+| `logistic_big_chance` (calibrated) | 0.2543 | 0.2468–0.2629 | 0.07079 | 0.0072 | 0.0053–0.0108 |
+| `lightgbm` (raw) | 0.2675 | 0.2605–0.2749 | 0.07508 | 0.0117 | 0.0092–0.0153 |
+| `lightgbm` (calibrated) | 0.2759 | 0.2669–0.2873 | 0.07484 | 0.0065 | 0.0047–0.0101 |
+| `lightgbm_big_chance` (raw) | **0.2501** | 0.2435–0.2576 | 0.07039 | 0.0147 | 0.0118–0.0179 |
+| `lightgbm_big_chance` (calibrated) | 0.2606 | 0.2510–0.2717 | **0.07009** | **0.0058** | 0.0042–0.0093 |
+| `lightgbm_recency` (raw) | 0.2672 | 0.2603–0.2749 | 0.07505 | 0.0113 | 0.0090–0.0152 |
+| `lightgbm_recency` (calibrated) | 0.2776 | 0.2677–0.2882 | 0.07494 | 0.0060 | 0.0048–0.0102 |
+| `lightgbm_balanced` diagnostic (raw) | **0.5622** | 0.5564–0.5684 | **0.18933** | **0.3009** | 0.2972–0.3045 |
+| `lightgbm_balanced` diagnostic (calibrated) | 0.2706 | 0.2628–0.2788 | 0.07495 | 0.0077 | 0.0057–0.0113 |
+| **`openplay`** | 0.2750 | 0.2681–0.2826 | 0.07683 | 0.0117 | 0.0099–0.0155 |
 
 Scored on 27,960 rows: OpenPlay has no `xg` on 56 test shots, so they drop out
 of the comparison while staying in training. Both denominators are printed.
 
-**Calibration beats OpenPlay, but only just, and that has to be said.**
-`lightgbm`'s interval (0.0045–0.0098) and OpenPlay's (0.0097–0.0152) almost
-touch, and `logistic` does **not** clearly beat OpenPlay on ECE at all. The
-intervals were added during plan review; without them the honest-looking
-sentence would have been "nearly twice as good", with nothing behind it.
+**Raw and calibrated scores are both reported, and that came out of review.**
+The first implementation calibrated every fit unconditionally and scored only
+the corrected vector. That made the `class_weight='balanced'` diagnostic
+meaningless — isotonic regression absorbs most of a monotone probability
+distortion, which is exactly what rebalancing produces. With both printed, the
+real cost is visible: rebalancing moves raw ECE from 0.0117 to **0.3009** and
+raw log loss from 0.2675 to **0.5622**. An earlier version of this README
+published that harm as 0.0060 → 0.0066, which measured the residual after
+correction, not the harm.
+
+**The calibration win belongs to the correction, not to the model.** Our raw
+models land at ECE 0.0113–0.0147 — the same order as OpenPlay's 0.0117, or
+worse, with overlapping intervals. Calibrated `lightgbm_big_chance` reaches
+0.0058 (0.0042–0.0093) against OpenPlay's 0.0099–0.0155, which is a clean
+separation. But what produces it is an isotonic correction fitted on a held-out
+season, and OpenPlay gets no such correction. The honest sentence is: our raw
+model is *not* better calibrated; our corrected model is.
+
+**The discrimination win is clean.** `lightgbm_big_chance` raw log loss 0.2501
+(0.2435–0.2576) against OpenPlay 0.2750 (0.2681–0.2826), no overlap. Unlike the
+calibration result, this one owes nothing to a post-hoc correction.
+
+**Isotonic correction improves ECE and hurts log loss** (`lightgbm`
+0.2675 → 0.2759); printing both halves makes the trade-off visible instead of
+hiding it behind one number.
+
+**The aggregate goal check completed the story and corrected the framing again.**
+Spec 7 named this check; the first implementation skipped it and review caught
+that. The result: **our raw models over-predict more than OpenPlay does** —
+`lightgbm_big_chance` +12.3%, `lightgbm` +9.3%, against OpenPlay's +8.2% (2,642
+goals actually scored). Calibration brings us to +4.1–4.8%. The diagnostic fit
+raw is **+318.5%** (11,056 predicted goals), which on its own explains its ECE
+of 0.3009. The coherent reading: our model **ranks shots better** (log loss
+0.2501 vs 0.2750, non-overlapping intervals) but **systematically overstates
+the absolute level**; the isotonic correction fixes the level and gives back a
+little ranking. Printing OpenPlay's over-prediction while omitting our own would
+have been selective quotation, and the first draft did exactly that.
 
 **The day's real finding is about ECE itself.** `baseline_rate` scores 0.0022 —
 better than the best real model. A model that predicts the training base rate
@@ -1161,11 +1199,13 @@ evidence.
 label makes part of the model a wrapper around that judgement, which is exactly
 why both variants are trained and reported.
 
-**The recency ablation measured the drift and the answer was "more data".**
-`is_one_on_one` is flagged on 0.00–0.42% of shots in seven of the nine training
-seasons but 1.76% in the test season, and `is_big_chance` climbs 12.5% → 17.5%.
-Even so, training on the last four seasons (0.2776) is slightly *worse* than on
-all nine (0.2759). The drift is real; shortening the window is not the answer.
+**The recency ablation measured the drift, and the intervals corrected the
+reading.** `is_one_on_one` is flagged on 0.00–0.42% of shots in seven of the
+nine training seasons but 1.76% in the test season, and `is_big_chance` climbs
+12.5% → 17.5%. Training on the last four seasons gives raw log loss 0.2672
+(0.2603–0.2749) against all nine at 0.2675 (0.2605–0.2749) — **indistinguishable**,
+not "slightly worse" as an earlier draft said from the point estimates alone.
+The drift is real and it does not move the headline metric.
 
 **Nothing in the product reads this model.** OpenPlay's `openplay_xg_v1` stays
 canonical. Replacing it would move four metrics in `config/metrics.yaml`, every

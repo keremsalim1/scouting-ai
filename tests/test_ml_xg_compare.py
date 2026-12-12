@@ -102,11 +102,13 @@ def test_slice_counts_sum_to_the_input_per_dimension(synthetic_shots: pd.DataFra
         assert total == len(synthetic_shots)
 
 
-def test_season_and_comp_are_slice_dimensions() -> None:
-    # Measured covariate drift makes these the two most likely to show
-    # something, and the first draft of the plan had neither.
-    assert "season" in SLICE_DIMENSIONS
+def test_decile_and_comp_are_slice_dimensions() -> None:
+    # `openplay_decile` is the breakdown spec 7 names: it locates *where* the
+    # summed-goal totals diverge. `season` was tried and removed -- the test set
+    # is a single season, so it produced a literal one-row table.
+    assert "openplay_decile" in SLICE_DIMENSIONS
     assert "comp" in SLICE_DIMENSIONS
+    assert "season" not in SLICE_DIMENSIONS
 
 
 def test_thin_slices_are_declared_insufficient(synthetic_shots: pd.DataFrame) -> None:

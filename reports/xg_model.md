@@ -1,6 +1,6 @@
 # Kendi xG modelimiz — Gün 18
 
-Koşu süresi: 305.5 sn · maliyet: $0 (model çağrısı yok)
+Koşu süresi: 286.2 sn · maliyet: $0 (model çağrısı yok)
 
 ## Popülasyon
 
@@ -28,152 +28,277 @@ Seçim ve kalibrasyon **ayrı sezonlar**: modeli seçen satırlarda kalibratör 
 
 ## Sonuçlar
 
-| Model | n | log loss | Brier | ECE | ECE %95 aralık | Kalibre |
-| --- | --- | --- | --- | --- | --- | --- |
-| baseline_rate | 27 960 | 0.3128 | 0.08557 | 0.0022 | 0.0002–0.0055 | — |
-| logistic | 27 960 | 0.2724 | 0.07564 | 0.0075 | 0.0058–0.0116 | isotonic |
-| logistic_big_chance | 27 960 | 0.2543 | 0.07079 | 0.0071 | 0.0050–0.0106 | isotonic |
-| lightgbm | 27 960 | 0.2759 | 0.07484 | 0.0060 | 0.0045–0.0098 | isotonic |
-| lightgbm_big_chance | 27 960 | 0.2606 | 0.07009 | 0.0065 | 0.0046–0.0096 | isotonic |
-| lightgbm_recency | 27 960 | 0.2776 | 0.07494 | 0.0061 | 0.0048–0.0099 | isotonic |
-| lightgbm_balanced_diagnostic | 27 960 | 0.2706 | 0.07495 | 0.0066 | 0.0055–0.0107 | isotonic |
-| openplay | 27 960 | 0.2750 | 0.07683 | 0.0112 | 0.0097–0.0152 | — |
+| Model | n | log loss | log loss %95 | Brier | ECE | ECE %95 | Kalibre |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| baseline_rate | 27 960 | 0.3128 | 0.3060–0.3211 | 0.08557 | 0.0022 | 0.0002–0.0053 | — |
+| logistic | 27 960 | 0.2708 | 0.2643–0.2792 | 0.07592 | 0.0129 | 0.0105–0.0167 | — |
+| logistic_calibrated | 27 960 | 0.2724 | 0.2643–0.2822 | 0.07564 | 0.0075 | 0.0056–0.0113 | isotonic |
+| logistic_big_chance | 27 960 | 0.2528 | 0.2466–0.2607 | 0.07111 | 0.0118 | 0.0102–0.0155 | — |
+| logistic_big_chance_calibrated | 27 960 | 0.2543 | 0.2469–0.2643 | 0.07079 | 0.0072 | 0.0051–0.0105 | isotonic |
+| lightgbm | 27 960 | 0.2675 | 0.2610–0.2763 | 0.07508 | 0.0117 | 0.0096–0.0152 | — |
+| lightgbm_calibrated | 27 960 | 0.2759 | 0.2681–0.2880 | 0.07484 | 0.0065 | 0.0048–0.0101 | isotonic |
+| lightgbm_big_chance | 27 960 | 0.2501 | 0.2443–0.2581 | 0.07039 | 0.0147 | 0.0120–0.0176 | — |
+| lightgbm_big_chance_calibrated | 27 960 | 0.2606 | 0.2516–0.2730 | 0.07009 | 0.0058 | 0.0042–0.0093 | isotonic |
+| lightgbm_recency | 27 960 | 0.2672 | 0.2610–0.2761 | 0.07505 | 0.0113 | 0.0094–0.0152 | — |
+| lightgbm_recency_calibrated | 27 960 | 0.2776 | 0.2678–0.2897 | 0.07494 | 0.0060 | 0.0049–0.0103 | isotonic |
+| lightgbm_balanced_diagnostic | 27 960 | 0.5622 | 0.5568–0.5706 | 0.18933 | 0.3009 | 0.2968–0.3047 | — |
+| lightgbm_balanced_diagnostic_calibrated | 27 960 | 0.2706 | 0.2626–0.2800 | 0.07495 | 0.0077 | 0.0058–0.0112 | isotonic |
+| openplay | 27 960 | 0.2750 | 0.2681–0.2834 | 0.07683 | 0.0117 | 0.0099–0.0157 | — |
 
 Aralıklar bootstrap yüzdelikleri. Aralık olmadan "karşılaştırılabilir" demek anlamsız olurdu: bu büyüklükte bir test setinde küçük farklar gürültüden ayrılamaz.
 
-**ECE tek başına yeterli değil, ve bunun kanıtı tablonun içinde.** `baseline_rate` ECE'de 0.0022 alıyor — tablodaki en iyi değerlerden biri, hatta gerçek modellerin en iyisinden (0.0060) daha düşük. Sebep yapısal: eğitim taban oranını herkese tahmin eden bir model **tanım gereği** ortalamada doğru, tek kovaya düşer ve o kovada tahmini ile gözleneni neredeyse birebir eşleşir. Aynı model log loss'ta tablonun en kötüsü (0.3128) çünkü hiçbir şutu diğerinden ayırt edemiyor. Yani kalibrasyon **ayırt ediciliği ölçmez**; iki sayı birlikte okunmak zorunda ve bu raporun hiçbir yerinde ECE yalnız başına bir model seçmek için kullanılmıyor.
+**ECE tek başına yeterli değil, ve bunun kanıtı tablonun içinde.** `baseline_rate` ECE'de 0.0022 alıyor — gerçek modellerin en iyisinden (0.0058) **daha düşük**. Sebep yapısal: eğitim taban oranını herkese tahmin eden bir model **tanım gereği** ortalamada doğru, tek kovaya düşer ve o kovada tahmini ile gözleneni neredeyse birebir eşleşir. Aynı model log loss'ta en kötüler arasında (en kötü 0.5622) (0.3128) çünkü hiçbir şutu diğerinden ayırt edemiyor. Yani kalibrasyon **ayırt ediciliği ölçmez**; iki sayı birlikte okunmak zorunda ve bu raporun hiçbir yerinde ECE yalnız başına bir model seçmek için kullanılmıyor.
 
-**Sıralama (log loss):** en iyi `logistic_big_chance` (0.2543), en kötü `lightgbm_recency` (0.2776).
-
-**Beklenmeyen sonuç ve geçiştirilmiyor:** temel çizgi olarak konulan lojistik regresyon (0.2543) log loss'ta LightGBM'i (0.2606) geçti. Bu günün varsayımı tersiydi — ağaç tabanlı modelin etkileşimleri yakalayıp öne geçmesi bekleniyordu. Makul açıklama: özellik kümesi ağırlıklı olarak tek-sıcak kategoriler artı düzgün bir geometrik ilişki (mesafe ve açı), ve lojistik regresyon bu biçimi doğrudan modelliyor; ağaçlar aynı pürüzsüz yüzeyi basamak fonksiyonlarıyla yaklaşmak zorunda. Bu bir açıklama, kanıt değil: kesin cevap için özellik bazlı bir ablation gerekir ve o bugünün kapsamında değil.
+**Sıralama (log loss):** en iyi `lightgbm_big_chance` (0.2501), en kötü `lightgbm_balanced_diagnostic` (0.5622).
 
 ## Kalibrasyon
 
 | Model | İstenen kova | Etkin kova | ECE |
 | --- | --- | --- | --- |
 | baseline_rate | 10 | 1 | 0.0022 |
-| logistic | 10 | 10 | 0.0075 |
-| logistic_big_chance | 10 | 10 | 0.0071 |
-| lightgbm | 10 | 9 | 0.0060 |
-| lightgbm_big_chance | 10 | 9 | 0.0065 |
-| lightgbm_recency | 10 | 10 | 0.0061 |
-| lightgbm_balanced_diagnostic | 10 | 10 | 0.0066 |
-| openplay | 10 | 10 | 0.0112 |
+| logistic | 10 | 10 | 0.0129 |
+| logistic_calibrated | 10 | 10 | 0.0075 |
+| logistic_big_chance | 10 | 10 | 0.0118 |
+| logistic_big_chance_calibrated | 10 | 10 | 0.0072 |
+| lightgbm | 10 | 10 | 0.0117 |
+| lightgbm_calibrated | 10 | 9 | 0.0065 |
+| lightgbm_big_chance | 10 | 10 | 0.0147 |
+| lightgbm_big_chance_calibrated | 10 | 9 | 0.0058 |
+| lightgbm_recency | 10 | 10 | 0.0113 |
+| lightgbm_recency_calibrated | 10 | 10 | 0.0060 |
+| lightgbm_balanced_diagnostic | 10 | 10 | 0.3009 |
+| lightgbm_balanced_diagnostic_calibrated | 10 | 10 | 0.0077 |
+| openplay | 10 | 10 | 0.0117 |
 
 **Etkin kova sayısı ayrı basılıyor çünkü istenen sayıya eşit olmak zorunda değil:** sabit tahmin üreten bir model (ör. `baseline_rate`) quantile kovalarını sessizce tek kovaya düşürür. İstenen sayıyı basıp etkin sayıyı saklamak raporda yalan bir alan olurdu.
+
+**Cetvel: havuzlanmış quantile kenarları.** Kova kenarları bir kez, tüm modellerin test tahminleri **artı** OpenPlay'in `xg`'si havuzlanarak hesaplanıyor ve her modele aynısı veriliyor. Sonuç: kenarlar hiçbir model için eşit-sayılı değil — bazı kovalarda birkaç satır, bazılarında binlerce var. Bu bilinçli; her modelin kendi quantile'ını alması keskin ve kör modelleri farklı cetvellerle ölçmek olurdu ve ECE'leri karşılaştırılamaz hale gelirdi. Düzgün [0,1] ızgara ise tahminlerin neredeyse tamamı 0,4'ün altında olduğu için kovaların çoğunu boş bırakırdı.
 
 ### baseline_rate — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0967–0.1248 | 27 960 | 2642 | 2704.4 | 0.0967 |
+| 0.0912–0.1001 | 27 960 | 2642 | 2704.4 | 0.0967 |
 
 ### logistic — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 2 276 | 58 | 36.5 | 0.0160 |
-| 0.0257–0.0327 | 1 817 | 49 | 52.7 | 0.0290 |
-| 0.0327–0.0370 | 5 142 | 186 | 169.5 | 0.0330 |
-| 0.0370–0.0476 | 5 004 | 215 | 233.2 | 0.0466 |
-| 0.0476–0.0641 | 1 867 | 115 | 112.8 | 0.0604 |
-| 0.0641–0.0905 | 1 622 | 102 | 126.6 | 0.0780 |
-| 0.0905–0.0967 | 1 685 | 151 | 154.1 | 0.0914 |
-| 0.0967–0.1248 | 574 | 62 | 58.6 | 0.1021 |
-| 0.1248–0.2292 | 5 023 | 716 | 761.5 | 0.1516 |
-| 0.2292–1.0000 | 2 950 | 988 | 1059.8 | 0.3593 |
+| 0.0000–0.0241 | 3 792 | 96 | 65.4 | 0.0172 |
+| 0.0241–0.0323 | 2 553 | 95 | 72.0 | 0.0282 |
+| 0.0323–0.0398 | 2 209 | 78 | 79.5 | 0.0360 |
+| 0.0398–0.0504 | 2 646 | 86 | 118.8 | 0.0449 |
+| 0.0504–0.0658 | 3 055 | 156 | 176.5 | 0.0578 |
+| 0.0658–0.0912 | 4 012 | 261 | 311.4 | 0.0776 |
+| 0.0912–0.1001 | 1 039 | 92 | 99.2 | 0.0955 |
+| 0.1001–0.1673 | 4 224 | 518 | 541.5 | 0.1282 |
+| 0.1673–0.3148 | 2 753 | 579 | 620.0 | 0.2252 |
+| 0.3148–1.0000 | 1 677 | 681 | 810.1 | 0.4831 |
+
+### logistic_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 2 006 | 52 | 29.6 | 0.0148 |
+| 0.0241–0.0323 | 2 086 | 55 | 59.5 | 0.0285 |
+| 0.0323–0.0398 | 5 143 | 186 | 169.6 | 0.0330 |
+| 0.0398–0.0504 | 5 004 | 215 | 233.2 | 0.0466 |
+| 0.0504–0.0658 | 1 867 | 115 | 112.8 | 0.0604 |
+| 0.0658–0.0912 | 3 015 | 223 | 252.6 | 0.0838 |
+| 0.0912–0.1001 | 292 | 30 | 28.0 | 0.0959 |
+| 0.1001–0.1673 | 4 682 | 608 | 633.2 | 0.1352 |
+| 0.1673–0.3148 | 2 290 | 507 | 549.7 | 0.2401 |
+| 0.3148–1.0000 | 1 575 | 651 | 697.1 | 0.4426 |
 
 ### logistic_big_chance — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 1 555 | 32 | 18.1 | 0.0116 |
-| 0.0257–0.0327 | 5 427 | 160 | 156.3 | 0.0288 |
-| 0.0327–0.0370 | 4 128 | 147 | 148.9 | 0.0361 |
-| 0.0370–0.0476 | 5 389 | 234 | 243.1 | 0.0451 |
-| 0.0476–0.0641 | 1 | 0 | 0.1 | 0.0537 |
-| 0.0641–0.0905 | 6 376 | 428 | 515.5 | 0.0808 |
-| 0.0905–0.0967 | 2 | 0 | 0.2 | 0.0941 |
-| 0.0967–0.1248 | 474 | 37 | 46.0 | 0.0971 |
-| 0.1248–0.2292 | 755 | 176 | 148.2 | 0.1962 |
-| 0.2292–1.0000 | 3 853 | 1428 | 1473.5 | 0.3824 |
+| 0.0000–0.0241 | 2 466 | 58 | 48.4 | 0.0196 |
+| 0.0241–0.0323 | 3 474 | 97 | 98.6 | 0.0284 |
+| 0.0323–0.0398 | 3 469 | 124 | 124.6 | 0.0359 |
+| 0.0398–0.0504 | 4 071 | 154 | 183.1 | 0.0450 |
+| 0.0504–0.0658 | 4 523 | 219 | 259.7 | 0.0574 |
+| 0.0658–0.0912 | 3 520 | 234 | 267.4 | 0.0760 |
+| 0.0912–0.1001 | 530 | 42 | 50.7 | 0.0956 |
+| 0.1001–0.1673 | 1 253 | 108 | 152.9 | 0.1220 |
+| 0.1673–0.3148 | 1 708 | 423 | 430.0 | 0.2518 |
+| 0.3148–1.0000 | 2 946 | 1183 | 1338.2 | 0.4543 |
+
+### logistic_big_chance_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 1 554 | 32 | 18.0 | 0.0116 |
+| 0.0241–0.0323 | 5 428 | 160 | 156.3 | 0.0288 |
+| 0.0323–0.0398 | 4 128 | 147 | 148.9 | 0.0361 |
+| 0.0398–0.0504 | 5 389 | 234 | 243.1 | 0.0451 |
+| 0.0504–0.0658 | 1 | 0 | 0.1 | 0.0537 |
+| 0.0658–0.0912 | 6 376 | 428 | 515.5 | 0.0808 |
+| 0.0912–0.1001 | 476 | 37 | 46.2 | 0.0971 |
+| 0.1001–0.1673 | 27 | 4 | 4.5 | 0.1667 |
+| 0.1673–0.3148 | 2 012 | 520 | 491.0 | 0.2441 |
+| 0.3148–1.0000 | 2 569 | 1080 | 1126.1 | 0.4383 |
 
 ### lightgbm — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 4 667 | 106 | 96.5 | 0.0207 |
-| 0.0257–0.0327 | 689 | 21 | 21.2 | 0.0308 |
-| 0.0327–0.0370 | 3 277 | 118 | 107.8 | 0.0329 |
-| 0.0370–0.0476 | 2 923 | 102 | 119.3 | 0.0408 |
-| 0.0476–0.0641 | 4 219 | 220 | 225.4 | 0.0534 |
-| 0.0641–0.0905 | 2 649 | 200 | 197.4 | 0.0745 |
-| 0.0967–0.1248 | 2 420 | 242 | 249.3 | 0.1030 |
-| 0.1248–0.2292 | 3 543 | 492 | 546.6 | 0.1543 |
-| 0.2292–1.0000 | 3 573 | 1141 | 1201.2 | 0.3362 |
+| 0.0000–0.0241 | 4 703 | 106 | 77.5 | 0.0165 |
+| 0.0241–0.0323 | 2 516 | 82 | 70.8 | 0.0281 |
+| 0.0323–0.0398 | 2 243 | 77 | 81.0 | 0.0361 |
+| 0.0398–0.0504 | 2 878 | 118 | 128.5 | 0.0446 |
+| 0.0504–0.0658 | 2 819 | 154 | 164.2 | 0.0582 |
+| 0.0658–0.0912 | 2 979 | 209 | 230.2 | 0.0773 |
+| 0.0912–0.1001 | 910 | 85 | 87.2 | 0.0958 |
+| 0.1001–0.1673 | 4 064 | 457 | 518.0 | 0.1275 |
+| 0.1673–0.3148 | 2 933 | 600 | 670.6 | 0.2286 |
+| 0.3148–1.0000 | 1 915 | 754 | 860.5 | 0.4493 |
+
+### lightgbm_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 3 081 | 74 | 56.7 | 0.0184 |
+| 0.0241–0.0323 | 2 275 | 53 | 61.0 | 0.0268 |
+| 0.0323–0.0398 | 5 087 | 174 | 174.7 | 0.0344 |
+| 0.0398–0.0504 | 1 135 | 47 | 53.4 | 0.0470 |
+| 0.0504–0.0658 | 4 563 | 260 | 247.8 | 0.0543 |
+| 0.0658–0.0912 | 2 283 | 159 | 173.9 | 0.0762 |
+| 0.1001–0.1673 | 5 190 | 601 | 658.0 | 0.1268 |
+| 0.1673–0.3148 | 2 727 | 602 | 617.0 | 0.2262 |
+| 0.3148–1.0000 | 1 619 | 672 | 722.1 | 0.4460 |
 
 ### lightgbm_big_chance — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 3 516 | 72 | 64.8 | 0.0184 |
-| 0.0257–0.0327 | 6 175 | 192 | 183.7 | 0.0297 |
-| 0.0327–0.0370 | 297 | 7 | 11.0 | 0.0369 |
-| 0.0370–0.0476 | 1 646 | 55 | 64.3 | 0.0390 |
-| 0.0476–0.0641 | 7 163 | 336 | 371.0 | 0.0518 |
-| 0.0641–0.0905 | 2 077 | 116 | 162.0 | 0.0780 |
-| 0.0967–0.1248 | 2 471 | 249 | 261.3 | 0.1057 |
-| 0.1248–0.2292 | 719 | 152 | 132.7 | 0.1845 |
-| 0.2292–1.0000 | 3 896 | 1463 | 1504.0 | 0.3860 |
+| 0.0000–0.0241 | 5 171 | 113 | 83.7 | 0.0162 |
+| 0.0241–0.0323 | 2 670 | 90 | 75.5 | 0.0283 |
+| 0.0323–0.0398 | 2 512 | 77 | 90.6 | 0.0361 |
+| 0.0398–0.0504 | 2 984 | 120 | 133.4 | 0.0447 |
+| 0.0504–0.0658 | 3 341 | 149 | 193.0 | 0.0578 |
+| 0.0658–0.0912 | 3 647 | 203 | 282.3 | 0.0774 |
+| 0.0912–0.1001 | 942 | 52 | 89.9 | 0.0954 |
+| 0.1001–0.1673 | 2 005 | 213 | 238.3 | 0.1188 |
+| 0.1673–0.3148 | 1 652 | 378 | 414.7 | 0.2510 |
+| 0.3148–1.0000 | 3 036 | 1247 | 1365.0 | 0.4496 |
+
+### lightgbm_big_chance_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 3 515 | 72 | 64.7 | 0.0184 |
+| 0.0241–0.0323 | 6 176 | 192 | 183.7 | 0.0297 |
+| 0.0323–0.0398 | 1 942 | 62 | 75.2 | 0.0387 |
+| 0.0398–0.0504 | 3 560 | 155 | 170.1 | 0.0478 |
+| 0.0504–0.0658 | 3 604 | 181 | 201.0 | 0.0558 |
+| 0.0658–0.0912 | 2 077 | 116 | 162.0 | 0.0780 |
+| 0.1001–0.1673 | 2 522 | 258 | 269.1 | 0.1067 |
+| 0.1673–0.3148 | 1 985 | 494 | 485.0 | 0.2443 |
+| 0.3148–1.0000 | 2 579 | 1112 | 1143.8 | 0.4435 |
 
 ### lightgbm_recency — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 4 781 | 117 | 97.6 | 0.0204 |
-| 0.0257–0.0327 | 613 | 14 | 19.1 | 0.0311 |
-| 0.0327–0.0370 | 4 455 | 141 | 160.6 | 0.0361 |
-| 0.0370–0.0476 | 2 464 | 111 | 109.7 | 0.0445 |
-| 0.0476–0.0641 | 3 261 | 188 | 189.6 | 0.0581 |
-| 0.0641–0.0905 | 2 639 | 184 | 179.8 | 0.0681 |
-| 0.0905–0.0967 | 1 623 | 149 | 151.1 | 0.0931 |
-| 0.0967–0.1248 | 1 472 | 147 | 166.3 | 0.1130 |
-| 0.1248–0.2292 | 3 139 | 459 | 488.6 | 0.1557 |
-| 0.2292–1.0000 | 3 513 | 1132 | 1199.9 | 0.3416 |
+| 0.0000–0.0241 | 4 822 | 117 | 78.7 | 0.0163 |
+| 0.0241–0.0323 | 2 412 | 60 | 67.7 | 0.0281 |
+| 0.0323–0.0398 | 2 299 | 84 | 82.8 | 0.0360 |
+| 0.0398–0.0504 | 2 959 | 131 | 132.2 | 0.0447 |
+| 0.0504–0.0658 | 2 737 | 160 | 158.5 | 0.0579 |
+| 0.0658–0.0912 | 3 059 | 210 | 236.6 | 0.0773 |
+| 0.0912–0.1001 | 806 | 59 | 77.0 | 0.0955 |
+| 0.1001–0.1673 | 4 086 | 460 | 527.6 | 0.1291 |
+| 0.1673–0.3148 | 2 843 | 597 | 644.2 | 0.2266 |
+| 0.3148–1.0000 | 1 937 | 764 | 871.1 | 0.4497 |
+
+### lightgbm_recency_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 1 776 | 41 | 25.1 | 0.0141 |
+| 0.0241–0.0323 | 3 618 | 90 | 91.6 | 0.0253 |
+| 0.0323–0.0398 | 4 458 | 141 | 160.8 | 0.0361 |
+| 0.0398–0.0504 | 2 465 | 111 | 109.8 | 0.0445 |
+| 0.0504–0.0658 | 4 872 | 290 | 294.0 | 0.0603 |
+| 0.0658–0.0912 | 1 024 | 82 | 75.2 | 0.0735 |
+| 0.0912–0.1001 | 1 756 | 162 | 164.0 | 0.0934 |
+| 0.1001–0.1673 | 2 583 | 274 | 323.0 | 0.1250 |
+| 0.1673–0.3148 | 3 895 | 802 | 832.1 | 0.2136 |
+| 0.3148–1.0000 | 1 513 | 649 | 686.8 | 0.4540 |
 
 ### lightgbm_balanced_diagnostic — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 1 382 | 31 | 18.5 | 0.0134 |
-| 0.0257–0.0327 | 4 752 | 116 | 130.8 | 0.0275 |
-| 0.0327–0.0370 | 3 648 | 121 | 125.3 | 0.0343 |
-| 0.0370–0.0476 | 3 403 | 155 | 154.1 | 0.0453 |
-| 0.0476–0.0641 | 2 926 | 186 | 176.2 | 0.0602 |
-| 0.0641–0.0905 | 1 659 | 115 | 109.5 | 0.0660 |
-| 0.0905–0.0967 | 2 292 | 209 | 208.9 | 0.0912 |
-| 0.0967–0.1248 | 619 | 68 | 68.0 | 0.1098 |
-| 0.1248–0.2292 | 4 266 | 623 | 694.7 | 0.1629 |
-| 0.2292–1.0000 | 3 013 | 1018 | 1083.0 | 0.3594 |
+| 0.0000–0.0241 | 94 | 1 | 1.7 | 0.0176 |
+| 0.0241–0.0323 | 80 | 0 | 2.3 | 0.0282 |
+| 0.0323–0.0398 | 111 | 1 | 4.0 | 0.0360 |
+| 0.0398–0.0504 | 223 | 6 | 10.1 | 0.0452 |
+| 0.0504–0.0658 | 443 | 10 | 26.0 | 0.0587 |
+| 0.0658–0.0912 | 948 | 22 | 74.7 | 0.0788 |
+| 0.0912–0.1001 | 364 | 10 | 34.8 | 0.0957 |
+| 0.1001–0.1673 | 2 991 | 74 | 398.3 | 0.1332 |
+| 0.1673–0.3148 | 7 092 | 254 | 1713.4 | 0.2416 |
+| 0.3148–1.0000 | 15 614 | 2264 | 8790.8 | 0.5630 |
+
+### lightgbm_balanced_diagnostic_calibrated — kova dökümü
+
+| Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
+| --- | --- | --- | --- | --- |
+| 0.0000–0.0241 | 1 380 | 31 | 18.5 | 0.0134 |
+| 0.0241–0.0323 | 4 754 | 116 | 130.8 | 0.0275 |
+| 0.0323–0.0398 | 3 648 | 121 | 125.3 | 0.0343 |
+| 0.0398–0.0504 | 3 485 | 161 | 158.1 | 0.0454 |
+| 0.0504–0.0658 | 3 951 | 260 | 243.6 | 0.0617 |
+| 0.0658–0.0912 | 1 561 | 115 | 130.1 | 0.0833 |
+| 0.0912–0.1001 | 1 283 | 129 | 117.0 | 0.0912 |
+| 0.1001–0.1673 | 2 295 | 235 | 290.6 | 0.1266 |
+| 0.1673–0.3148 | 4 321 | 906 | 939.0 | 0.2173 |
+| 0.3148–1.0000 | 1 282 | 568 | 616.1 | 0.4806 |
 
 ### openplay — kova dökümü
 
 | Aralık | n | Gözlenen gol | Beklenen gol | Ortalama tahmin |
 | --- | --- | --- | --- | --- |
-| 0.0000–0.0257 | 3 698 | 102 | 67.9 | 0.0184 |
-| 0.0257–0.0327 | 1 873 | 67 | 54.8 | 0.0293 |
-| 0.0327–0.0370 | 1 089 | 32 | 37.9 | 0.0348 |
-| 0.0370–0.0476 | 2 570 | 110 | 108.1 | 0.0421 |
-| 0.0476–0.0641 | 3 349 | 127 | 186.7 | 0.0558 |
-| 0.0641–0.0905 | 4 950 | 319 | 377.3 | 0.0762 |
-| 0.0905–0.0967 | 870 | 58 | 81.4 | 0.0935 |
-| 0.0967–0.1248 | 2 986 | 328 | 327.7 | 0.1098 |
-| 0.1248–0.2292 | 4 136 | 675 | 680.7 | 0.1646 |
-| 0.2292–1.0000 | 2 439 | 824 | 936.6 | 0.3840 |
+| 0.0000–0.0241 | 3 235 | 88 | 56.4 | 0.0174 |
+| 0.0241–0.0323 | 2 228 | 76 | 62.8 | 0.0282 |
+| 0.0323–0.0398 | 1 933 | 69 | 69.7 | 0.0360 |
+| 0.0398–0.0504 | 2 409 | 102 | 108.0 | 0.0449 |
+| 0.0504–0.0658 | 3 144 | 115 | 182.6 | 0.0581 |
+| 0.0658–0.0912 | 4 681 | 310 | 362.5 | 0.0774 |
+| 0.0912–0.1001 | 1 219 | 94 | 116.5 | 0.0956 |
+| 0.1001–0.1673 | 4 958 | 639 | 629.5 | 0.1270 |
+| 0.1673–0.3148 | 2 848 | 621 | 635.6 | 0.2232 |
+| 0.3148–1.0000 | 1 305 | 528 | 635.7 | 0.4871 |
 
 ## OpenPlay karşılaştırması
 
 Her iki model aynı satırlarda skorlandı: **27 960** şut. OpenPlay'in `xg`'si olmayan **56** şut karşılaştırmadan düştü (eğitimde kaldılar — hedef `is_goal` ve o dolu).
+
+### Toplam gol mutabakatı
+
+| Model | Toplam tahmin | Gerçekleşen | Fark |
+| --- | --- | --- | --- |
+| baseline_rate | 2704.4 | 2642 | %+2.4 |
+| logistic | 2894.3 | 2642 | %+9.6 |
+| logistic_calibrated | 2765.3 | 2642 | %+4.7 |
+| logistic_big_chance | 2953.6 | 2642 | %+11.8 |
+| logistic_big_chance_calibrated | 2749.7 | 2642 | %+4.1 |
+| lightgbm | 2888.4 | 2642 | %+9.3 |
+| lightgbm_calibrated | 2764.7 | 2642 | %+4.6 |
+| lightgbm_big_chance | 2966.4 | 2642 | %+12.3 |
+| lightgbm_big_chance_calibrated | 2754.6 | 2642 | %+4.3 |
+| lightgbm_recency | 2876.5 | 2642 | %+8.9 |
+| lightgbm_recency_calibrated | 2762.3 | 2642 | %+4.6 |
+| lightgbm_balanced_diagnostic | 11056.1 | 2642 | %+318.5 |
+| lightgbm_balanced_diagnostic_calibrated | 2769.1 | 2642 | %+4.8 |
+| openplay | 2859.3 | 2642 | %+8.2 |
+
+**Bu tablo bizi de bağlıyor, yalnız referansı değil.** OpenPlay'in 2025/26'da golleri fazla tahmin ettiğini söylemek, aynı yönde fazla tahmin eden kendi modellerimizi yazmadan yapılırsa seçici alıntı olur. Yukarıdaki fark kolonu her model için aynı hesapla basılıyor.
+
+**Kalibrasyon üstünlüğü her modelde net değil ve aralıklar bunu söylüyor.** Aşağıdaki modellerin ECE %95 aralığı OpenPlay'in aralığıyla (0.0099–0.0157) çakışıyor, yani onlar için "OpenPlay'i geçtik" demek desteklenmiyor: `logistic`, `logistic_calibrated`, `logistic_big_chance`, `logistic_big_chance_calibrated`, `lightgbm`, `lightgbm_calibrated`, `lightgbm_big_chance`, `lightgbm_recency`, `lightgbm_recency_calibrated`. Çakışmayan modellerde bile ayrışma kıl payı olabilir; nokta tahminlerini aralıklarına bakmadan sıralamak bu raporun yapmadığı şey.
 
 ### Referansın kendisi 12 sezonda
 
@@ -200,40 +325,70 @@ Modelimiz ECE'de OpenPlay'i geçti, **ama bu kolay bir kazanç**: referans bu te
 
 ## Fark analizi
 
-| Boyut | Seviye | n | Bizim ort. | OpenPlay ort. | Gözlenen oran | Kapsam |
-| --- | --- | --- | --- | --- | --- | --- |
-| shot_zone | Box Centre | 10 244 | 0.1291 | 0.1319 | 0.1263 | reported |
-| shot_zone | Box Left | 2 530 | 0.0681 | 0.0757 | 0.0502 | reported |
-| shot_zone | Box Right | 2 341 | 0.0652 | 0.0756 | 0.0534 | reported |
-| shot_zone | Deep Box Left | 303 | 0.0733 | 0.0718 | 0.0825 | reported |
-| shot_zone | Deep Box Right | 309 | 0.0642 | 0.0716 | 0.0777 | reported |
-| shot_zone | Out Of Box Centre | 9 426 | 0.0391 | 0.0372 | 0.0424 | reported |
-| shot_zone | Out Of Box Deep Left | 64 | 0.0799 | 0.0202 | 0.0312 | reported |
-| shot_zone | Out Of Box Deep Right | 37 | 0.0875 | 0.0215 | 0.0541 | reported |
-| shot_zone | Out Of Box Left | 43 | 0.0593 | 0.0130 | 0.0930 | reported |
-| shot_zone | Out Of Box Right | 39 | 0.0591 | 0.0109 | 0.0769 | reported |
-| shot_zone | Small Box Centre | 1 265 | 0.4023 | 0.4394 | 0.3779 | reported |
-| shot_zone | Small Box Left | 650 | 0.1478 | 0.1532 | 0.1077 | reported |
-| shot_zone | Small Box Right | 583 | 0.1458 | 0.1474 | 0.1389 | reported |
-| shot_zone | Thirty Five Plus Centre | 159 | 0.0267 | 0.0050 | 0.0440 | reported |
-| shot_zone | Thirty Five Plus Left | 8 | 0.0344 | 0.0018 | 0.0000 | insufficient |
-| shot_zone | Thirty Five Plus Right | 15 | 0.0418 | 0.0016 | 0.0667 | insufficient |
-| body_part | Head | 5 175 | 0.0990 | 0.1057 | 0.0945 | reported |
-| body_part | Left Foot | 9 313 | 0.0983 | 0.1022 | 0.0915 | reported |
-| body_part | Other Body Part | 91 | 0.1857 | 0.1793 | 0.1868 | reported |
-| body_part | Right Foot | 13 437 | 0.0983 | 0.1004 | 0.0956 | reported |
-| play_pattern | Direct Freekick | 781 | 0.0578 | 0.0270 | 0.0525 | reported |
-| play_pattern | Fast Break | 2 067 | 0.1607 | 0.1724 | 0.1427 | reported |
-| play_pattern | From Corner | 4 677 | 0.0885 | 0.1199 | 0.0898 | reported |
-| play_pattern | Regular Play | 17 597 | 0.0981 | 0.0944 | 0.0946 | reported |
-| play_pattern | Set Piece | 1 786 | 0.0829 | 0.0886 | 0.0756 | reported |
-| play_pattern | Throwin Set Piece | 1 108 | 0.0905 | 0.0991 | 0.0785 | reported |
-| season | 2526 | 28 016 | 0.0987 | 0.1023 | 0.0943 | reported |
-| comp | eng | 9 411 | 0.1061 | 0.1097 | 0.0986 | reported |
-| comp | esp | 9 352 | 0.0963 | 0.0991 | 0.0958 | reported |
-| comp | ita | 9 253 | 0.0937 | 0.0979 | 0.0885 | reported |
+| Boyut | Seviye | n | n (OpenPlay) | Bizim ort. | OpenPlay ort. | Gözlenen oran | Kapsam |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| shot_zone | Box Centre | 10 244 | 10 244 | 0.1291 | 0.1319 | 0.1263 | reported |
+| shot_zone | Box Left | 2 530 | 2 530 | 0.0681 | 0.0757 | 0.0502 | reported |
+| shot_zone | Box Right | 2 341 | 2 341 | 0.0652 | 0.0756 | 0.0534 | reported |
+| shot_zone | Deep Box Left | 303 | 303 | 0.0733 | 0.0718 | 0.0825 | reported |
+| shot_zone | Deep Box Right | 309 | 309 | 0.0642 | 0.0716 | 0.0777 | reported |
+| shot_zone | Out Of Box Centre | 9 426 | 9 426 | 0.0391 | 0.0372 | 0.0424 | reported |
+| shot_zone | Out Of Box Deep Left | 64 | 64 | 0.0799 | 0.0202 | 0.0312 | reported |
+| shot_zone | Out Of Box Deep Right | 37 | 37 | 0.0875 | 0.0215 | 0.0541 | reported |
+| shot_zone | Out Of Box Left | 43 | 43 | 0.0593 | 0.0130 | 0.0930 | reported |
+| shot_zone | Out Of Box Right | 39 | 39 | 0.0591 | 0.0109 | 0.0769 | reported |
+| shot_zone | Small Box Centre | 1 265 | 1 265 | 0.4023 | 0.4394 | 0.3779 | reported |
+| shot_zone | Small Box Left | 650 | 650 | 0.1478 | 0.1532 | 0.1077 | reported |
+| shot_zone | Small Box Right | 583 | 583 | 0.1458 | 0.1474 | 0.1389 | reported |
+| shot_zone | Thirty Five Plus Centre | 159 | 108 | 0.0267 | 0.0050 | 0.0440 | reported |
+| shot_zone | Thirty Five Plus Left | 8 | 6 | 0.0344 | 0.0018 | 0.0000 | insufficient |
+| shot_zone | Thirty Five Plus Right | 15 | 12 | 0.0418 | 0.0016 | 0.0667 | insufficient |
+| body_part | Head | 5 175 | 5 175 | 0.0990 | 0.1057 | 0.0945 | reported |
+| body_part | Left Foot | 9 313 | 9 298 | 0.0983 | 0.1022 | 0.0915 | reported |
+| body_part | Other Body Part | 91 | 91 | 0.1857 | 0.1793 | 0.1868 | reported |
+| body_part | Right Foot | 13 437 | 13 396 | 0.0983 | 0.1004 | 0.0956 | reported |
+| play_pattern | Direct Freekick | 781 | 777 | 0.0578 | 0.0270 | 0.0525 | reported |
+| play_pattern | Fast Break | 2 067 | 2 030 | 0.1607 | 0.1724 | 0.1427 | reported |
+| play_pattern | From Corner | 4 677 | 4 677 | 0.0885 | 0.1199 | 0.0898 | reported |
+| play_pattern | Regular Play | 17 597 | 17 582 | 0.0981 | 0.0944 | 0.0946 | reported |
+| play_pattern | Set Piece | 1 786 | 1 786 | 0.0829 | 0.0886 | 0.0756 | reported |
+| play_pattern | Throwin Set Piece | 1 108 | 1 108 | 0.0905 | 0.0991 | 0.0785 | reported |
+| openplay_decile | D1 0.000-0.023 | 2 796 | 2 796 | 0.0234 | 0.0165 | 0.0272 | reported |
+| openplay_decile | D10 0.212-0.977 | 2 796 | 2 796 | 0.3389 | 0.3632 | 0.3244 | reported |
+| openplay_decile | D2 0.023-0.033 | 2 795 | 2 795 | 0.0311 | 0.0276 | 0.0333 | reported |
+| openplay_decile | D3 0.033-0.044 | 2 797 | 2 797 | 0.0358 | 0.0382 | 0.0354 | reported |
+| openplay_decile | D4 0.044-0.057 | 2 796 | 2 796 | 0.0426 | 0.0503 | 0.0408 | reported |
+| openplay_decile | D5 0.057-0.071 | 2 796 | 2 796 | 0.0526 | 0.0640 | 0.0393 | reported |
+| openplay_decile | D6 0.071-0.085 | 2 795 | 2 795 | 0.0684 | 0.0775 | 0.0755 | reported |
+| openplay_decile | D7 0.085-0.106 | 2 797 | 2 797 | 0.0961 | 0.0953 | 0.0812 | reported |
+| openplay_decile | D8 0.106-0.138 | 2 796 | 2 796 | 0.1262 | 0.1208 | 0.1241 | reported |
+| openplay_decile | D9 0.138-0.212 | 2 796 | 2 796 | 0.1738 | 0.1692 | 0.1638 | reported |
+| openplay_decile | xg yok | 56 | 0 | 0.0225 | 0.0000 | 0.0179 | reported |
+| comp | eng | 9 411 | 9 396 | 0.1061 | 0.1097 | 0.0986 | reported |
+| comp | esp | 9 352 | 9 328 | 0.0963 | 0.0991 | 0.0958 | reported |
+| comp | ita | 9 253 | 9 236 | 0.0937 | 0.0979 | 0.0885 | reported |
 
 `insufficient` işaretli dilimler yorumlanmaz: bu proje 900 dakika ve n < 20 eşiklerinin altında başka hiçbir yerde rapor vermiyor, fark analizi de istisna değil. Sayıları yine de basılıyor, çünkü ne kadar ince olduğunu saklamak eşiği gizlemek olurdu.
+
+### En büyük anlaşmazlıklar
+
+| Bizim | OpenPlay | Gol? | Bölge | Vücut | Örüntü | Mesafe (m) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.909 | 0.007 | evet | Out Of Box Deep Left | Right Foot | From Corner | 33.5 |
+| 0.786 | 0.007 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.4 |
+| 0.556 | 0.006 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.7 |
+| 0.639 | 0.221 | evet | Box Centre | Right Foot | Regular Play | 9.5 |
+| 0.271 | 0.651 | hayır | Small Box Centre | Right Foot | From Corner | 4.2 |
+| 0.615 | 0.245 | hayır | Box Centre | Left Foot | Regular Play | 8.8 |
+| 0.486 | 0.116 | hayır | Box Centre | Left Foot | Regular Play | 15.4 |
+| 0.336 | 0.695 | hayır | Small Box Centre | Right Foot | From Corner | 3.8 |
+| 0.526 | 0.172 | hayır | Box Centre | Right Foot | Regular Play | 12.0 |
+| 0.486 | 0.132 | evet | Box Centre | Left Foot | Regular Play | 12.4 |
+| 0.336 | 0.686 | hayır | Small Box Centre | Left Foot | From Corner | 3.9 |
+| 0.383 | 0.732 | evet | Small Box Centre | Right Foot | From Corner | 3.4 |
+| 0.486 | 0.138 | evet | Box Centre | Right Foot | Regular Play | 14.4 |
+| 0.271 | 0.618 | hayır | Small Box Centre | Right Foot | From Corner | 4.5 |
+| 0.486 | 0.140 | hayır | Box Centre | Right Foot | Regular Play | 14.3 |
 
 ### Lojistik katsayılar ve LightGBM önemleri
 
@@ -311,12 +466,18 @@ Kolonların hepsi 12 sezonda %100 dolu, ama **doluluk dağılım değil**: `is_o
 | Model | Tahmin digest'i |
 | --- | --- |
 | baseline_rate | `dcc3709f760b8ab3eb2670bfb996c4e0` |
-| logistic | `c888a8db12b4a03ff89c64fbf315cdd9` |
-| logistic_big_chance | `f545db1a7b758b40979658ee728fc0eb` |
-| lightgbm | `8fd1bade0fcde4975cce4c463a607ca2` |
-| lightgbm_big_chance | `44e9cff58b027c50636079e3c882762c` |
-| lightgbm_recency | `b3adde5bd6763cd377b294efbc5076d7` |
-| lightgbm_balanced_diagnostic | `e1ff4832b8b60919817e87f8a500db72` |
+| logistic | `a1b404a1863c2b3af51272d10a0e0e46` |
+| logistic_calibrated | `c888a8db12b4a03ff89c64fbf315cdd9` |
+| logistic_big_chance | `e5cf2e8704d59643796cddaffdffc1f4` |
+| logistic_big_chance_calibrated | `f545db1a7b758b40979658ee728fc0eb` |
+| lightgbm | `2c1de76facbaefa9605dde326edf7b51` |
+| lightgbm_calibrated | `8fd1bade0fcde4975cce4c463a607ca2` |
+| lightgbm_big_chance | `3d499bf08788fcc1ebad7db5e90b57a0` |
+| lightgbm_big_chance_calibrated | `44e9cff58b027c50636079e3c882762c` |
+| lightgbm_recency | `9b7e160439587ff3f4ae503241bb98b5` |
+| lightgbm_recency_calibrated | `b3adde5bd6763cd377b294efbc5076d7` |
+| lightgbm_balanced_diagnostic | `03a142afbbfe1804816ddd4f8fb05daa` |
+| lightgbm_balanced_diagnostic_calibrated | `e1ff4832b8b60919817e87f8a500db72` |
 
 LightGBM determinizm ayarları: `{'deterministic': True, 'force_row_wise': True, 'num_threads': 4}`
 
@@ -327,7 +488,7 @@ Taranan grid:
 - `{'n_estimators': 800, 'num_leaves': 31, 'learning_rate': 0.02, 'min_child_samples': 50}`
 - `{'n_estimators': 800, 'num_leaves': 63, 'learning_rate': 0.02, 'min_child_samples': 200}`
 
-Tahminlerin veritabanına yazılması: **written** (28016 satır, model `lightgbm`, sürüm `d6bf296-5251a2c4088c`).
+Tahminlerin veritabanına yazılması: **written** (28016 satır, model `lightgbm_calibrated`, sürüm `1c15cc1-5251a2c4088c`). Yetim satır: 0.
 
 ## Sınırlamalar
 
