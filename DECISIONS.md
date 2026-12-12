@@ -1504,6 +1504,6 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **İlk süre ölçümüm yüklü bir makinede alındı ve düzeltildi.** 3 052,7 sn yazmıştım; o koşu arka planda tam veritabanı süitiyle yarışıyordu. Temiz koşu **538,4 sn** ve her sayıyı birebir yeniden üretti. Üç docstring'de duran "~51 dakika" rakamı savunulmadı, düzeltildi. Süreyi yiyen şey bootstrap değil (ölçüldü: 8,11 ms/tur, toplam ~30 sn) **16 LightGBM fit'i** (4 grid adayı × 4 fit) 253 550 × 48 üzerinde — plan incelemesinde "LightGBM grid süresi ölçülmedi" diye işaretlenen kalem baskın çıktı.
 
-**1 023 birim + 286 veritabanı testi yeşil** (Gün 17: 922 + 275).
+**1 028 birim + 287 veritabanı testi yeşil** (Gün 17: 922 + 275).
 
 **Veritabanı süiti bir bakım adımı gerektirdi, ve bu Gün 18'in kusuru değil.** İlk tam koşuda `test_scouting_similarity_db.py::test_query_completes_under_200ms` düştü (medyan 234 ms; testin kendi docstring'i bu makinede medyanı 156 ms, p95'i 219 ms ölçmüş). Sebep ölçüldü: `pg_stat_user_tables`'a göre `player_vectors`'da 72 ölü tuple var ve `last_autovacuum` ile `last_autoanalyze` **NULL** — tablo hiç bakım görmemiş. `-m db` süitindeki vektör testleri geri alınan transaction'larla yazıyor, ve geri alınan yazma da ölü tuple bırakıyor. `vacuum analyze football.player_vectors` sonrası test anında geçti ve süit **286/286** yeşil oldu. Gün 18'in değişiklikleri benzerlik sorgusuna dokunmuyor; bulgu rapor edildi, çözümü `make build-vectors`'a ait ve ayrı bir iş olarak ayrıldı.
