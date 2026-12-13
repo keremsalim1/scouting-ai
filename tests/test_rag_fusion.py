@@ -7,12 +7,29 @@ import pytest
 from football_ai.rag.fusion import fuse
 from football_ai.rag.search import Hit
 
+# Deterministic, injective chunk ids.
+#
+# This was `abs(hash(doc_id)) % 10_000`, and it made CI red roughly one run in
+# fifty. Python randomises string hashing per process (PYTHONHASHSEED), and
+# `fusion.fuse` keys candidates by `chunk_id`, so whenever two of the twenty
+# hits that reach fusion (`dense_candidates: 20`) landed on the same bucket the
+# fused list silently lost one and the reranker saw 19 instead of 20.
+# Reproduced exactly with PYTHONHASHSEED=151: `assert 19 == 20`.
+#
+# A counter is injective by construction, so the collision is impossible rather
+# than improbable.
+_CHUNK_IDS: dict[str, int] = {}
+
+
+def _chunk_id(doc_id: str) -> int:
+    return _CHUNK_IDS.setdefault(doc_id, len(_CHUNK_IDS) + 1)
+
 
 def _hit(rank: int, doc_id: str, score: float = 0.5) -> Hit:
     # chunk_id derives from doc_id so the same chunk is recognised across the
     # two lists, exactly as the real rows are matched by primary key.
     return Hit(
-        chunk_id=abs(hash(doc_id)) % 10_000,
+        chunk_id=_chunk_id(doc_id),
         doc_id=doc_id,
         chunk_index=0,
         topic="shooting",

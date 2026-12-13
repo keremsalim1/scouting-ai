@@ -12,6 +12,7 @@ one place a literal string is asserted is where the standard fixes the text.
 from __future__ import annotations
 
 import sys
+import zlib
 
 import numpy as np
 import pytest
@@ -31,7 +32,9 @@ from football_ai.ml.xg.tracking import log_run
 
 
 def _score(name: str, *, ece: float):
-    rng = np.random.default_rng(abs(hash(name)) % 1_000)
+    # Not `hash(name)`: Python randomises string hashing per process, so the
+    # fixture would carry different numbers from run to run. crc32 is stable.
+    rng = np.random.default_rng(zlib.crc32(name.encode()) % 1_000)
     truth = (rng.uniform(size=400) < 0.1).astype(int)
     prob = np.clip(rng.uniform(0.01, 0.4, 400) + ece, 0.001, 0.999)
     return score_model(

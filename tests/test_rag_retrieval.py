@@ -19,9 +19,27 @@ def _cfg(**overrides: Any) -> RagConfig:
     return dataclasses.replace(load_config(), **overrides)
 
 
+# Deterministic, injective chunk ids.
+#
+# This was `abs(hash(doc_id)) % 10_000`, and it made CI red roughly one run in
+# fifty. Python randomises string hashing per process (PYTHONHASHSEED), and
+# `fusion.fuse` keys candidates by `chunk_id`, so whenever two of the twenty
+# hits that reach fusion (`dense_candidates: 20`) landed on the same bucket the
+# fused list silently lost one and the reranker saw 19 instead of 20.
+# Reproduced exactly with PYTHONHASHSEED=151: `assert 19 == 20`.
+#
+# A counter is injective by construction, so the collision is impossible rather
+# than improbable.
+_CHUNK_IDS: dict[str, int] = {}
+
+
+def _chunk_id(doc_id: str) -> int:
+    return _CHUNK_IDS.setdefault(doc_id, len(_CHUNK_IDS) + 1)
+
+
 def _hit(rank: int, doc_id: str, score: float = 0.9) -> Hit:
     return Hit(
-        chunk_id=abs(hash(doc_id)) % 10_000,
+        chunk_id=_chunk_id(doc_id),
         doc_id=doc_id,
         chunk_index=0,
         topic="shooting",
@@ -248,3 +266,20 @@ def test_reranker_sees_only_rerank_candidates_not_every_fused_row(fake_search):
         config=_cfg(rerank_candidates=20),
     )
     assert seen["n"] == 20
+
+
+def test_chunk_ids_are_injective_so_fusion_cannot_silently_lose_a_candidate():
+    """The guard for the bug that made CI red about one run in fifty.
+
+    `_hit` used to derive `chunk_id` from `abs(hash(doc_id)) % 10_000`. Python
+    randomises string hashing per process, and `fusion.fuse` keys by
+    `chunk_id`, so a collision among the twenty hits that reach fusion
+    (`dense_candidates: 20`) silently merged two candidates and the reranker
+    saw 19. Reproduced with PYTHONHASHSEED=151.
+
+    Asserting injectivity here makes that a compile-time property of the
+    fixture rather than a 1.9%-per-process coin flip.
+    """
+    ids = [_chunk_id(f"collision-probe-{i}") for i in range(200)]
+    assert len(set(ids)) == len(ids)
+    assert _chunk_id("collision-probe-0") == ids[0]
