@@ -33,6 +33,12 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 COPY src/ src/
 COPY config/ config/
 COPY kb/ kb/
+# README.md is not documentation here, it is a build input: pyproject.toml
+# declares `readme = "README.md"`, so the second `uv sync` (which installs the
+# project itself, not just its dependencies) fails with "failed to open file
+# /app/README.md" without it. The first CI run caught this; the local build
+# never reached this layer, because it died downloading torch.
+COPY README.md ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-dev
 

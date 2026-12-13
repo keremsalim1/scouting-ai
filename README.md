@@ -25,9 +25,38 @@ Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 Source: **openplay (Noah Bair)**, release `data-v0.1.0`, licensed
 [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Raw parquet/csv files are never committed. The `openplay` package downloads
-them on first use, verifies SHA-256 against `checksums.json` and caches them
-locally (`%LOCALAPPDATA%\openplay\cache\data-v0.1.0` on Windows).
+> **The upstream data repository is gone.** `nlbair/openplay` started returning
+> HTTP 404 on 2026-12-13 and still does; the package repository
+> (`nlbair/openplay-py`) is unaffected. The `openplay` package's own download
+> path therefore fails on any machine without a pre-existing cache. This repo
+> keeps an **archived mirror** of the 13 files the project reads, verified
+> SHA-256 against upstream's own `checksums.json` before publishing (13/13
+> match). CC-BY 4.0 permits the redistribution. See D-046.
+
+```bash
+mkdir -p data/openplay
+gh release download openplay-data-v0.1.0 --repo keremsalim1/scouting-ai --dir data/openplay
+make verify-data          # sha256 against the archive's own checksums.json
+export OPENPLAY_DATA_DIR=data/openplay   # PowerShell: $env:OPENPLAY_DATA_DIR="data/openplay"
+make setup
+```
+
+Raw parquet/csv files are never committed (`/data/` and `*.parquet` are
+gitignored); the mirror is a release asset, not git history. The archive holds
+13 of upstream's 140 files — the other 127 (other competitions and seasons,
+`team_match_stats`, `formations`, `cards`, `DATA_DICTIONARY.md`,
+`qualifier_dictionary.csv`) were never fetched by this project and are **not
+recoverable**.
+
+**Run `make verify-data` after downloading, and treat it as required rather
+than cautious.** `OPENPLAY_DATA_DIR` is a short circuit, not a fallback:
+`openplay._data.fetch()` reads straight from the directory and skips
+`checksums()` and `_download()` entirely — no network request, but **no hash
+check either**, only an existence check. An interrupted download leaves
+truncated files with every filename present (measured: `shots.parquet` at
+1,327,104 bytes instead of 24,195,178), which ETL would then read as a
+half-written parquet — crashing somewhere confusing, or loading fewer rows and
+looking successful.
 
 Facts worth knowing before writing queries:
 
@@ -89,6 +118,7 @@ Run `make help` for the current list.
 | `make etl-bench` | measure `COPY` against `pandas.to_sql` |
 | `make counts` | row counts per table |
 | `make validate` | regenerate the data validation report and findings |
+| `make verify-data` | sha256-check a local OpenPlay data dir against the archive's own checksums (no network) |
 | `make ask Q="..."` | natural-language question (needs an LLM key) |
 | `make schema-prompt` | print the schema description the model is given |
 | `make llm-models` | list the models your API key can actually reach |

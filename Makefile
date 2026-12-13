@@ -20,7 +20,8 @@ PSQL_DB ?= football
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
         xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold \
-        eval-sql-attacks eval-sql-fast eval-rag-fast agent-smoke-fast ci-gate image
+        eval-sql-attacks eval-sql-fast eval-rag-fast agent-smoke-fast ci-gate image \
+        verify-data
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -36,6 +37,7 @@ help:
 	@echo "schema-prompt   print the schema description the model is given"
 	@echo "llm-models list the models your API key can actually reach"
 	@echo "validate   regenerate the data validation report and findings"
+	@echo "verify-data     sha256-check a local OpenPlay data dir (DATA_DIR=..., no network)"
 	@echo "build-vectors   build similarity vectors into pgvector (needs a loaded db)"
 	@echo "eval-similarity position consistency for all three weightings (needs vectors)"
 	@echo "eval-sql        40-question text-to-SQL benchmark (needs an LLM key + loaded db)"
@@ -108,6 +110,14 @@ llm-models:
 validate:
 	$(UV) run python scripts/validate_openplay.py reports
 	$(UV) run python scripts/explore_day1.py
+
+# Day 20/D-046. Checks a local OPENPLAY_DATA_DIR against upstream's own
+# checksums.json, which ships inside the archive - so no network. Exists
+# because an interrupted `gh release download` leaves truncated files with
+# every filename present, and openplay's data-dir path does not hash them.
+DATA_DIR ?= data/openplay
+verify-data:
+	$(UV) run python scripts/verify_openplay_data.py --dir $(DATA_DIR)
 
 # The benchmark itself is local: it needs an API key and a loaded database, and
 # a provider 503 must never turn a pull request red. CI runs eval-sql-gold.
