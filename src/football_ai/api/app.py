@@ -37,7 +37,8 @@ import matplotlib
 matplotlib.use("Agg")
 
 import psycopg
-from fastapi import FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi.security import APIKeyHeader
 from psycopg.rows import dict_row
 
 from football_ai.agents.config import load as load_agent_config
@@ -46,7 +47,6 @@ from football_ai.agents.llm import ToolCallingUnsupported
 from football_ai.agents.state import AgentRun
 from football_ai.agents.tools import ToolContext
 from football_ai.api.deps import (
-    CatalogConn,
     CompCode,
     Models,
     OptionalCompCode,
@@ -63,6 +63,7 @@ from football_ai.api.models import (
     SqlRequest,
     SqlResponse,
 )
+from football_ai.api.security import API_KEY_HEADER, RequestProtection, SecuritySettings
 from football_ai.metrics import load as load_metrics
 from football_ai.rag.config import VALID_MODES
 from football_ai.rag.retrieval import MethodologySearchResult, methodology_search
@@ -90,7 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app() -> FastAPI:
+def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
     app = FastAPI(
         title=TITLE,
         version="0.2.0",
@@ -100,6 +101,10 @@ def create_app() -> FastAPI:
         ),
         lifespan=lifespan,
     )
+    app.add_middleware(RequestProtection, settings=security)
+    # Middleware enforces the key before body parsing. The dependency
+    # advertises the same header to OpenAPI and Swagger UI.
+    api_key_docs = [Depends(APIKeyHeader(name=API_KEY_HEADER, auto_error=False))]
 
     @app.get("/health", response_model=HealthResponse, tags=["ops"])
     def health(conn: ReadOnlyConn, cache: Models) -> HealthResponse:
@@ -124,16 +129,15 @@ def create_app() -> FastAPI:
             reranker_loaded=cache.reranker_loaded,
         )
 
-    @app.post("/sql", response_model=SqlResponse, tags=["sql"])
+    @app.post("/sql", response_model=SqlResponse, tags=["sql"], dependencies=api_key_docs)
     def sql(
         payload: SqlRequest,
         read_conn: ReadOnlyConn,
-        describe_conn: CatalogConn,
     ) -> SqlResponse:
         """Natural language in, guarded SELECT out, rows back.
 
-        Two connections, two privilege levels: the schema description needs
-        the catalog, the generated query must not be able to write.
+        The read-only role can describe every allowed relation and execute
+        the guarded query on the same connection.
         """
         row_limit = max_sql_rows()
         client = generate.LiteLLMClient()
@@ -142,7 +146,6 @@ def create_app() -> FastAPI:
             result, rows, columns = generate.run(
                 payload.question,
                 read_conn=read_conn,
-                describe_conn=describe_conn,
                 client=client,
                 max_rows=row_limit,
             )
@@ -177,7 +180,12 @@ def create_app() -> FastAPI:
             elapsed_s=round(elapsed, 3),
         )
 
-    @app.get("/players", response_model=list[PlayerHit], tags=["scouting"])
+    @app.get(
+        "/players",
+        response_model=list[PlayerHit],
+        tags=["scouting"],
+        dependencies=api_key_docs,
+    )
     def players(
         conn: ReadOnlyConn,
         comp: OptionalCompCode,
@@ -221,6 +229,7 @@ def create_app() -> FastAPI:
         "/players/{player_id}/profile",
         response_model=PlayerProfile,
         tags=["scouting"],
+        dependencies=api_key_docs,
     )
     def profile(
         conn: ReadOnlyConn,
@@ -239,6 +248,7 @@ def create_app() -> FastAPI:
         "/players/{player_id}/similar",
         response_model=SimilarityResult,
         tags=["scouting"],
+        dependencies=api_key_docs,
     )
     def similar(
         conn: ReadOnlyConn,
@@ -270,6 +280,7 @@ def create_app() -> FastAPI:
         "/players/{player_id}/xg",
         response_model=XgAnalysis,
         tags=["scouting"],
+        dependencies=api_key_docs,
     )
     def xg(
         conn: ReadOnlyConn,
@@ -299,6 +310,7 @@ def create_app() -> FastAPI:
         "/players/{player_id}/report",
         response_model=ScoutingReport,
         tags=["scouting"],
+        dependencies=api_key_docs,
     )
     def report(
         conn: ReadOnlyConn,
@@ -349,7 +361,12 @@ def create_app() -> FastAPI:
             # is one request away without the flag.
             raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    @app.post("/kb/ask", response_model=MethodologySearchResult, tags=["rag"])
+    @app.post(
+        "/kb/ask",
+        response_model=MethodologySearchResult,
+        tags=["rag"],
+        dependencies=api_key_docs,
+    )
     def kb_ask(payload: KbRequest, conn: ReadOnlyConn, cache: Models) -> MethodologySearchResult:
         """Day 10's retrieval: cited passages, or a measured silence.
 
@@ -379,11 +396,10 @@ def create_app() -> FastAPI:
         except TextSearchConfigMismatchError as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-    @app.post("/agent", response_model=AgentRun, tags=["agent"])
+    @app.post("/agent", response_model=AgentRun, tags=["agent"], dependencies=api_key_docs)
     def agent(
         payload: AgentRequest,
         read_conn: ReadOnlyConn,
-        describe_conn: CatalogConn,
         cache: Models,
         season: SeasonCode,
     ) -> AgentRun:
@@ -402,7 +418,6 @@ def create_app() -> FastAPI:
         """
         ctx = ToolContext(
             read_conn=read_conn,
-            catalog_conn=describe_conn,
             season=season,
             config=load_agent_config(),
             # Wrapped rather than resolved: `cache.embed_fn()` builds bge-m3

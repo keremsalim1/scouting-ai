@@ -1,14 +1,12 @@
 """Settings, connections and the two model singletons.
 
-Three things live here because all three are about *lifetime*, not logic:
+The dependencies here manage resource lifetimes:
 
 * **Connections are per request and short-lived.** A profile call is ~330 ms
   and the queries are read-only, so a pool buys nothing we can measure while
   adding a second thing that can be mis-shared across threads.
-* **Two privilege levels, kept in separate dependencies.** Describing the
-  schema needs the catalog (`football_etl`); running generated SQL must never
-  have write access (`football_ro`). This is the day-5 posture restated: the
-  guard is the first line of defence, the role is the one that holds (D-013).
+* **The API connects as `football_ro`.** That role can describe the schema
+  and run generated SQL. Owner credentials are reserved for maintenance.
 * **The embedding and reranking models are process-wide and lazy.** Together
   they are ~600 MB. Building them per request would make `/kb/ask` unusable;
   building them at import time would make `--help`, the unit tests and the
@@ -26,7 +24,7 @@ from typing import Annotated, Any
 import psycopg
 from fastapi import Depends, HTTPException, Query, Request
 
-from football_ai.data.db import connect, etl_dsn, load_env, readonly_dsn
+from football_ai.data.db import connect, load_env, readonly_dsn
 from football_ai.naming import (
     UnknownCompetitionError,
     UnknownSeasonError,
@@ -104,12 +102,6 @@ def readonly_conn() -> Iterator[psycopg.Connection]:
     yield from _open(readonly_dsn(), autocommit=True)
 
 
-def catalog_conn() -> Iterator[psycopg.Connection]:
-    """Owner connection, used only to describe the schema for the prompt."""
-    load_env()
-    yield from _open(etl_dsn(), autocommit=True)
-
-
 def models(request: Request) -> ModelCache:
     return request.app.state.models
 
@@ -164,5 +156,4 @@ ReadOnlyConn = Annotated[psycopg.Connection, Depends(readonly_conn)]
 CompCode = Annotated[str, Depends(comp_code)]
 OptionalCompCode = Annotated[str | None, Depends(optional_comp_code)]
 SeasonCode = Annotated[str, Depends(season_code)]
-CatalogConn = Annotated[psycopg.Connection, Depends(catalog_conn)]
 Models = Annotated[ModelCache, Depends(models)]

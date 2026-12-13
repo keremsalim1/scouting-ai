@@ -14,6 +14,9 @@ from typing import Any
 
 import httpx
 
+from football_ai.api.security import API_KEY_ENV, API_KEY_HEADER
+from football_ai.data.db import load_env
+
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 
 # Long enough for `hybrid_rerank` on CPU, which day 10 measured at 10.8-35.3 s.
@@ -49,10 +52,16 @@ def _explain(response: httpx.Response) -> str:
         tools = ", ".join(detail.get("tools_used", [])) or "yok"
         detail = f"{message} (çağrılan araçlar: {tools})"
 
+    if response.status_code == 429 and response.headers.get("Retry-After"):
+        seconds = response.headers["Retry-After"]
+        return f"API istek sınırına ulaşıldı. {seconds} saniye sonra tekrar deneyin."
+
     prefix = {
         400: "İstek reddedildi",
+        401: f"API anahtarı eksik veya geçersiz. {API_KEY_ENV} ayarını kontrol edin",
         404: "Bulunamadı",
         409: "Ajan adım bütçesini tüketti",
+        413: "İstek gövdesi boyut sınırını aştı",
         422: "Bu soru bu veriyle cevaplanamaz",
         429: "LLM kotası tükendi",
         502: "LLM sağlayıcısı cevap vermedi",
@@ -71,10 +80,13 @@ def request(
     client: httpx.Client | None = None,
 ) -> Any:
     """One call, one place where transport failures become ApiError."""
+    load_env()
+    key = os.environ.get(API_KEY_ENV) if path != "/health" else None
+    headers = {API_KEY_HEADER: key} if key else None
     owned = client is None
     http = client or httpx.Client(base_url=base_url(), timeout=timeout or DEFAULT_TIMEOUT_S)
     try:
-        response = http.request(method, path, params=params, json=json)
+        response = http.request(method, path, params=params, json=json, headers=headers)
     except httpx.ConnectError as exc:
         raise ApiError(f"API'ye ulaşılamıyor ({base_url()}). Başlat: make api") from exc
     except httpx.TimeoutException as exc:

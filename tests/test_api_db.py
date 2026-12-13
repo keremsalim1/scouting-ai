@@ -29,6 +29,7 @@ from fastapi.testclient import TestClient
 
 from football_ai.api import deps
 from football_ai.api.app import create_app
+from football_ai.api.security import API_KEY_HEADER, SecuritySettings
 from football_ai.data.db import connect, etl_dsn, readonly_dsn
 from football_ai.sql_agent import generate
 
@@ -88,9 +89,10 @@ def client() -> Iterator[TestClient]:
     except psycopg.OperationalError as exc:  # pragma: no cover - env dependent
         pytest.skip(f"no read-only access: {exc}")
 
-    app = create_app()
+    settings = SecuritySettings(api_key="test-api-key")
+    app = create_app(security=settings)
     app.dependency_overrides[deps.models] = StubModels
-    with TestClient(app) as test_client:
+    with TestClient(app, headers={API_KEY_HEADER: settings.api_key}) as test_client:
         yield test_client
 
 
@@ -441,6 +443,9 @@ def test_sql_end_to_end_executes_the_generated_query(
             return f"```sql\n{sql}\n```"
 
     monkeypatch.setattr(generate, "LiteLLMClient", StubClient)
+    monkeypatch.setattr(generate, "_schema_cache", {})
+    monkeypatch.setenv("POSTGRES_USER", "")
+    monkeypatch.setenv("POSTGRES_PASSWORD", "")
     response = client.post("/sql", json={"question": "en çok gol atan 3 oyuncu"})
     assert response.status_code == 200
     body = response.json()

@@ -21,6 +21,7 @@ from football_ai.agents.state import AgentRun, ToolCallRecord
 from football_ai.api import deps
 from football_ai.api.app import create_app
 from football_ai.api.models import AgentRequest, SqlRequest, SqlResponse
+from football_ai.api.security import API_KEY_HEADER, SecuritySettings
 from football_ai.naming import normalize_season
 from football_ai.rag.retrieval import MethodologySearchResult
 from football_ai.scouting import profile as profile_mod
@@ -128,12 +129,12 @@ class FakeModels:
 
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app()
+    settings = SecuritySettings(api_key="test-api-key")
+    app = create_app(security=settings)
     conn = FakeConn()
     app.dependency_overrides[deps.readonly_conn] = lambda: conn
-    app.dependency_overrides[deps.catalog_conn] = lambda: conn
     app.dependency_overrides[deps.models] = FakeModels
-    with TestClient(app) as test_client:
+    with TestClient(app, headers={API_KEY_HEADER: settings.api_key}) as test_client:
         yield test_client
 
 

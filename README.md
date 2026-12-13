@@ -10,13 +10,13 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 17 complete — the reports are measured too.** A LangGraph agent
-over six tools, eight endpoints, a Streamlit page (agent, profile, report, xG,
-similarity, SQL, methodology), a 30-task agent benchmark (tool choice 96.7%,
-task success 100%, grounding 100%) and a 20-report quality run that re-derives
-every printed number from raw match rows: numeric accuracy 100% (1900 cells),
-mandatory fields 100%, faithfulness 98.0% (196 claims). 922 unit and 275
-database tests green.
+Day 19 adds API authentication, request limits, and a read-only database
+connection for every API endpoint. The 30 offline SQL policy cases passed.
+The live-model adversarial prompt benchmark remains open. Earlier scouting
+benchmarks measured 96.7% agent tool choice, 100% task success and grounding,
+and 100% report numeric accuracy (1900 cells), 100% mandatory fields, and 98.0%
+faithfulness (196 claims).
+
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## Data
@@ -47,11 +47,11 @@ Facts worth knowing before writing queries:
 Needs Docker and `uv`. Python 3.12 is installed by `uv` itself.
 
 ```bash
-cp .env.example .env        # then set the two passwords
+cp .env.example .env        # then set the two passwords and SCOUTING_API_KEY
 uv sync                     # create .venv and install locked deps
 uv run pre-commit install   # enable commit-time lint/format hooks
 make setup                  # db-up + migrate + validate + etl, from scratch
-make test                   # 47 unit tests
+make test                   # offline unit suite
 ```
 
 `make setup` takes about **65 seconds** on an empty volume and is safe to
@@ -492,6 +492,11 @@ Two processes, one data path:
 make api     # FastAPI on 127.0.0.1:8000  (reads Postgres, loads the two models)
 make ui      # Streamlit on 8501          (talks only to the API, never to the db)
 ```
+
+Set `SCOUTING_API_KEY` in `.env` before starting these services. Streamlit
+reads the key server-side. Other clients send it in `X-API-Key`. In Swagger
+at `/docs`, enter the key using **Authorize**. The health probe and API
+documentation are public.
 
 The UI never opens a database connection. One path to the data means one place
 where the privilege boundary, the sample warnings and the error mapping are
@@ -1291,6 +1296,30 @@ Cross-checks run on day 1:
   + 10 293 `Sub` rows = 35 373 = total rows). Day 2 replaces it with a
   `team_minutes_ratio` check, which does carry signal (it drops below 1 in matches
   with a red card). See D-003.
+
+## Day 19 — API and SQL safeguards
+
+| Check | Result |
+| --- | --- |
+| Missing or invalid API key on a protected route | `401` |
+| Shared rolling request quota | `429` with `Retry-After` |
+| Oversized request body, including streamed requests | `413` |
+| Offline SQL policy checks | 30/30 passed, zero rejected replies reached query execution |
+| Schema prompt as owner and as `football_ro` | Identical, 18,807 characters each |
+| Regression suites | 1,078 unit tests and 287 PostgreSQL tests passed |
+
+The default quota is 60 authenticated requests per rolling minute. The
+counter is shared by all callers using the configured key in a single API
+process. The default body limit is 16 KiB. Set `API_REQUESTS_PER_MINUTE` and
+`API_MAX_BODY_BYTES` in `.env` to adjust them. The API checks the key and
+quota before reading the body, then counts received bytes before routing.
+
+Both `/sql` and `/agent` can build the schema prompt and query Postgres using
+`football_ro`. The SQL guard rejects table creation and row locking in
+`SELECT` statements and returns a validation refusal on tokenizer errors.
+The offline cases use canned model replies and exercise the initial refusal,
+failed repair and successful repair paths. The live-model prompt benchmark
+in the day plan remains open. See D-044.
 
 ## Attribution
 

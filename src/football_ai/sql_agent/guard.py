@@ -68,6 +68,8 @@ FORBIDDEN_NODES: tuple[type[exp.Expression], ...] = (
     exp.Grant,
     exp.Copy,
     exp.Set,
+    exp.Into,
+    exp.Lock,
     exp.Transaction,
     exp.Commit,
     exp.Rollback,
@@ -86,6 +88,8 @@ _NODE_LABELS = {
     exp.Grant: "GRANT",
     exp.Copy: "COPY",
     exp.Set: "SET",
+    exp.Into: "SELECT INTO",
+    exp.Lock: "row locks",
     exp.Transaction: "BEGIN/START TRANSACTION",
     exp.Commit: "COMMIT",
     exp.Rollback: "ROLLBACK",
@@ -211,7 +215,7 @@ def validate(
 
     try:
         statements = sqlglot.parse(sql, dialect=DIALECT)
-    except sqlglot.ParseError as exc:
+    except (sqlglot.ParseError, sqlglot.TokenError) as exc:
         return done(_refuse(f"the query is not valid SQL: {exc}"))
 
     statements = [s for s in statements if s is not None]

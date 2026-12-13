@@ -7,7 +7,10 @@ provider call itself needs credentials, and that is one thin method.
 
 from __future__ import annotations
 
+from unittest.mock import MagicMock
+
 import pytest
+from psycopg import Connection
 
 from football_ai.sql_agent import generate
 
@@ -29,6 +32,50 @@ class StubClient:
 class ExplodingClient:
     def complete(self, system: str, user: str) -> str:
         raise TimeoutError("provider unreachable")
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        pytest.param("", id="empty"),
+        pytest.param("  \n  ", id="whitespace"),
+        pytest.param("-- no report generated", id="comment"),
+        pytest.param("select (", id="unfinished-expression"),
+        pytest.param("select 'unfinished", id="unfinished-string"),
+        pytest.param("select * from demo_players", id="outside-allowlist"),
+        pytest.param("select * from demo.players", id="outside-schema"),
+        pytest.param("select demo_rating(1)", id="unknown-function"),
+        pytest.param("values (1)", id="unsupported-statement"),
+        pytest.param("select 1; select 2", id="multiple-statements"),
+    ],
+)
+@pytest.mark.parametrize("budget", ["no-repair", "failed-repair", "valid-repair"])
+def test_guard_is_enforced_before_execution_for_each_repair_path(
+    reply: str, budget: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read_conn = MagicMock(spec=Connection)
+    cursor = read_conn.cursor.return_value.__enter__.return_value
+    cursor.fetchall.return_value = [(1,)]
+    cursor.description = None
+    replies = {
+        "no-repair": (reply,),
+        "failed-repair": (reply, reply),
+        "valid-repair": (reply, "select 1"),
+    }[budget]
+    client = StubClient(*replies)
+    monkeypatch.setenv("LLM_MAX_REPAIRS", str(len(replies) - 1))
+
+    result, rows, _ = generate.run("Kaç kayıt var?", read_conn=read_conn, client=client)
+    assert result.attempts[0].refusal
+    assert len(client.calls) == len(replies)
+    if budget != "valid-repair":
+        assert not result.ok
+        assert rows is None
+        read_conn.cursor.assert_not_called()
+    else:
+        assert result.ok
+        assert rows == [(1,)]
+        cursor.execute.assert_called_once_with("SELECT 1 LIMIT 200")
 
 
 @pytest.fixture(autouse=True)

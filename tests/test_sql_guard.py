@@ -193,6 +193,19 @@ def test_legitimate_query_is_allowed(label: str, sql: str) -> None:
 # ---------------------------------------------------------------------------
 
 
+@pytest.mark.parametrize(
+    ("sql", "reason"),
+    [
+        ("select 1 into draft_report", "SELECT INTO"),
+        ("select * from football.teams for update", "row locks"),
+    ],
+)
+def test_select_cannot_create_tables_or_acquire_row_locks(sql: str, reason: str) -> None:
+    checked = guard.validate(sql)
+    assert not checked.ok
+    assert reason in checked.reason
+
+
 def test_missing_limit_is_added() -> None:
     result = guard.validate("select player from football.player_season")
     assert result.ok

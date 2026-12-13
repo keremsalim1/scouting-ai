@@ -380,6 +380,13 @@ Gerekçe D-043. `run_pipeline()` → `XgModelRun` (Pydantic). `src/football_ai/m
 - **Gerçek parquet `Categorical` saklıyor ve bunu yalnız `-m data` testi yakaladı.** `fillna("none")` yeni kategori eklemeye çalışıp `TypeError` atıyor; sentetik fixture'lar `object` dtype olduğu için birim testler geçmişti. Sentetik + gerçek veri testlerini birlikte tutmanın bedeli bu kusurla ödendi.
 - **İlk süre ölçümüm yüklü makinedeydi, düzeltildi:** 3 052,7 sn → **538,4 sn** ve ikinci koşu her sayıyı birebir yeniden üretti (determinizm bayrakları çalışıyor). Süreyi yiyen bootstrap değil (8,11 ms/tur, ~30 sn), **16 LightGBM fit'i** — plan incelemesinde "ölçülmedi" diye işaretlenen kalem baskın çıktı.
 
+## API ve SQL güvenliği (Gün 19)
+
+- Korunan API uçları `SCOUTING_API_KEY` değerini `X-API-Key` başlığında bekler. Streamlit anahtarı sunucu tarafında okur. Sağlık ucu ve dokümantasyon açık.
+- Paylaşılan anahtar için süreç başına varsayılan **60 istek / 60 saniye**. Gövde sınırı **16 KiB**, uzunluk başlığı olmayan akış dahil. Aşımda sırasıyla 429 ve 413.
+- API yalnızca `football_ro` kullanır. Bu rol ile yazma yetkili rol, canlı PostgreSQL'de birebir aynı şema açıklamasını üretti. Gerekçeler D-044.
+- 30 çevrimdışı SQL vakası geçti. Canlı modelle saldırgan prompt ölçümü açık olduğu için Gün 19 kabul listesi kısmen tamamlandı.
+
 ## Durum
 - [x] Gün 0: plan onaylandı
 - [x] Gün 1: OpenPlay doğrulama — 3 ligde tüm kontroller `pass`

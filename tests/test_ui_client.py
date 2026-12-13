@@ -45,6 +45,25 @@ def _client(handler) -> httpx.Client:
     return httpx.Client(transport=httpx.MockTransport(handler), base_url="http://test")
 
 
+def test_server_side_client_sends_the_shared_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("SCOUTING_API_KEY", "test-api-key")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.headers.get("X-API-Key") == "test-api-key"
+        return httpx.Response(200, json={})
+
+    with _client(handler) as client:
+        assert ui_client.ask_sql("Kaç oyuncu var?", client=client) == {}
+
+
+def test_api_rate_limit_displays_the_retry_time() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, headers={"Retry-After": "40"}, json={"detail": "Limited"})
+
+    with _client(handler) as client, pytest.raises(ui_client.ApiError, match="40 saniye"):
+        ui_client.ask_sql("Kaç oyuncu var?", client=client)
+
+
 def test_search_players_passes_comp_and_limit() -> None:
     seen: dict[str, str] = {}
 

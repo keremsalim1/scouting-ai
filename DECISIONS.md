@@ -1511,3 +1511,17 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 **1 034 birim + 288 veritabanı testi yeşil** (Gün 17: 922 + 275).
 
 **Veritabanı süiti bir bakım adımı gerektirdi, ve bu Gün 18'in kusuru değil.** İlk tam koşuda `test_scouting_similarity_db.py::test_query_completes_under_200ms` düştü (medyan 234 ms; testin kendi docstring'i bu makinede medyanı 156 ms, p95'i 219 ms ölçmüş). Sebep ölçüldü: `pg_stat_user_tables`'a göre `player_vectors`'da 72 ölü tuple var ve `last_autovacuum` ile `last_autoanalyze` **NULL** — tablo hiç bakım görmemiş. `-m db` süitindeki vektör testleri geri alınan transaction'larla yazıyor, ve geri alınan yazma da ölü tuple bırakıyor. `vacuum analyze football.player_vectors` sonrası test anında geçti ve süit **286/286** yeşil oldu. Gün 18'in değişiklikleri benzerlik sorgusuna dokunmuyor; bulgu rapor edildi, çözümü `make build-vectors`'a ait ve ayrı bir iş olarak ayrıldı.
+
+---
+
+## D-044: API erişim sınırları ve salt okunur PostgreSQL bağlantısı
+
+**Bağlam.** D-022 üretilen SQL için doğrulayıcıyı ve `football_ro` rolünü kurdu. D-037, şemayı açıklamak için API'ye ayrıca yazma yetkili bağlantı açıyordu. Gün 19 API'ye erişimi ve bir isteğin tüketebileceği kaynakları sınırlıyor.
+
+**Karar.** FastAPI, korunan uçlarda `X-API-Key` başlığını `SCOUTING_API_KEY` ile doğrular. Streamlit anahtarı sunucu tarafında okur. Sağlık kontrolü ve API dokümantasyonu anahtarsız erişilebilir. Tek API süreci, paylaşılan anahtar için kayan 60 saniyelik pencerede varsayılan 60 isteği sayar. Aşımda `Retry-After` ile 429 döner. Gövde üst sınırı varsayılan 16 KiB ve gerçek gelen baytlar üzerinden denetlenir. API, veritabanı bağlantılarını `football_ro` ile açar. SQL doğrulayıcı tablo oluşturan ve satır kilitleyen SELECT biçimlerini, ayrıca ayrıştırma ve tokenizasyon hatalarını reddeder.
+
+**Alternatifler.** Paylaşımlı kota deposu, birden fazla API sürecinde ortak limit sağlayabilir. Yerel tek süreçli kurulum için bellekteki sayaç yeterli. Gövdenin boyutu HTTP başlığından erken kontrol edilir ve gövde akışı ayrıca sayılır.
+
+**Sonuç/ölçüm.** Canlı PostgreSQL'de iki rolün şema açıklamaları 18.807 karakter ve aynı SHA-256 değerinde. Çevrimdışı 30 vakada 20 ret sorgu yürütmeye ulaşmadı, 10 geçerli onarım yalnız izinli sorguyu çalıştırdı. Canlı HTTP denemesi 401, 429 ve 413 yanıtlarını ve Streamlit istemcisinin başarılı oyuncu aramasını doğruladı. 1.078 birim ve 287 PostgreSQL testi geçti. Planın canlı modelle saldırgan prompt kriteri açık.
+
+**Tarih.** 2026-12-13
