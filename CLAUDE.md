@@ -64,6 +64,8 @@ Eşikler hedeftir, durdurucu değildir. Her kontrol `pass` / `degraded` / `disab
 - Her gün sonunda: testler yeşil, README metrik tablosu güncel, anlamlı commit. Her hafta sonunda: Git tag.
 - Bir aşamadan sonrakine (ör. Gün 1 doğrulamadan ETL'e) benim onayım olmadan geçme.
 - `docs/PLAN.md`'deki kabul kriterleri karşılanmadan günü bitmiş sayma; karşılanmayanı açıkça söyle.
+- **Test fixture'ında `hash()` kullanma.** Python string hash'ini süreç başına rastgeleler, yani fixture her koşuda başka veri taşır ve test ara sıra düşer. Gün 18'in CI koşusu bunu buldu: `_hit` `chunk_id`'yi `abs(hash(doc_id)) % 10_000` ile üretiyordu, `fusion.fuse` `chunk_id` ile anahtarlıyor, ve `dense_candidates: 20` olduğu için füzyona giren 20 hit içindeki **tek bir çakışma** iki adayı sessizce tek'e düşürüyordu — reranker 20 yerine 19 görüyor. Ölçüldü: 300 seed'in 5'i çakışma üretiyor (**~%1,9, kabaca 50 koşuda bir kırmızı**) ve `PYTHONHASHSEED=151` hatayı birebir veriyor. Kimlik gereken yerde **sayaç** kullan — çakışma *imkânsız* olur, düşük olasılıklı değil; tohum gereken yerde `zlib.crc32` gibi süreçler arası kararlı bir fonksiyon. Aynı desen üç dosyada vardı, biri aynı oturumda yeni yazılmıştı.
+- **Flake'i "ara sıra oluyor" diye geçme: ona bir sayı ver, sonra o sayıyı üret.** Yukarıdaki hatada teşhisi veren şey CI'ın bastığı `19` oldu. Ondan önce iki hipotez kurdum — "başka bir test modül durumunu kirletiyor" ve "CPU yükü" — ikisi de yerelde üretilemediği için makul görünüyordu ve **ikisi de yanlıştı**. Üretilemeyen bir flake teşhis edilmemiş demektir; raporla, ama kök sebep bulunduğunu iddia etme.
 
 ## Komutlar (oluşturuldukça güncelle)
 Tam liste: `make help`. Windows'ta `uv` PATH'te değilse `make UV="$APPDATA/Python/Python311/Scripts/uv.exe" <hedef>`.
