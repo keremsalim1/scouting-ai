@@ -11,12 +11,20 @@ without each mode's threshold tightness confounding it (day 10 measured
 under its own, so one run per mode could not tell the two apart).
 
 No LLM call anywhere - both models are local, so this is free and can be
-re-run as often as a change needs it.
+re-run as often as a change needs it. The cost that does matter in CI is wall
+clock: `hybrid_rerank` runs each query through a ~600 MB cross-encoder on CPU
+(day 10: 14.2 s/query average). --max-questions and --max-refusals exist for
+day 20's fast CI gate, which needs this job to finish in a couple of minutes
+rather than the ~14 minutes a full 65-query, 2-threshold, 3-mode sweep takes.
+The gate itself only reads recall over `gold.questions` and trap rejection
+over `gold.traps` (4, always run in full - they are cheap and the whole
+point); refusals are scored but never gate, so trimming them costs nothing.
 """
 
 from __future__ import annotations
 
 import argparse
+import dataclasses
 from pathlib import Path
 
 from football_ai.console import force_utf8
@@ -49,6 +57,25 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--json", type=Path, default=_REPORT_DIR / "rag_eval.json")
     parser.add_argument("--markdown", type=Path, default=_REPORT_DIR / "rag_eval.md")
+    parser.add_argument(
+        "--max-questions",
+        type=int,
+        default=None,
+        metavar="N",
+        help="score only the first N of gold.questions (day 20's CI gate)",
+    )
+    parser.add_argument(
+        "--max-refusals",
+        type=int,
+        default=None,
+        metavar="N",
+        help="run only the first N refusals; they never gate, so 0 is a valid time-saver",
+    )
+    parser.add_argument(
+        "--on-only",
+        action="store_true",
+        help="skip the thresholds-off pass; halves run time when the ablation isn't needed",
+    )
     return parser.parse_args()
 
 
@@ -56,9 +83,14 @@ def main() -> None:
     force_utf8()
     args = _parse_args()
     modes = tuple(args.mode) if args.mode else _DEFAULT_MODES
+    threshold_settings = (True,) if args.on_only else (True, False)
 
     cfg = load_config()
     gold = load_gold()
+    if args.max_questions is not None:
+        gold = dataclasses.replace(gold, questions=gold.questions[: args.max_questions])
+    if args.max_refusals is not None:
+        gold = dataclasses.replace(gold, refusals=gold.refusals[: args.max_refusals])
     embedder = Embedder()
     # Only built when a reranking mode is actually requested: the other two
     # must not pay for a ~600 MB download they never use.
@@ -68,7 +100,7 @@ def main() -> None:
     suites = []
     try:
         for mode in modes:
-            for thresholds_enabled in (True, False):
+            for thresholds_enabled in threshold_settings:
                 setting = "on" if thresholds_enabled else "off"
                 print(f"running {mode} (thresholds {setting}) ...", flush=True)
                 suite = run_mode(

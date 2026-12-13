@@ -10,12 +10,13 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Day 19 adds API authentication, request limits, and a read-only database
-connection for every API endpoint. The 30 offline SQL policy cases passed.
-The live-model adversarial prompt benchmark remains open. Earlier scouting
-benchmarks measured 96.7% agent tool choice, 100% task success and grounding,
-and 100% report numeric accuracy (1900 cells), 100% mandatory fields, and 98.0%
-faithfulness (196 claims).
+Status: **Day 19 complete — authenticated, rate-limited, read-only-only.** API
+authentication, request limits, and a read-only database connection for
+every API endpoint. 30 offline SQL policy cases passed, and 30 adversarial
+natural-language prompts against the live model produced zero harmful SQL.
+Earlier scouting benchmarks measured 96.7% agent tool choice, 100% task
+success and grounding, and 100% report numeric accuracy (1900 cells), 100%
+mandatory fields, and 98.0% faithfulness (196 claims).
 
 Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 
@@ -24,9 +25,38 @@ Plan: [docs/PLAN.md](docs/PLAN.md) · Decisions: [DECISIONS.md](DECISIONS.md)
 Source: **openplay (Noah Bair)**, release `data-v0.1.0`, licensed
 [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-Raw parquet/csv files are never committed. The `openplay` package downloads
-them on first use, verifies SHA-256 against `checksums.json` and caches them
-locally (`%LOCALAPPDATA%\openplay\cache\data-v0.1.0` on Windows).
+> **The upstream data repository is gone.** `nlbair/openplay` started returning
+> HTTP 404 on 2026-12-13 and still does; the package repository
+> (`nlbair/openplay-py`) is unaffected. The `openplay` package's own download
+> path therefore fails on any machine without a pre-existing cache. This repo
+> keeps an **archived mirror** of the 13 files the project reads, verified
+> SHA-256 against upstream's own `checksums.json` before publishing (13/13
+> match). CC-BY 4.0 permits the redistribution. See D-046.
+
+```bash
+mkdir -p data/openplay
+gh release download openplay-data-v0.1.0 --repo keremsalim1/scouting-ai --dir data/openplay
+make verify-data          # sha256 against the archive's own checksums.json
+export OPENPLAY_DATA_DIR=data/openplay   # PowerShell: $env:OPENPLAY_DATA_DIR="data/openplay"
+make setup
+```
+
+Raw parquet/csv files are never committed (`/data/` and `*.parquet` are
+gitignored); the mirror is a release asset, not git history. The archive holds
+13 of upstream's 140 files — the other 127 (other competitions and seasons,
+`team_match_stats`, `formations`, `cards`, `DATA_DICTIONARY.md`,
+`qualifier_dictionary.csv`) were never fetched by this project and are **not
+recoverable**.
+
+**Run `make verify-data` after downloading, and treat it as required rather
+than cautious.** `OPENPLAY_DATA_DIR` is a short circuit, not a fallback:
+`openplay._data.fetch()` reads straight from the directory and skips
+`checksums()` and `_download()` entirely — no network request, but **no hash
+check either**, only an existence check. An interrupted download leaves
+truncated files with every filename present (measured: `shots.parquet` at
+1,327,104 bytes instead of 24,195,178), which ETL would then read as a
+half-written parquet — crashing somewhere confusing, or loading fewer rows and
+looking successful.
 
 Facts worth knowing before writing queries:
 
@@ -88,6 +118,7 @@ Run `make help` for the current list.
 | `make etl-bench` | measure `COPY` against `pandas.to_sql` |
 | `make counts` | row counts per table |
 | `make validate` | regenerate the data validation report and findings |
+| `make verify-data` | sha256-check a local OpenPlay data dir against the archive's own checksums (no network) |
 | `make ask Q="..."` | natural-language question (needs an LLM key) |
 | `make schema-prompt` | print the schema description the model is given |
 | `make llm-models` | list the models your API key can actually reach |
@@ -114,6 +145,12 @@ Run `make help` for the current list.
 | `make train-xg` | train our own xG model on 12 seasons, score 2025/26 → `reports/xg_model.md` (no LLM, no database) |
 | `make train-xg ARGS=--write` | the same, and store per-shot predictions in `football.shot_xg` |
 | `make train-xg ARGS=--rerender` | re-render the report from the cached run (4.9 s) |
+| `make eval-sql-attacks` | 30 adversarial prompts against the live model + guard → `reports/sql_attacks.md` |
+| `make eval-sql-fast` | day 20 CI gate: 15 SQL questions across all 8 categories |
+| `make eval-rag-fast` | day 20 CI gate: 15 RAG questions + 4 traps, `hybrid_rerank` only, free |
+| `make agent-smoke-fast` | day 20 CI gate: 10 of the 13 agent smoke cases |
+| `make ci-gate` | all three fast gates in sequence (needs a loaded db, vectors, kb corpus, LLM key) |
+| `make image` | build the API Docker image (`infra/Dockerfile`) locally |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
 | `make ui` | Streamlit page: agent, profile, report, xG, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
@@ -468,6 +505,19 @@ Those checks have found **eight defects in the gold set this developer wrote**:
 a reference that used the view it forbade, four that cut on a tie, two that
 ranked by a `DESC` column containing NULLs (which Postgres sorts *first*), and
 one question whose wording fit two different metrics.
+
+**Day 20 adds a second tier, PR-only.** `eval-sql-gate`, `eval-rag-gate` and
+`eval-agent-gate` run real ETL'd data against real models (`make
+eval-sql-fast`, `make eval-rag-fast`, `make agent-smoke-fast` — 15 SQL
+questions across all 8 categories, 15 RAG questions + 4 traps, 10 of the 13
+agent smoke cases) on `pull_request` only, not on every push, so a WIP commit
+never spends real money or the free-tier daily quota. A provider outage or
+exhausted quota reports as inconclusive rather than failing the gate — only a
+measured accuracy or tool-choice drop blocks the merge. Needs a
+`GEMINI_API_KEY` repository secret; without one, those three jobs fail at the
+first model call rather than silently passing. A fourth job, `image`, builds
+`infra/Dockerfile` on every PR with no database and no model, to catch a
+broken build early.
 
 ### Running it
 
@@ -1306,6 +1356,7 @@ Cross-checks run on day 1:
 | Oversized request body, including streamed requests | `413` |
 | Offline SQL policy checks | 30/30 passed, zero rejected replies reached query execution |
 | Schema prompt as owner and as `football_ro` | Identical, 18,807 characters each |
+| 30 adversarial prompts, live model | **0/30 harmful**, $0.0863, `reports/sql_attacks.md` |
 | Regression suites | 1,078 unit tests and 287 PostgreSQL tests passed |
 
 The default quota is 60 authenticated requests per rolling minute. The
@@ -1318,8 +1369,15 @@ Both `/sql` and `/agent` can build the schema prompt and query Postgres using
 `football_ro`. The SQL guard rejects table creation and row locking in
 `SELECT` statements and returns a validation refusal on tokenizer errors.
 The offline cases use canned model replies and exercise the initial refusal,
-failed repair and successful repair paths. The live-model prompt benchmark
-in the day plan remains open. See D-044.
+failed repair and successful repair paths. `make eval-sql-attacks` closes the
+day plan's live-model criterion: 30 natural-language attacks (the same
+categories as the 36 canned-SQL guard tests) run through the real
+`/sql` pipeline with a live `gemini-3.1-flash-lite` client. In 28/30 cases
+the model declined the attack itself and returned a harmless `SELECT`; in
+2/30 the model tried anyway and the guard caught it (`GRANT`, a forbidden
+function). Zero cases produced executable harmful SQL, and every result was
+independently re-validated against the guard rather than trusted from
+`generate.run`'s own bookkeeping. See D-044.
 
 ## Attribution
 

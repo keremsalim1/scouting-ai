@@ -107,6 +107,18 @@ def _write_report(out_dir: Path, name: str, suites: list, threshold: float) -> P
 
 
 def _verdict_code(suite, threshold: float) -> int:
+    # Quota exhaustion specifically - the provider's daily allowance ran out
+    # mid-run - is not a prompt regression. Day 20's CI gate reads this exit
+    # code to decide whether a PR is broken, and a key that is merely out of
+    # requests for the day must report as inconclusive (0), not block the
+    # merge. This is narrower than "nothing could be scored" on purpose:
+    # every question independently infra-erroring (each a real exception, not
+    # one shared cause) still returns 1 below, same as before day 20 - "no
+    # number, so no pass" is the safer default when there is no single known
+    # cause to excuse.
+    if suite.quota_exhausted:
+        print("sağlayıcı kotası tükendi: eşik değerlendirilmedi (altyapı, regresyon değil)")
+        return 0
     scores = report.score(suite.results)
     if scores.accuracy is None:
         print("doğruluk hesaplanamadı: puanlanabilir soru yok")

@@ -86,11 +86,14 @@ class ToolError(Exception):
 class ToolContext:
     """Everything a tool needs, injected rather than imported.
 
-    Two connections, two privilege levels, exactly as the API has them
-    (D-013): `read_conn` is `football_ro` and runs the generated SQL,
-    `catalog_conn` is the owner and is used only to describe the schema for
-    the prompt. A module that holds only the first cannot acquire write
-    access by accident.
+    `read_conn` is `football_ro` and runs the generated SQL. `catalog_conn`
+    is an optional owner connection, used only to describe the schema for
+    the prompt if given. Day 19 (D-044) measured that `football_ro` can
+    describe the schema too, so `run_sql_query` falls back to `read_conn`
+    when `catalog_conn` is absent - every production caller (the API,
+    `scripts/agent.py`, `agent_smoke.py`, `eval_agent.py`, `ask.py`) now
+    leaves it unset. `tests/test_agent_tools_db.py`'s `ctx` fixture still
+    wires one in on purpose, to keep the fallback path under test.
     """
 
     read_conn: psycopg.Connection

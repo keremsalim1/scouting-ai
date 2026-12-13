@@ -7,9 +7,8 @@ Prints the tool calls before the answer, on purpose: the project rule is that
 every number comes from a tool, and the only way to check that by eye is to
 see what the tools returned first.
 
-Two connections, two privilege levels - the same split the API makes. The
-generated SQL runs as `football_ro`; the owner connection is used only to
-describe the schema for the prompt.
+One connection, `football_ro`, matching the live API (Day 19, D-044): it
+runs the generated SQL and describes the schema for the prompt.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ from football_ai.agents.graph import run_agent, trace_lines
 from football_ai.agents.llm import LiteLLMToolClient, ToolCallingUnsupported
 from football_ai.agents.tools import ToolContext
 from football_ai.console import force_utf8
-from football_ai.data.db import connect, etl_dsn, readonly_dsn
+from football_ai.data.db import connect, readonly_dsn
 from football_ai.naming import normalize_season
 from football_ai.rag.config import load as load_rag_config
 from football_ai.sql_agent.generate import QuotaExhausted
@@ -78,11 +77,9 @@ def main() -> int:
     models = _LazyModels()
     config = load_agent_config()
     read_conn = connect(readonly_dsn(), autocommit=True)
-    catalog_conn = connect(etl_dsn(), autocommit=True)
     try:
         ctx = ToolContext(
             read_conn=read_conn,
-            catalog_conn=catalog_conn,
             season=season,
             config=config,
             embed_fn=models.embed,
@@ -102,7 +99,6 @@ def main() -> int:
             return 2
     finally:
         read_conn.close()
-        catalog_conn.close()
 
     for line in trace_lines(run):
         print(line)

@@ -38,7 +38,7 @@ from football_ai.agents.llm import LiteLLMToolClient, ToolCallingUnsupported
 from football_ai.agents.state import AgentRun
 from football_ai.agents.tools import REGISTRY, ToolContext
 from football_ai.console import force_utf8
-from football_ai.data.db import REPO_ROOT, connect, etl_dsn, readonly_dsn
+from football_ai.data.db import REPO_ROOT, connect, readonly_dsn
 from football_ai.naming import normalize_season
 from football_ai.rag.config import load as load_rag_config
 from football_ai.sql_agent.generate import QuotaExhausted
@@ -294,7 +294,6 @@ def main() -> int:
     models = _LazyModels()
 
     read_conn = connect(readonly_dsn(), autocommit=True)
-    catalog_conn = connect(etl_dsn(), autocommit=True)
     outcomes: list[Outcome] = [Outcome(case=case, run=None) for case in cases]
     stopped: str | None = None
     # One client across the run, so the token and retry counters add up to the
@@ -315,7 +314,6 @@ def main() -> int:
             config = dataclasses.replace(base_config, **overrides) if overrides else base_config
             ctx = ToolContext(
                 read_conn=read_conn,
-                catalog_conn=catalog_conn,
                 season=season,
                 config=config,
                 embed_fn=models.embed,
@@ -348,7 +346,6 @@ def main() -> int:
             print()
     finally:
         read_conn.close()
-        catalog_conn.close()
 
     report = _render(outcomes, model=client.model, config=base_config, stopped=stopped)
     destination = Path(args.report)

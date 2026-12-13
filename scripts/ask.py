@@ -6,8 +6,10 @@
     uv run python scripts/ask.py --show-schema   # what the model is told
     uv run python scripts/ask.py --dry-run "..." # generate, do not execute
 
-The query runs on the read-only connection, never the ETL one: the guard is
-the first line of defence and the role is the one that holds (D-013).
+Everything runs on the read-only connection, matching the live API (Day 19,
+D-044): `football_ro` describes the schema and runs the guarded query. The
+guard is still the first line of defence; the role is the one that holds
+either way (D-013).
 """
 
 from __future__ import annotations
@@ -22,7 +24,7 @@ from pathlib import Path
 import psycopg
 
 from football_ai.console import force_utf8
-from football_ai.data.db import REPO_ROOT, connect, etl_dsn, readonly_dsn
+from football_ai.data.db import REPO_ROOT, connect, readonly_dsn
 from football_ai.sql_agent import generate, guard
 
 # Real questions accumulate here. The gold set grows from this file rather
@@ -159,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.show_schema:
-        with connect(etl_dsn()) as conn:
+        with connect(readonly_dsn()) as conn:
             print(generate.schema_text(conn))
         return 0
 
@@ -167,10 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     if not question:
         parser.error("give a question, or use --show-schema")
 
-    # Describing the schema needs the catalog; running the query must not have
-    # write access. Two connections, two privilege levels.
     try:
-        describe_conn = connect(etl_dsn())
         read_conn = connect(readonly_dsn(), autocommit=True)
     except psycopg.OperationalError as exc:
         print(f"cannot reach the database: {exc}", file=sys.stderr)
@@ -182,7 +181,7 @@ def main(argv: list[str] | None = None) -> int:
     # execution is Postgres.
     started = time.perf_counter()
     try:
-        described = generate.schema_text(describe_conn)
+        described = generate.schema_text(read_conn)
         schema_s = time.perf_counter() - started
         print(
             f"schema prompt: {len(described):,} chars "
@@ -193,7 +192,7 @@ def main(argv: list[str] | None = None) -> int:
         generation_started = time.perf_counter()
         client = generate.LiteLLMClient()
         result = generate.text_to_sql(
-            question, conn=describe_conn, client=client, max_rows=args.max_rows
+            question, conn=read_conn, client=client, max_rows=args.max_rows
         )
         rows = columns = None
         print(
@@ -228,7 +227,6 @@ def main(argv: list[str] | None = None) -> int:
                 file=sys.stderr,
             )
     finally:
-        describe_conn.close()
         read_conn.close()
 
     print(f"\nQ: {question}\n")
