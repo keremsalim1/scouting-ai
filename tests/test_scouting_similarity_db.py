@@ -282,3 +282,45 @@ def test_query_completes_under_200ms(ro_conn, qualified_player):
 
     median = statistics.median(timings)
     assert median < 0.2, f"median {median * 1000:.0f} ms over {timings}"
+
+
+# ---------------------------------------------------------------------------
+# Orphan check (migration 012)
+# ---------------------------------------------------------------------------
+#
+# Migration 012 dropped player_vectors' FK to players because it blocked the
+# ETL's TRUNCATE and had broken `make etl` silently since day 8. These two
+# tests are what replaces the constraint, and the second one is the point: a
+# checker that can only ever return zero is indistinguishable from one that
+# never ran (D-042), so it gets a deliberately dangling row.
+
+
+def test_no_orphan_vectors_in_the_real_table(writable_conn):
+    assert similarity_module.count_orphan_vectors(writable_conn) == 0
+
+
+def test_orphan_check_counts_a_deliberately_dangling_player_id(writable_conn):
+    """Rolled back, so the broken row never outlives this test."""
+    with writable_conn.cursor() as cur:
+        cur.execute("select max(player_id) + 1000 from football.players")
+        missing_id = cur.fetchone()[0]
+        # Columns named explicitly: `built_at` sits between `imputed_dims` and
+        # `min_minutes` and is NOT NULL with no default, so a positional
+        # `insert ... select` lands min_minutes in built_at and then fails on
+        # the real min_minutes - measured, not guessed.
+        cur.execute(
+            """
+            insert into football.player_vectors
+                (comp, season, player_id, position_group, position_group_broad,
+                 weighting, vec, dims, metric_keys, imputed_dims, built_at,
+                 min_minutes)
+            select comp, season, %s, position_group, position_group_broad,
+                   weighting, vec, dims, metric_keys, imputed_dims, built_at,
+                   min_minutes
+            from football.player_vectors
+            limit 1
+            """,
+            (missing_id,),
+        )
+
+    assert similarity_module.count_orphan_vectors(writable_conn) == 1

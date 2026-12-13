@@ -1580,6 +1580,26 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **Alternatifler.** (a) CI'dan ETL'i çıkarıp kapıları iptal etmek: Gün 20'nin kriterini karşılamaz **ve** Gün 22/23'ü çözmez, çünkü sorun CI'ın değil projenin. (b) Parquet'i Git LFS ile depoya koymak: "ham parquet asla git'e girmez" kuralını deler ve her klonu 96 MB ağırlaştırır. (c) Yukarı akışı beklemek: depo silinmiş, dönüş garantisi yok, ve beklerken tek kopya tek diskte kalır.
 
-**Açık kalan.** Arşiv yüklendi (14/14 varlık `uploaded`) ve CI yeni yola çevrildi, ama **indirmenin bir runner'da gerçekten çalıştığı ve ETL'in geçtiği henüz görülmedi** — bir sonraki PR koşusunda ölçülecek. Gün 23'ün "başkası 15 dakikada çalıştırabilir" kriteri de ancak o zaman tekrar savunulabilir hale gelir; README güncellendi ama **üçüncü bir makinede denenmedi**.
+**Arşiv runner'da çalıştı, ve hemen arkasından 12 günlük bir kusur açığa çıktı.** İkinci PR koşusunda (`49174612496`) `Fetch the archived OpenPlay data` ✓ ve `Verify the archive` ✓ geçti — indirme ve sha256 doğrulaması gerçek bir runner'da tutuyor, yani yukarıdaki "henüz görülmedi" kalemi kapandı. Ama `Load OpenPlay 2025/26` yine düştü, bu kez **başka bir sebeple** → D-047.
+
+**Açık kalan.** Gün 23'ün "başkası 15 dakikada çalıştırabilir" kriteri hâlâ **üçüncü bir makinede denenmedi**; README güncellendi ama tek doğrulama bu geliştiricinin kendi makinesinde.
+
+**Tarih.** 2026-12-14
+
+---
+
+## D-047: `player_vectors`'ın FK'si `make etl`'i Gün 8'den beri kırıyormuş
+
+**Bağlam.** D-046'nın arşivi runner'da indi ve doğrulandı, ama ETL hâlâ düştü: `psycopg.errors.FeatureNotSupported: cannot truncate a table referenced in a foreign key constraint`, `DETAIL: Table "player_vectors" references "players"`. **Bu, Gün 18'in öngörüp kasten kaçındığı hatanın aynısı.** D-043, `shot_xg`'ye FK koymamanın gerekçesini tam olarak böyle yazmıştı ve hasarın ne zaman görüneceğini de söylemişti: *"ancak ETL bir sonraki koşuşunda, bu günden çok sonra, alakasız görünen bir yerde"*. O bir sonraki koşuş bugün geldi — ama kıran tablo `shot_xg` değil, **migration 005'ten (Gün 8) beri `references football.players` taşıyan `player_vectors`** oldu.
+
+**CI'a özgü değil, yerelde de kırıktı — ve bu iddia edilmedi, üretildi.** Geliştiricinin kendi veritabanında `ld.truncate(conn, list(ex.LOAD_ORDER))` geri alınan bir transaction içinde koşuldu ve birebir aynı hatayı verdi. Yani **Gün 8'den bu yana, `make build-vectors` çalıştırılmış her veritabanında `make etl` ve `make setup` çalışmıyordu.** On iki gün fark edilmemesinin sebebi dikkatsizlik değil yapısal: sezon donmuş veri, Gün 8'den sonra yeniden yüklemek için hiçbir sebep yoktu, ve CI bugüne dek hiç ETL koşmadı. Kusuru ortaya çıkaran şey bir test değil, **ilk kez taze bir veritabanıyla ETL'i birlikte koşan ortam** oldu.
+
+**Karar.** Migration 012 FK'yı düşürüyor — yani **011'in kararı, kusurun zaten bulunduğu tabloya uygulanıyor**. 011 üç seçeneği tartmıştı ve tartı burada birebir geçerli: (1) `player_vectors`'ı truncate listesine eklemek *çalışır* ama `make setup`'ı, ayrı bir komut ve gerçek zaman isteyen 3.216 vektörü sessizce yok eden bir şeye çevirir — `make setup` vektör kurmuyor, yani geri getiremeyeceği işi sessizce silerdi; (2) `TRUNCATE ... CASCADE` kimsenin adını vermediği tabloları boşaltır, projenin varlık sebebi olan sessiz veri kaybının ta kendisi; (3) FK yok + açık orphan sayımı — `data_quality` ve `shot_xg` bu sınıfı zaten kurmuş.
+
+**FK'nın zaten korumadığı şey korunmaya devam ediyor.** Vektörleri doğru tutan şey hiçbir zaman FK değildi: Gün 8'in `StaleVectorsError`'ı, saklanan `metric_keys` veya `min_minutes` canlı konfigürasyonla uyuşmazsa reddediyor, ve bu **popülasyon kaymasıyla** ilgili — bir FK'nın göremeyeceği şey. Referans bütünlüğü burada yalnızca "bu `player_id` var" demekti. **Gerekçe ölçüldü:** migration uygulandıktan sonra tam `make etl` koşuldu (47 sn, arşivlenmiş veriyle, `passes` 1.083.374 satır dahil her sayı yerinde) ve ardından `count_orphan_vectors` **0** döndü, 3.216 vektörün hepsi korunarak — donmuş verinin tam yeniden yüklemesi gerçekten her id'yi birebir üretiyor.
+
+**Garanti `football_ai.scouting.similarity.count_orphan_vectors`'a geçti, ve sıfırdan farklı dönebildiği kanıtlandı.** D-042'nin kuralı: yalnızca başarı raporlayabilen denetleyici hiç koşmayandan ayırt edilemez. İki test var — gerçek tabloda 0, ve **kasten dangling bir `player_id` yazan** bir mutasyon testinde 1. O testi yazarken ikinci bir tuzak çıktı ve o da tahminle değil hatayla bulundu: `built_at`, `imputed_dims` ile `min_minutes` arasında duruyor, **NOT NULL ve varsayılansız**, yani kolonları adlandırmayan bir `insert ... select` `min_minutes`'ı `built_at`'e koyup sonra gerçek `min_minutes`'ta patlıyor.
+
+**Bu, Gün 20'nin asıl dersi.** Gün 18 doğru soruyu sormuş, doğru cevabı vermiş ve gerekçesini yazmıştı — ama yalnız **yeni yazdığı tablo için**. Aynı kontrolü mevcut şemaya uygulamak kimsenin aklına gelmedi, ve aradaki fark 12 gün boyunca sessiz kaldı çünkü kırık yol hiç koşulmuyordu. **Bir tuzağı belgelemek, o tuzağın başka nerede zaten var olduğunu aramak değildir.** FK'ları taramak tek bir katalog sorgusu: `information_schema`'dan, `LOAD_ORDER` dışındaki tablolardan `LOAD_ORDER` içindekilere bakan FK'lar — sonuç tek satırdı (`player_vectors -> players`), ve bu sorgu Gün 18'de de koşulabilirdi.
 
 **Tarih.** 2026-12-14

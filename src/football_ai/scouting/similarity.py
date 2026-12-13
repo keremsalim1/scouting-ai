@@ -278,3 +278,29 @@ def _fetch_neighbours(
         )
         for row in rows
     ]
+
+
+def count_orphan_vectors(conn: psycopg.Connection) -> int:
+    """Vector rows whose ``player_id`` is not in ``football.players``.
+
+    Migration 012 dropped this table's foreign key on purpose - it blocked the
+    ETL's ``TRUNCATE`` of ``players`` and had silently broken ``make etl``
+    since day 8 - so this is the integrity guarantee that replaces it, the same
+    arrangement migration 011 made for ``shot_xg``.
+
+    It has to be able to return non-zero. A checker that can only ever report
+    success is indistinguishable from one that never ran (D-042), so a test
+    writes a deliberately dangling ``player_id`` and asserts this counts it.
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            select count(*)
+            from football.player_vectors v
+            left join football.players p on p.player_id = v.player_id
+            where p.player_id is null
+            """
+        )
+        row = cur.fetchone()
+    # row_factory may be a dict factory depending on how the caller connected.
+    return int(next(iter(row.values())) if isinstance(row, dict) else row[0])
