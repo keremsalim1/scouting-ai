@@ -19,7 +19,8 @@ PSQL_DB ?= football
         build-vectors eval-similarity ingest-kb kb-search eval-rag-gold eval-rag \
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
-        xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold
+        xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold \
+        eval-sql-attacks eval-sql-fast eval-rag-fast agent-smoke-fast ci-gate image
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -53,6 +54,12 @@ help:
 	@echo "eval-reports    20-report quality run: arithmetic + mandatory fields ($$0);"
 	@echo "                ARGS=\"--narrative\" adds faithfulness (needs an LLM key)"
 	@echo "eval-reports-gold validate the subject file against the db, no LLM"
+	@echo "eval-sql-attacks 30 adversarial prompts against the live model + guard"
+	@echo "eval-sql-fast   day 20 CI gate: 15 SQL questions across all 8 categories"
+	@echo "eval-rag-fast   day 20 CI gate: 15 questions + 4 traps, hybrid_rerank only"
+	@echo "agent-smoke-fast day 20 CI gate: 10 of the 13 smoke cases"
+	@echo "ci-gate    runs all three fast gates in sequence, same as CI's eval-gate job"
+	@echo "image      build the API Docker image locally (day 20)"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
 	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
@@ -134,6 +141,12 @@ eval-rag-gold:
 eval-rag:
 	$(UV) run python scripts/eval_rag.py $(ARGS)
 
+# Day 20's CI gate: only the mode the tool ships with, only thresholds-on,
+# only the first 15 of 50 questions and no refusals (they're scored but never
+# gate - see scripts/eval_rag.py). Traps still run in full; there are only 4.
+eval-rag-fast:
+	$(UV) run python scripts/eval_rag.py --mode hybrid_rerank --on-only --max-questions 15 --max-refusals 0 --json reports/rag_eval_fast.json --markdown reports/rag_eval_fast.md --no-mlflow
+
 eval-rag-sweep:
 	$(UV) run python scripts/eval_rag_sweep.py $(ARGS)
 
@@ -167,6 +180,12 @@ agent:
 # limit. Writes reports/agent_smoke.md. Costs real model calls.
 agent-smoke:
 	$(UV) run python scripts/agent_smoke.py $(ARGS)
+
+# Day 20's CI gate: 10 of the 13 cases. Drops multi_tool and step_limit
+# (deliberately multi-turn, the two slowest) and methodology_definition
+# (cited_refusal_pressure already exercises methodology_search + citation).
+agent-smoke-fast:
+	$(UV) run python scripts/agent_smoke.py --only sql_leaderboard,profile_qualified,similar_players,cited_refusal_pressure,abstain_prediction,sub_threshold_player,unknown_player,out_of_scope_season,xg_overperformance,chart_request
 
 # One day-14 scouting report as markdown. The evidence half needs no LLM key;
 # NARRATIVE=1 adds the model-written commentary and costs one call.
@@ -216,12 +235,24 @@ eval-sql-batch3:
 eval-sql-smoke:
 	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG) --smoke
 
+# Day 20's CI gate: 15 questions, 2 per category (1 for unanswerable, which
+# only has 4 total), so every category is covered by at least one call rather
+# than running the first 15 ids in the file (which would be totals + rates +
+# most of percentiles and skip the other five categories entirely).
+eval-sql-fast:
+	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG) --only totals-01,totals-02,rates-01,rates-02,percentiles-01,percentiles-02,transfers-01,transfers-02,teams-01,teams-02,match_detail-01,match_detail-02,filters-01,filters-02,unanswerable-01
+
 # Stitch the batches into one accuracy number. Makes no provider call.
 eval-sql-merge:
 	$(UV) run python scripts/eval_sql.py --merge reports/eval_sql --model $(MODEL_STRONG)
 
 eval-sql-gold:
 	$(UV) run python scripts/eval_sql_gold.py
+
+# Day 19's open acceptance criterion: 30 adversarial prompts against the live
+# model (not the canned-SQL guard tests). One call per case by default.
+eval-sql-attacks:
+	$(UV) run python scripts/eval_sql_attacks.py $(ARGS)
 
 # Host and port are variables because the UI finds the API through
 # API_BASE_URL; changing one without the other is the obvious way to break
@@ -258,3 +289,13 @@ fmt:
 check: lint
 	$(UV) run ruff format --check .
 	$(UV) run pytest
+
+# Day 20. Local equivalent of CI's three eval-gate jobs, run sequentially
+# instead of in parallel - useful for reproducing a CI failure by hand, not
+# for timing it (the three run concurrently in Actions). Needs a loaded db,
+# a built kb corpus, built vectors, and an LLM key.
+ci-gate: eval-sql-fast eval-rag-fast agent-smoke-fast
+
+IMAGE ?= football-ai-api
+image:
+	docker build -f infra/Dockerfile -t $(IMAGE) .

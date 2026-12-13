@@ -29,7 +29,7 @@ from football_ai.agents.config import load as load_agent_config
 from football_ai.agents.llm import LiteLLMToolClient
 from football_ai.agents.tools import ToolContext
 from football_ai.console import force_utf8
-from football_ai.data.db import REPO_ROOT, connect, etl_dsn, readonly_dsn
+from football_ai.data.db import REPO_ROOT, connect, readonly_dsn
 from football_ai.evals.agent.goldset import CATEGORIES, GoldSetError, Task, load, validate
 from football_ai.evals.agent.report import gate, scores, to_markdown
 from football_ai.evals.agent.runner import RUNS_ROOT, RunStore, facts_for, run_suite
@@ -118,7 +118,6 @@ def main() -> int:
         return 1
 
     read_conn = connect(readonly_dsn(), autocommit=True)
-    catalog_conn = connect(etl_dsn(), autocommit=True)
     try:
         validation = validate(gold, read_conn)
         if not validation.ok:
@@ -145,7 +144,6 @@ def main() -> int:
         def context_factory(task_config: AgentConfig) -> ToolContext:
             return ToolContext(
                 read_conn=read_conn,
-                catalog_conn=catalog_conn,
                 season=season,
                 config=task_config,
                 embed_fn=models.embed,
@@ -167,7 +165,6 @@ def main() -> int:
         )
     finally:
         read_conn.close()
-        catalog_conn.close()
 
     if not suite.scores:
         print("\nno task was scored (nothing cached and nothing run)")
