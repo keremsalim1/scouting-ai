@@ -1,6 +1,6 @@
 # Kendi xG modelimiz — Gün 18
 
-Koşu süresi: 286.2 sn · maliyet: $0 (model çağrısı yok)
+Koşu süresi: 191.2 sn · maliyet: $0 (model çağrısı yok)
 
 ## Popülasyon
 
@@ -26,24 +26,38 @@ Seri atış filtresi bu üç ligde **0 satır** çıkardı — ölçüldü. Filt
 
 Seçim ve kalibrasyon **ayrı sezonlar**: modeli seçen satırlarda kalibratör fit etmek düzeltme sonrası ECE'yi iyimser yapar, ve ECE bu günün başlık sayısı.
 
+## Model seçimi
+
+**Gönderilen model: `lightgbm_big_chance_calibrated`.** Seçim yalnızca **seçim sezonunun** (2324) log loss'una bakıyor; test sezonu bu kararın hiçbir yerine girmiyor. Bu bir düzeltme: önceden hangi modelin saklanacağını kodda elle yazılmış bir sabit belirliyordu (`PRIMARY_MODEL`), yani günün amacı ölçerek seçmekken seçimin kendisi ölçülmemişti. Test metriklerine göre seçmek ise model seçimini test setine taşımak olurdu — bu günün en sıkı kuralı "test bir kez skorlanır".
+
+| Aday | Seçim sezonu log loss |
+| --- | --- |
+| `lightgbm_big_chance` | 0.2523 |
+| `logistic_big_chance` | 0.2552 |
+| `lightgbm_recency` | 0.2675 |
+| `lightgbm` | 0.2676 |
+| `logistic` | 0.2706 |
+
+`baseline_rate` ve teşhis fit'i adaylıktan hariç: biri hiçbir şutu ayırt etmiyor, diğeri zararı ölçmek için var. Ham/kalibre tercihi ampirik değil **beyan**: kalibratör 2425'te fit ediliyor, yani onu aynı sezonda ham haliyle karşılaştırmak kalibratörün gördüğü veride seçim yapmak olurdu. Kalibre edilmiş sürüm gönderiliyor çünkü günün kriteri kalibrasyon ve düzeltme ayrı tutulmuş bir sezonda fit edildi.
+
 ## Sonuçlar
 
 | Model | n | log loss | log loss %95 | Brier | ECE | ECE %95 | Kalibre |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| baseline_rate | 27 960 | 0.3128 | 0.3060–0.3211 | 0.08557 | 0.0022 | 0.0002–0.0053 | — |
-| logistic | 27 960 | 0.2708 | 0.2643–0.2792 | 0.07592 | 0.0129 | 0.0105–0.0167 | — |
-| logistic_calibrated | 27 960 | 0.2724 | 0.2643–0.2822 | 0.07564 | 0.0075 | 0.0056–0.0113 | isotonic |
-| logistic_big_chance | 27 960 | 0.2528 | 0.2466–0.2607 | 0.07111 | 0.0118 | 0.0102–0.0155 | — |
-| logistic_big_chance_calibrated | 27 960 | 0.2543 | 0.2469–0.2643 | 0.07079 | 0.0072 | 0.0051–0.0105 | isotonic |
-| lightgbm | 27 960 | 0.2675 | 0.2610–0.2763 | 0.07508 | 0.0117 | 0.0096–0.0152 | — |
-| lightgbm_calibrated | 27 960 | 0.2759 | 0.2681–0.2880 | 0.07484 | 0.0065 | 0.0048–0.0101 | isotonic |
-| lightgbm_big_chance | 27 960 | 0.2501 | 0.2443–0.2581 | 0.07039 | 0.0147 | 0.0120–0.0176 | — |
-| lightgbm_big_chance_calibrated | 27 960 | 0.2606 | 0.2516–0.2730 | 0.07009 | 0.0058 | 0.0042–0.0093 | isotonic |
-| lightgbm_recency | 27 960 | 0.2672 | 0.2610–0.2761 | 0.07505 | 0.0113 | 0.0094–0.0152 | — |
-| lightgbm_recency_calibrated | 27 960 | 0.2776 | 0.2678–0.2897 | 0.07494 | 0.0060 | 0.0049–0.0103 | isotonic |
-| lightgbm_balanced_diagnostic | 27 960 | 0.5622 | 0.5568–0.5706 | 0.18933 | 0.3009 | 0.2968–0.3047 | — |
-| lightgbm_balanced_diagnostic_calibrated | 27 960 | 0.2706 | 0.2626–0.2800 | 0.07495 | 0.0077 | 0.0058–0.0112 | isotonic |
-| openplay | 27 960 | 0.2750 | 0.2681–0.2834 | 0.07683 | 0.0117 | 0.0099–0.0157 | — |
+| baseline_rate | 27 960 | 0.3128 | 0.3050–0.3208 | 0.08557 | 0.0022 | 0.0001–0.0057 | — |
+| logistic | 27 960 | 0.2708 | 0.2640–0.2781 | 0.07592 | 0.0129 | 0.0103–0.0164 | — |
+| logistic_calibrated | 27 960 | 0.2724 | 0.2647–0.2808 | 0.07564 | 0.0075 | 0.0054–0.0112 | isotonic |
+| logistic_big_chance | 27 960 | 0.2528 | 0.2461–0.2602 | 0.07111 | 0.0118 | 0.0098–0.0155 | — |
+| logistic_big_chance_calibrated | 27 960 | 0.2543 | 0.2468–0.2629 | 0.07079 | 0.0072 | 0.0053–0.0108 | isotonic |
+| lightgbm | 27 960 | 0.2675 | 0.2605–0.2749 | 0.07508 | 0.0117 | 0.0092–0.0153 | — |
+| lightgbm_calibrated | 27 960 | 0.2759 | 0.2669–0.2873 | 0.07484 | 0.0065 | 0.0047–0.0101 | isotonic |
+| lightgbm_big_chance | 27 960 | 0.2501 | 0.2435–0.2576 | 0.07039 | 0.0147 | 0.0118–0.0179 | — |
+| lightgbm_big_chance_calibrated | 27 960 | 0.2606 | 0.2510–0.2717 | 0.07009 | 0.0058 | 0.0042–0.0093 | isotonic |
+| lightgbm_recency | 27 960 | 0.2672 | 0.2603–0.2749 | 0.07505 | 0.0113 | 0.0090–0.0152 | — |
+| lightgbm_recency_calibrated | 27 960 | 0.2776 | 0.2677–0.2882 | 0.07494 | 0.0060 | 0.0048–0.0102 | isotonic |
+| lightgbm_balanced_diagnostic | 27 960 | 0.5622 | 0.5564–0.5684 | 0.18933 | 0.3009 | 0.2972–0.3045 | — |
+| lightgbm_balanced_diagnostic_calibrated | 27 960 | 0.2706 | 0.2628–0.2788 | 0.07495 | 0.0077 | 0.0057–0.0113 | isotonic |
+| openplay | 27 960 | 0.2750 | 0.2681–0.2826 | 0.07683 | 0.0117 | 0.0099–0.0155 | — |
 
 Aralıklar bootstrap yüzdelikleri. Aralık olmadan "karşılaştırılabilir" demek anlamsız olurdu: bu büyüklükte bir test setinde küçük farklar gürültüden ayrılamaz.
 
@@ -298,7 +312,7 @@ Her iki model aynı satırlarda skorlandı: **27 960** şut. OpenPlay'in `xg`'si
 
 **Bu tablo bizi de bağlıyor, yalnız referansı değil.** OpenPlay'in 2025/26'da golleri fazla tahmin ettiğini söylemek, aynı yönde fazla tahmin eden kendi modellerimizi yazmadan yapılırsa seçici alıntı olur. Yukarıdaki fark kolonu her model için aynı hesapla basılıyor.
 
-**Kalibrasyon üstünlüğü her modelde net değil ve aralıklar bunu söylüyor.** Aşağıdaki modellerin ECE %95 aralığı OpenPlay'in aralığıyla (0.0099–0.0157) çakışıyor, yani onlar için "OpenPlay'i geçtik" demek desteklenmiyor: `logistic`, `logistic_calibrated`, `logistic_big_chance`, `logistic_big_chance_calibrated`, `lightgbm`, `lightgbm_calibrated`, `lightgbm_big_chance`, `lightgbm_recency`, `lightgbm_recency_calibrated`. Çakışmayan modellerde bile ayrışma kıl payı olabilir; nokta tahminlerini aralıklarına bakmadan sıralamak bu raporun yapmadığı şey.
+**Kalibrasyon üstünlüğü her modelde net değil ve aralıklar bunu söylüyor.** Aşağıdaki modellerin ECE %95 aralığı OpenPlay'in aralığıyla (0.0099–0.0155) çakışıyor, yani onlar için "OpenPlay'i geçtik" demek desteklenmiyor: `logistic`, `logistic_calibrated`, `logistic_big_chance`, `logistic_big_chance_calibrated`, `lightgbm`, `lightgbm_calibrated`, `lightgbm_big_chance`, `lightgbm_recency`, `lightgbm_recency_calibrated`. Çakışmayan modellerde bile ayrışma kıl payı olabilir; nokta tahminlerini aralıklarına bakmadan sıralamak bu raporun yapmadığı şey.
 
 ### Referansın kendisi 12 sezonda
 
@@ -327,46 +341,46 @@ Modelimiz ECE'de OpenPlay'i geçti, **ama bu kolay bir kazanç**: referans bu te
 
 | Boyut | Seviye | n | n (OpenPlay) | Bizim ort. | OpenPlay ort. | Gözlenen oran | Kapsam |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| shot_zone | Box Centre | 10 244 | 10 244 | 0.1291 | 0.1319 | 0.1263 | reported |
-| shot_zone | Box Left | 2 530 | 2 530 | 0.0681 | 0.0757 | 0.0502 | reported |
-| shot_zone | Box Right | 2 341 | 2 341 | 0.0652 | 0.0756 | 0.0534 | reported |
-| shot_zone | Deep Box Left | 303 | 303 | 0.0733 | 0.0718 | 0.0825 | reported |
-| shot_zone | Deep Box Right | 309 | 309 | 0.0642 | 0.0716 | 0.0777 | reported |
-| shot_zone | Out Of Box Centre | 9 426 | 9 426 | 0.0391 | 0.0372 | 0.0424 | reported |
-| shot_zone | Out Of Box Deep Left | 64 | 64 | 0.0799 | 0.0202 | 0.0312 | reported |
-| shot_zone | Out Of Box Deep Right | 37 | 37 | 0.0875 | 0.0215 | 0.0541 | reported |
-| shot_zone | Out Of Box Left | 43 | 43 | 0.0593 | 0.0130 | 0.0930 | reported |
-| shot_zone | Out Of Box Right | 39 | 39 | 0.0591 | 0.0109 | 0.0769 | reported |
-| shot_zone | Small Box Centre | 1 265 | 1 265 | 0.4023 | 0.4394 | 0.3779 | reported |
-| shot_zone | Small Box Left | 650 | 650 | 0.1478 | 0.1532 | 0.1077 | reported |
-| shot_zone | Small Box Right | 583 | 583 | 0.1458 | 0.1474 | 0.1389 | reported |
-| shot_zone | Thirty Five Plus Centre | 159 | 108 | 0.0267 | 0.0050 | 0.0440 | reported |
-| shot_zone | Thirty Five Plus Left | 8 | 6 | 0.0344 | 0.0018 | 0.0000 | insufficient |
-| shot_zone | Thirty Five Plus Right | 15 | 12 | 0.0418 | 0.0016 | 0.0667 | insufficient |
-| body_part | Head | 5 175 | 5 175 | 0.0990 | 0.1057 | 0.0945 | reported |
-| body_part | Left Foot | 9 313 | 9 298 | 0.0983 | 0.1022 | 0.0915 | reported |
-| body_part | Other Body Part | 91 | 91 | 0.1857 | 0.1793 | 0.1868 | reported |
-| body_part | Right Foot | 13 437 | 13 396 | 0.0983 | 0.1004 | 0.0956 | reported |
-| play_pattern | Direct Freekick | 781 | 777 | 0.0578 | 0.0270 | 0.0525 | reported |
-| play_pattern | Fast Break | 2 067 | 2 030 | 0.1607 | 0.1724 | 0.1427 | reported |
-| play_pattern | From Corner | 4 677 | 4 677 | 0.0885 | 0.1199 | 0.0898 | reported |
-| play_pattern | Regular Play | 17 597 | 17 582 | 0.0981 | 0.0944 | 0.0946 | reported |
-| play_pattern | Set Piece | 1 786 | 1 786 | 0.0829 | 0.0886 | 0.0756 | reported |
-| play_pattern | Throwin Set Piece | 1 108 | 1 108 | 0.0905 | 0.0991 | 0.0785 | reported |
-| openplay_decile | D1 0.000-0.023 | 2 796 | 2 796 | 0.0234 | 0.0165 | 0.0272 | reported |
-| openplay_decile | D10 0.212-0.977 | 2 796 | 2 796 | 0.3389 | 0.3632 | 0.3244 | reported |
-| openplay_decile | D2 0.023-0.033 | 2 795 | 2 795 | 0.0311 | 0.0276 | 0.0333 | reported |
-| openplay_decile | D3 0.033-0.044 | 2 797 | 2 797 | 0.0358 | 0.0382 | 0.0354 | reported |
-| openplay_decile | D4 0.044-0.057 | 2 796 | 2 796 | 0.0426 | 0.0503 | 0.0408 | reported |
-| openplay_decile | D5 0.057-0.071 | 2 796 | 2 796 | 0.0526 | 0.0640 | 0.0393 | reported |
-| openplay_decile | D6 0.071-0.085 | 2 795 | 2 795 | 0.0684 | 0.0775 | 0.0755 | reported |
-| openplay_decile | D7 0.085-0.106 | 2 797 | 2 797 | 0.0961 | 0.0953 | 0.0812 | reported |
-| openplay_decile | D8 0.106-0.138 | 2 796 | 2 796 | 0.1262 | 0.1208 | 0.1241 | reported |
-| openplay_decile | D9 0.138-0.212 | 2 796 | 2 796 | 0.1738 | 0.1692 | 0.1638 | reported |
-| openplay_decile | xg yok | 56 | 0 | 0.0225 | 0.0000 | 0.0179 | reported |
-| comp | eng | 9 411 | 9 396 | 0.1061 | 0.1097 | 0.0986 | reported |
-| comp | esp | 9 352 | 9 328 | 0.0963 | 0.0991 | 0.0958 | reported |
-| comp | ita | 9 253 | 9 236 | 0.0937 | 0.0979 | 0.0885 | reported |
+| shot_zone | Box Centre | 10 244 | 10 244 | 0.1288 | 0.1319 | 0.1263 | reported |
+| shot_zone | Box Left | 2 530 | 2 530 | 0.0645 | 0.0757 | 0.0502 | reported |
+| shot_zone | Box Right | 2 341 | 2 341 | 0.0616 | 0.0756 | 0.0534 | reported |
+| shot_zone | Deep Box Left | 303 | 303 | 0.0827 | 0.0718 | 0.0825 | reported |
+| shot_zone | Deep Box Right | 309 | 309 | 0.0677 | 0.0716 | 0.0777 | reported |
+| shot_zone | Out Of Box Centre | 9 426 | 9 426 | 0.0382 | 0.0372 | 0.0424 | reported |
+| shot_zone | Out Of Box Deep Left | 64 | 64 | 0.0777 | 0.0202 | 0.0312 | reported |
+| shot_zone | Out Of Box Deep Right | 37 | 37 | 0.0902 | 0.0215 | 0.0541 | reported |
+| shot_zone | Out Of Box Left | 43 | 43 | 0.0601 | 0.0130 | 0.0930 | reported |
+| shot_zone | Out Of Box Right | 39 | 39 | 0.0534 | 0.0109 | 0.0769 | reported |
+| shot_zone | Small Box Centre | 1 265 | 1 265 | 0.4063 | 0.4394 | 0.3779 | reported |
+| shot_zone | Small Box Left | 650 | 650 | 0.1535 | 0.1532 | 0.1077 | reported |
+| shot_zone | Small Box Right | 583 | 583 | 0.1566 | 0.1474 | 0.1389 | reported |
+| shot_zone | Thirty Five Plus Centre | 159 | 108 | 0.0285 | 0.0050 | 0.0440 | reported |
+| shot_zone | Thirty Five Plus Left | 8 | 6 | 0.0288 | 0.0018 | 0.0000 | insufficient |
+| shot_zone | Thirty Five Plus Right | 15 | 12 | 0.0316 | 0.0016 | 0.0667 | insufficient |
+| body_part | Head | 5 175 | 5 175 | 0.1020 | 0.1057 | 0.0945 | reported |
+| body_part | Left Foot | 9 313 | 9 298 | 0.0970 | 0.1022 | 0.0915 | reported |
+| body_part | Other Body Part | 91 | 91 | 0.2097 | 0.1793 | 0.1868 | reported |
+| body_part | Right Foot | 13 437 | 13 396 | 0.0972 | 0.1004 | 0.0956 | reported |
+| play_pattern | Direct Freekick | 781 | 777 | 0.0554 | 0.0270 | 0.0525 | reported |
+| play_pattern | Fast Break | 2 067 | 2 030 | 0.1477 | 0.1724 | 0.1427 | reported |
+| play_pattern | From Corner | 4 677 | 4 677 | 0.0902 | 0.1199 | 0.0898 | reported |
+| play_pattern | Regular Play | 17 597 | 17 582 | 0.0987 | 0.0944 | 0.0946 | reported |
+| play_pattern | Set Piece | 1 786 | 1 786 | 0.0852 | 0.0886 | 0.0756 | reported |
+| play_pattern | Throwin Set Piece | 1 108 | 1 108 | 0.0877 | 0.0991 | 0.0785 | reported |
+| openplay_decile | D1 0.000-0.023 | 2 796 | 2 796 | 0.0240 | 0.0165 | 0.0272 | reported |
+| openplay_decile | D10 0.212-0.977 | 2 796 | 2 796 | 0.3461 | 0.3632 | 0.3244 | reported |
+| openplay_decile | D2 0.023-0.033 | 2 795 | 2 795 | 0.0315 | 0.0276 | 0.0333 | reported |
+| openplay_decile | D3 0.033-0.044 | 2 797 | 2 797 | 0.0348 | 0.0382 | 0.0354 | reported |
+| openplay_decile | D4 0.044-0.057 | 2 796 | 2 796 | 0.0410 | 0.0503 | 0.0408 | reported |
+| openplay_decile | D5 0.057-0.071 | 2 796 | 2 796 | 0.0497 | 0.0640 | 0.0393 | reported |
+| openplay_decile | D6 0.071-0.085 | 2 795 | 2 795 | 0.0705 | 0.0775 | 0.0755 | reported |
+| openplay_decile | D7 0.085-0.106 | 2 797 | 2 797 | 0.0927 | 0.0953 | 0.0812 | reported |
+| openplay_decile | D8 0.106-0.138 | 2 796 | 2 796 | 0.1207 | 0.1208 | 0.1241 | reported |
+| openplay_decile | D9 0.138-0.212 | 2 796 | 2 796 | 0.1742 | 0.1692 | 0.1638 | reported |
+| openplay_decile | xg yok | 56 | 0 | 0.0207 | 0.0000 | 0.0179 | reported |
+| comp | eng | 9 411 | 9 396 | 0.1032 | 0.1097 | 0.0986 | reported |
+| comp | esp | 9 352 | 9 328 | 0.0980 | 0.0991 | 0.0958 | reported |
+| comp | ita | 9 253 | 9 236 | 0.0939 | 0.0979 | 0.0885 | reported |
 
 `insufficient` işaretli dilimler yorumlanmaz: bu proje 900 dakika ve n < 20 eşiklerinin altında başka hiçbir yerde rapor vermiyor, fark analizi de istisna değil. Sayıları yine de basılıyor, çünkü ne kadar ince olduğunu saklamak eşiği gizlemek olurdu.
 
@@ -374,21 +388,21 @@ Modelimiz ECE'de OpenPlay'i geçti, **ama bu kolay bir kazanç**: referans bu te
 
 | Bizim | OpenPlay | Gol? | Bölge | Vücut | Örüntü | Mesafe (m) |
 | --- | --- | --- | --- | --- | --- | --- |
-| 0.909 | 0.007 | evet | Out Of Box Deep Left | Right Foot | From Corner | 33.5 |
-| 0.786 | 0.007 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.4 |
-| 0.556 | 0.006 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.7 |
-| 0.639 | 0.221 | evet | Box Centre | Right Foot | Regular Play | 9.5 |
-| 0.271 | 0.651 | hayır | Small Box Centre | Right Foot | From Corner | 4.2 |
-| 0.615 | 0.245 | hayır | Box Centre | Left Foot | Regular Play | 8.8 |
-| 0.486 | 0.116 | hayır | Box Centre | Left Foot | Regular Play | 15.4 |
-| 0.336 | 0.695 | hayır | Small Box Centre | Right Foot | From Corner | 3.8 |
-| 0.526 | 0.172 | hayır | Box Centre | Right Foot | Regular Play | 12.0 |
-| 0.486 | 0.132 | evet | Box Centre | Left Foot | Regular Play | 12.4 |
-| 0.336 | 0.686 | hayır | Small Box Centre | Left Foot | From Corner | 3.9 |
-| 0.383 | 0.732 | evet | Small Box Centre | Right Foot | From Corner | 3.4 |
-| 0.486 | 0.138 | evet | Box Centre | Right Foot | Regular Play | 14.4 |
-| 0.271 | 0.618 | hayır | Small Box Centre | Right Foot | From Corner | 4.5 |
-| 0.486 | 0.140 | hayır | Box Centre | Right Foot | Regular Play | 14.3 |
+| 1.000 | 0.007 | evet | Out Of Box Deep Left | Right Foot | From Corner | 33.5 |
+| 0.821 | 0.007 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.4 |
+| 0.115 | 0.754 | hayır | Small Box Centre | Right Foot | From Corner | 2.2 |
+| 0.105 | 0.739 | hayır | Small Box Centre | Left Foot | From Corner | 3.4 |
+| 0.105 | 0.728 | hayır | Small Box Centre | Right Foot | From Corner | 3.4 |
+| 0.115 | 0.726 | hayır | Small Box Centre | Left Foot | From Corner | 3.4 |
+| 0.105 | 0.681 | hayır | Small Box Centre | Left Foot | From Corner | 3.8 |
+| 0.077 | 0.651 | hayır | Small Box Centre | Right Foot | Set Piece | 3.9 |
+| 0.105 | 0.677 | hayır | Small Box Centre | Left Foot | From Corner | 3.8 |
+| 0.077 | 0.648 | hayır | Small Box Centre | Left Foot | Regular Play | 4.2 |
+| 0.571 | 0.006 | evet | Out Of Box Deep Right | Left Foot | From Corner | 33.7 |
+| 0.077 | 0.636 | hayır | Small Box Centre | Left Foot | From Corner | 4.2 |
+| 0.571 | 0.027 | evet | Out Of Box Centre | Other Body Part | Regular Play | 18.7 |
+| 0.173 | 0.716 | hayır | Small Box Centre | Right Foot | Regular Play | 2.5 |
+| 0.105 | 0.646 | hayır | Small Box Centre | Right Foot | Regular Play | 4.1 |
 
 ### Lojistik katsayılar ve LightGBM önemleri
 
@@ -488,7 +502,7 @@ Taranan grid:
 - `{'n_estimators': 800, 'num_leaves': 31, 'learning_rate': 0.02, 'min_child_samples': 50}`
 - `{'n_estimators': 800, 'num_leaves': 63, 'learning_rate': 0.02, 'min_child_samples': 200}`
 
-Tahminlerin veritabanına yazılması: **written** (28016 satır, model `lightgbm_calibrated`, sürüm `1c15cc1-5251a2c4088c`). Yetim satır: 0.
+Tahminlerin veritabanına yazılması: **written** (28016 satır, model `lightgbm_big_chance_calibrated`, sürüm `e8ce16c-5251a2c4088c`). Yetim satır: 0. Saklanan vektörün digest'i: `44e9cff58b027c50636079e3c882762c`.
 
 ## Sınırlamalar
 

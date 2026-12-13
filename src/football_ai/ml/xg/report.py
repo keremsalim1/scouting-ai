@@ -46,6 +46,13 @@ class SeasonReference(BaseModel):
     xg_over_goals: float
 
 
+class SelectionRow(BaseModel):
+    """One candidate's score on the selection season -- never on test."""
+
+    name: str
+    selection_log_loss: float
+
+
 class DriftRow(BaseModel):
     """How often a feature is flagged in one season."""
 
@@ -65,6 +72,9 @@ class XgModelRun(BaseModel):
     largest_disagreements: list[Disagreement] = []
     openplay_by_season: list[SeasonReference]
     drift_table: list[DriftRow]
+    shipped_model: str = ""
+    shipped_digest: str = ""
+    selection_ranking: list[SelectionRow] = []
     grid: list[dict[str, Any]]
     determinism_params: dict[str, Any]
     digests: dict[str, str]
@@ -152,6 +162,36 @@ def render_markdown(run: XgModelRun) -> str:
         "sayısı."
     )
     add("")
+
+    if run.selection_ranking:
+        add("## Model seçimi")
+        add("")
+        add(
+            "**Gönderilen model: `" + run.shipped_model + "`.** Seçim yalnızca "
+            "**seçim sezonunun** (2324) log loss'una bakıyor; test sezonu bu "
+            "kararın hiçbir yerine girmiyor. Bu bir düzeltme: önceden hangi "
+            "modelin saklanacağını kodda elle yazılmış bir sabit belirliyordu "
+            "(`PRIMARY_MODEL`), yani günün amacı ölçerek seçmekken seçimin "
+            "kendisi ölçülmemişti. Test metriklerine göre seçmek ise model "
+            "seçimini test setine taşımak olurdu — bu günün en sıkı kuralı "
+            '"test bir kez skorlanır".'
+        )
+        add("")
+        add("| Aday | Seçim sezonu log loss |")
+        add("| --- | --- |")
+        for row in sorted(run.selection_ranking, key=lambda r: r.selection_log_loss):
+            add(f"| `{row.name}` | {row.selection_log_loss:.4f} |")
+        add("")
+        add(
+            "`baseline_rate` ve teşhis fit'i adaylıktan hariç: biri hiçbir şutu "
+            "ayırt etmiyor, diğeri zararı ölçmek için var. Ham/kalibre tercihi "
+            "ampirik değil **beyan**: kalibratör 2425'te fit ediliyor, yani onu "
+            "aynı sezonda ham haliyle karşılaştırmak kalibratörün gördüğü veride "
+            "seçim yapmak olurdu. Kalibre edilmiş sürüm gönderiliyor çünkü "
+            "günün kriteri kalibrasyon ve düzeltme ayrı tutulmuş bir sezonda "
+            "fit edildi."
+        )
+        add("")
 
     add("## Sonuçlar")
     add("")
@@ -465,6 +505,12 @@ def render_markdown(run: XgModelRun) -> str:
         f"({run.write.rows} satır, model `{run.write.model_name}`, "
         f"sürüm `{run.write.model_version}`)."
         + (f" Yetim satır: {run.write.orphans}." if run.write.orphans is not None else "")
+        # The digest is what makes "the stored rows hold the vector their label
+        # names" checkable from the report. It was not checkable, and it was
+        # wrong: two runs stored the raw `lightgbm` vector under a label saying
+        # `lightgbm_big_chance_calibrated`. Row counts and the orphan count both
+        # looked healthy throughout, because neither reads the column's values.
+        + (f" Saklanan vektörün digest'i: `{run.shipped_digest}`." if run.shipped_digest else "")
         + (f" Ayrıntı: {run.write.detail}" if run.write.detail else "")
     )
     add("")

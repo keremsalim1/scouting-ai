@@ -166,3 +166,50 @@ def test_largest_disagreements_are_listed(run) -> None:
     assert abs(first.ours - first.openplay) >= abs(
         run.largest_disagreements[-1].ours - run.largest_disagreements[-1].openplay
     )
+
+
+def test_shipped_model_is_chosen_by_the_selection_season(run) -> None:
+    """Which model gets persisted is a measurement, not a constant.
+
+    It was a constant: `PRIMARY_MODEL = "lightgbm"`, written before any numbers
+    existed and never revisited. The selection reads the 2324 selection season
+    only -- choosing by test-season metrics would be model selection on the test
+    set, which is the one rule this day guards hardest.
+    """
+    assert run.shipped_model
+    assert run.selection_ranking
+    best = min(run.selection_ranking, key=lambda row: row.selection_log_loss)
+    assert run.shipped_model.startswith(best.name)
+
+
+def test_selection_excludes_the_baseline_and_the_diagnostic(run) -> None:
+    names = {row.name for row in run.selection_ranking}
+    assert "baseline_rate" not in names
+    assert not any("diagnostic" in name for name in names)
+
+
+def test_selection_ranking_never_carries_a_test_season_number(run) -> None:
+    # Guard against the fix quietly becoming "pick the best test score".
+    test_log_losses = {round(s.log_loss, 6) for s in run.scores}
+    for row in run.selection_ranking:
+        assert round(row.selection_log_loss, 6) not in test_log_losses
+
+
+def test_report_names_the_shipped_model_and_why(run) -> None:
+    md = render_markdown(run)
+    assert run.shipped_model in md
+    assert "Gönderilen model" in md
+
+
+def test_persisted_vector_is_the_shipped_model_not_another_one(run) -> None:
+    """The stored rows must hold the vector their label names.
+
+    They did not. `model_name` was set from the selection while the values were
+    still taken from `raw[PRIMARY_MODEL]`, so two runs wrote the raw `lightgbm`
+    vector under the label `lightgbm_big_chance_calibrated`. Nothing caught it:
+    the row count matched, the orphan count was zero, and the comment above the
+    write asserted the values were calibrated. Row counts and foreign-key health
+    say nothing about which numbers are in the column.
+    """
+    assert run.shipped_digest
+    assert run.shipped_digest == run.digests[run.shipped_model]

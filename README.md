@@ -1207,12 +1207,36 @@ nine training seasons but 1.76% in the test season, and `is_big_chance` climbs
 not "slightly worse" as an earlier draft said from the point estimates alone.
 The drift is real and it does not move the headline metric.
 
+**Which model gets stored is now a measurement, and it used to be a constant.**
+Selection was decided by a bare `PRIMARY_MODEL = "lightgbm"` written before any
+numbers existed and never revisited — on a day whose whole point was measured
+model selection, the selection itself was unmeasured. `select_shipped` now
+ranks candidates on the **selection season (2023/24) only**: choosing by
+test-season metrics would move model selection onto the test set, and "the test
+season is scored once" is this day's strictest rule. Measured ranking:
+`lightgbm_big_chance` 0.2523 · `logistic_big_chance` 0.2552 ·
+`lightgbm_recency` 0.2675 · `lightgbm` 0.2676 · `logistic` 0.2706. The selection
+season's winner is also the test season's winner, so the choice generalised.
+Raw-versus-calibrated is a *declared* policy rather than an empirical one: the
+calibrator is fitted on 2024/25, so comparing the two on that same season would
+be choosing on the data the calibrator saw.
+
+**The stored vector's digest is printed, because a bug made it necessary.**
+After selection became measured, two runs wrote the **raw `lightgbm`** vector
+into rows labelled `lightgbm_big_chance_calibrated`: `model_name` came from the
+selection while the values still came from `raw[PRIMARY_MODEL]`. The comment
+above the write asserted the values were calibrated; it was wrong. Nothing
+caught it, because the row count was right and the orphan count was zero — and
+neither of those reads the values in the column. The stored total (2,755.8 over
+28,016 rows) now reconciles with the report's comparable total (2,754.6 over
+27,960); in the broken state it read 2,889.4, which was raw `lightgbm`'s total.
+
 **Nothing in the product reads this model.** OpenPlay's `openplay_xg_v1` stays
 canonical. Replacing it would move four metrics in `config/metrics.yaml`, every
 percentile derived from them, day 8's similarity vectors, 38 gold-set references
 across the day 6/16/17 benchmarks, and day 17's 1,900 verified cells — with days
 19–24 then calibrating thresholds against a different system. Migration 011
-stores predictions (28,016 rows, 0 orphans) and **revokes SELECT from
+stores predictions (28,016 rows of `lightgbm_big_chance_calibrated`, 0 orphans) and **revokes SELECT from
 `football_ro`**, because `001_schema.sql` grants it to later tables by default
 and a second column called `xg` reachable by the text-to-SQL agent would be one
 name with two definitions.

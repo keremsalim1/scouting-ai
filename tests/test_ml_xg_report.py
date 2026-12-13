@@ -222,3 +222,15 @@ def test_report_remarks_when_lightgbm_loses_to_logistic() -> None:
     # A word search would pass on the "Lojistik katsayılar" heading alone,
     # which is exactly the vacuous check day 13 warned about.
     assert "Sıralama" in render_markdown(run)
+
+
+def test_report_prints_the_shipped_vector_digest() -> None:
+    """Without this the report cannot be used to audit what was stored.
+
+    Two runs wrote the raw `lightgbm` vector under the label
+    `lightgbm_big_chance_calibrated`; the row count and the orphan count both
+    stayed healthy because neither reads the values in the column.
+    """
+    run = _run(ours_ece=0.01, openplay_ece=0.012)
+    run = run.model_copy(update={"shipped_model": "lightgbm", "shipped_digest": "cafebabe0001"})
+    assert "cafebabe0001" in render_markdown(run)

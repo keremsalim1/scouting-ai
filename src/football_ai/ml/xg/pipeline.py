@@ -43,7 +43,7 @@ from football_ai.ml.xg.models import (
     prediction_digest,
 )
 from football_ai.ml.xg.persist import PredictionRow, model_version, persist
-from football_ai.ml.xg.report import DriftRow, SeasonReference, XgModelRun
+from football_ai.ml.xg.report import DriftRow, SeasonReference, SelectionRow, XgModelRun
 from football_ai.ml.xg.scoring import bin_edges, brier, choose_calibrator, log_loss_score
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -55,8 +55,14 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from football_ai.ml.xg.models import FitResult
 
 DRIFT_FEATURES: tuple[str, ...] = ("is_one_on_one", "is_big_chance")
+# Which fit's predictions get stored is decided by measurement, not by this
+# module. `PRIMARY_MODEL` used to be a bare constant chosen before any numbers
+# existed; it now only names the fit whose feature importances the report
+# prints. `select_shipped` picks what is persisted, reading the selection
+# season alone.
 PRIMARY_MODEL: str = "lightgbm"
 CALIBRATED_SUFFIX: str = "_calibrated"
+EXCLUDED_FROM_SELECTION: tuple[str, ...] = ("baseline_rate",)
 N_BINS: int = 10
 
 
@@ -107,6 +113,42 @@ def _fits(split: xgdata.Split, grid: Sequence[dict[str, Any]]) -> list[FitResult
         fit_lightgbm(split, with_big_chance=False, seasons=xgdata.RECENCY_SEASONS, grid=grid),
         fit_lightgbm(split, with_big_chance=False, class_weight="balanced", grid=grid),
     ]
+
+
+def _selection_ranking(fits: Sequence[FitResult], split: xgdata.Split) -> list[SelectionRow]:
+    """Score every candidate on the selection season. Never touches test.
+
+    Choosing by test-season metrics would be model selection on the test set,
+    which is the rule this day guards hardest. The diagnostic fit and the
+    trivial baseline are not candidates: one exists to measure harm, the other
+    cannot tell one shot from another.
+    """
+    truth = split.selection["is_goal"].fillna(False).astype(bool).astype(int).to_numpy()
+    rows: list[SelectionRow] = []
+    for fit in fits:
+        if fit.is_diagnostic or fit.name in EXCLUDED_FROM_SELECTION:
+            continue
+        rows.append(
+            SelectionRow(
+                name=_label(fit),
+                selection_log_loss=log_loss_score(truth, predict(fit, split.selection)),
+            )
+        )
+    return rows
+
+
+def select_shipped(ranking: Sequence[SelectionRow], available: Sequence[str]) -> str:
+    """The label whose predictions are persisted.
+
+    Calibrated over raw is a *declared* policy rather than an empirical choice:
+    the calibrator is fitted on 2425, so comparing raw against calibrated on
+    that same season would be choosing on the data the calibrator saw. The
+    day's criterion is calibration and the correction comes from a held-out
+    season, so the corrected vector ships.
+    """
+    best = min(ranking, key=lambda row: row.selection_log_loss)
+    calibrated = f"{best.name}{CALIBRATED_SUFFIX}"
+    return calibrated if calibrated in available else best.name
 
 
 def _label(fit: FitResult) -> str:
@@ -193,8 +235,8 @@ def run_pipeline(
     primary = next(fit for fit in fits if _label(fit) == PRIMARY_MODEL)
     linear = next(fit for fit in fits if _label(fit) == "logistic")
 
-    shipped = f"{PRIMARY_MODEL}{CALIBRATED_SUFFIX}"
-    _SHIPPED = shipped if shipped in raw else PRIMARY_MODEL
+    ranking = _selection_ranking(fits, split)
+    _SHIPPED = select_shipped(ranking, list(raw))
     version = model_version()
     rows = [
         PredictionRow(
@@ -205,11 +247,14 @@ def run_pipeline(
             season=str(row.season),
             xg_pred=float(value),
         )
-        for row, value in zip(split.test.itertuples(index=False), raw[PRIMARY_MODEL], strict=True)
+        for row, value in zip(split.test.itertuples(index=False), raw[_SHIPPED], strict=True)
     ]
-    # The stored name is the *shipped* label, not PRIMARY_MODEL: the values are
-    # the calibrated vector, and a row labelled `lightgbm` holding calibrated
-    # predictions would misname what it contains.
+    # Both the label and the values come from `_SHIPPED`. They did not: the name
+    # was taken from the selection while the values still came from
+    # `PRIMARY_MODEL`, so two runs stored the raw `lightgbm` vector under the
+    # label `lightgbm_big_chance_calibrated`. The row count matched and the
+    # orphan count was zero throughout, because neither looks at the numbers in
+    # the column -- `shipped_digest` is what makes the identity checkable.
     write_result = persist(model_name=_SHIPPED, model_version=version, rows=rows, enabled=write)
 
     return XgModelRun(
@@ -226,6 +271,9 @@ def run_pipeline(
         largest_disagreements=largest_disagreements(split.test, raw[_SHIPPED]),
         openplay_by_season=_reference_by_season(population),
         drift_table=_drift_table(population),
+        shipped_model=_SHIPPED,
+        shipped_digest=prediction_digest(raw[_SHIPPED]),
+        selection_ranking=ranking,
         grid=[dict(candidate) for candidate in grid],
         determinism_params=dict(DETERMINISM_PARAMS),
         digests={label: prediction_digest(values) for label, values in raw.items()},

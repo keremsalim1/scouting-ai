@@ -10,18 +10,18 @@
       "ece": 0.0022304083163569577,
       "log_loss_ci": {
         "point": 0.3128382508617875,
-        "low": 0.30599426659799656,
-        "high": 0.32107660203046057
+        "low": 0.3050074223988393,
+        "high": 0.3208288921505101
       },
       "brier_ci": {
         "point": 0.08556834340040485,
-        "low": 0.08309761990578808,
-        "high": 0.0885424425515431
+        "low": 0.08274136263598636,
+        "high": 0.08845301764981149
       },
       "ece_ci": {
         "point": 0.0022304083163569577,
-        "low": 0.00015603660495921678,
-        "high": 0.005293713037386996
+        "low": 0.00013010670510227307,
+        "high": 0.005735415469432778
       },
       "calibration": {
         "bins": [
@@ -53,18 +53,18 @@
       "ece": 0.012861801147404917,
       "log_loss_ci": {
         "point": 0.2708052164136011,
-        "low": 0.2642837005059739,
-        "high": 0.27917753908993487
+        "low": 0.26395772186376754,
+        "high": 0.27813823165305557
       },
       "brier_ci": {
         "point": 0.0759197070385361,
-        "low": 0.07384970396709535,
-        "high": 0.07858797757602898
+        "low": 0.07363439896907033,
+        "high": 0.07840485552497764
       },
       "ece_ci": {
         "point": 0.012861801147404917,
-        "low": 0.010540985042597257,
-        "high": 0.01670361351221706
+        "low": 0.010297941657731421,
+        "high": 0.016416338204309183
       },
       "calibration": {
         "bins": [
@@ -168,18 +168,18 @@
       "ece": 0.007485608149624685,
       "log_loss_ci": {
         "point": 0.2723702390717592,
-        "low": 0.2642856136603629,
-        "high": 0.28224331558618254
+        "low": 0.2647282820163988,
+        "high": 0.28082853283949827
       },
       "brier_ci": {
         "point": 0.07564160861379263,
-        "low": 0.0735294453176696,
-        "high": 0.07830792871032333
+        "low": 0.07332141780244278,
+        "high": 0.07813077557717434
       },
       "ece_ci": {
         "point": 0.007485608149624685,
-        "low": 0.00564523905102891,
-        "high": 0.011268042416881667
+        "low": 0.005437538239074968,
+        "high": 0.011160465235713728
       },
       "calibration": {
         "bins": [
@@ -283,18 +283,18 @@
       "ece": 0.011833239684411478,
       "log_loss_ci": {
         "point": 0.2527982512055998,
-        "low": 0.24664819760700737,
-        "high": 0.260719787919918
+        "low": 0.24613209468863137,
+        "high": 0.2602479437966218
       },
       "brier_ci": {
         "point": 0.07111164237348004,
-        "low": 0.06932411737889048,
-        "high": 0.07373294778109009
+        "low": 0.06887254542110505,
+        "high": 0.07349971237695907
       },
       "ece_ci": {
         "point": 0.011833239684411478,
-        "low": 0.01020722296840988,
-        "high": 0.015464459405030575
+        "low": 0.009844426139847758,
+        "high": 0.015504914045655939
       },
       "calibration": {
         "bins": [
@@ -398,18 +398,18 @@
       "ece": 0.007186406429574515,
       "log_loss_ci": {
         "point": 0.2543098871518343,
-        "low": 0.246898867819844,
-        "high": 0.26429738481271176
+        "low": 0.24681629400516644,
+        "high": 0.2628718797729416
       },
       "brier_ci": {
         "point": 0.07078720718778432,
-        "low": 0.0689857776783176,
-        "high": 0.07335646003952526
+        "low": 0.06848629275801423,
+        "high": 0.07318620822674406
       },
       "ece_ci": {
         "point": 0.007186406429574515,
-        "low": 0.005081280078982952,
-        "high": 0.010450263747450471
+        "low": 0.005308900153113837,
+        "high": 0.010834747165346206
       },
       "calibration": {
         "bins": [
@@ -513,18 +513,18 @@
       "ece": 0.011654180861201255,
       "log_loss_ci": {
         "point": 0.26749785110541047,
-        "low": 0.2609685803549342,
-        "high": 0.27625045052561414
+        "low": 0.26051701392843496,
+        "high": 0.274920048353926
       },
       "brier_ci": {
         "point": 0.07507646907380942,
-        "low": 0.0729675599303746,
-        "high": 0.07776517843092018
+        "low": 0.07280907686337715,
+        "high": 0.07753202799843553
       },
       "ece_ci": {
         "point": 0.011654180861201255,
-        "low": 0.009559232281424215,
-        "high": 0.015214382702347692
+        "low": 0.009174266952006876,
+        "high": 0.015258138478079039
       },
       "calibration": {
         "bins": [
@@ -628,18 +628,18 @@
       "ece": 0.006497045554027053,
       "log_loss_ci": {
         "point": 0.2758935975248491,
-        "low": 0.26810004658431225,
-        "high": 0.28796387081224284
+        "low": 0.2669255647871003,
+        "high": 0.28726629207778875
       },
       "brier_ci": {
         "point": 0.07483995371684958,
-        "low": 0.072599005111958,
-        "high": 0.07749440490221673
+        "low": 0.07255729512589353,
+        "high": 0.07729310188943546
       },
       "ece_ci": {
         "point": 0.006497045554027053,
-        "low": 0.004844435663561989,
-        "high": 0.010098465339392319
+        "low": 0.004731734489586682,
+        "high": 0.01008928228730244
       },
       "calibration": {
         "bins": [
@@ -735,18 +735,18 @@
       "ece": 0.014729472688452983,
       "log_loss_ci": {
         "point": 0.25011224189837117,
-        "low": 0.24427163491990805,
-        "high": 0.2581197154965695
+        "low": 0.24353419869529025,
+        "high": 0.2576315213846559
       },
       "brier_ci": {
         "point": 0.07038843667738387,
-        "low": 0.0686126236230677,
-        "high": 0.07294444570109315
+        "low": 0.0681828289559414,
+        "high": 0.07268760225859983
       },
       "ece_ci": {
         "point": 0.014729472688452983,
-        "low": 0.012030593904516227,
-        "high": 0.017630554354851155
+        "low": 0.01176932512554659,
+        "high": 0.01793765071617322
       },
       "calibration": {
         "bins": [
@@ -850,18 +850,18 @@
       "ece": 0.0057857639161661865,
       "log_loss_ci": {
         "point": 0.2606247957150267,
-        "low": 0.25161962195703697,
-        "high": 0.2729681801395815
+        "low": 0.25102360524102163,
+        "high": 0.27172722760381635
       },
       "brier_ci": {
         "point": 0.07009096669690565,
-        "low": 0.06823611940848195,
-        "high": 0.07269591073996981
+        "low": 0.0678146200744755,
+        "high": 0.07248207272474928
       },
       "ece_ci": {
         "point": 0.0057857639161661865,
-        "low": 0.004246182368495169,
-        "high": 0.009250913622349404
+        "low": 0.004193999765883947,
+        "high": 0.00930589468279298
       },
       "calibration": {
         "bins": [
@@ -957,18 +957,18 @@
       "ece": 0.011316318824255375,
       "log_loss_ci": {
         "point": 0.2671959379404267,
-        "low": 0.26098986270120206,
-        "high": 0.2761123982189797
+        "low": 0.2602936174542295,
+        "high": 0.27490618288519675
       },
       "brier_ci": {
         "point": 0.07504592750414377,
-        "low": 0.07297238155797656,
-        "high": 0.07775677710799019
+        "low": 0.07275176351500379,
+        "high": 0.07751377366453241
       },
       "ece_ci": {
         "point": 0.011316318824255375,
-        "low": 0.009404628521206774,
-        "high": 0.015163944039149599
+        "low": 0.009042761471856611,
+        "high": 0.015206484144785
       },
       "calibration": {
         "bins": [
@@ -1072,18 +1072,18 @@
       "ece": 0.006012102101514975,
       "log_loss_ci": {
         "point": 0.2775511829545997,
-        "low": 0.26783491923840214,
-        "high": 0.28970076136775846
+        "low": 0.2676725970527836,
+        "high": 0.28821270288288037
       },
       "brier_ci": {
         "point": 0.07493882245557527,
-        "low": 0.07278729684817645,
-        "high": 0.07765297020169096
+        "low": 0.07262136395557275,
+        "high": 0.07740085690395176
       },
       "ece_ci": {
         "point": 0.006012102101514975,
-        "low": 0.004925153276914345,
-        "high": 0.010332262448159109
+        "low": 0.0047673192233787035,
+        "high": 0.010200223487498912
       },
       "calibration": {
         "bins": [
@@ -1187,18 +1187,18 @@
       "ece": 0.3009344969885868,
       "log_loss_ci": {
         "point": 0.5622356786980222,
-        "low": 0.5568003098836833,
-        "high": 0.5705996185094753
+        "low": 0.5563639952673899,
+        "high": 0.5683500308653797
       },
       "brier_ci": {
         "point": 0.18932777948004845,
-        "low": 0.18698385752903404,
-        "high": 0.19256405108310307
+        "low": 0.1869474505218375,
+        "high": 0.19171182890380611
       },
       "ece_ci": {
         "point": 0.3009344969885868,
-        "low": 0.29680882993125324,
-        "high": 0.30467991517490595
+        "low": 0.29719392651762594,
+        "high": 0.3044857796997411
       },
       "calibration": {
         "bins": [
@@ -1302,18 +1302,18 @@
       "ece": 0.007678505263894776,
       "log_loss_ci": {
         "point": 0.27057819975618663,
-        "low": 0.26260473775820553,
-        "high": 0.28002848885744785
+        "low": 0.26276142603152935,
+        "high": 0.2788026449457741
       },
       "brier_ci": {
         "point": 0.074946632389738,
-        "low": 0.07274983278025828,
-        "high": 0.0776719276327823
+        "low": 0.07259969611399283,
+        "high": 0.07741797059631779
       },
       "ece_ci": {
         "point": 0.007678505263894776,
-        "low": 0.005841387974491174,
-        "high": 0.011247431896753098
+        "low": 0.005724057885356716,
+        "high": 0.01129035774645854
       },
       "calibration": {
         "bins": [
@@ -1417,18 +1417,18 @@
       "ece": 0.01165269714387021,
       "log_loss_ci": {
         "point": 0.27502743475985925,
-        "low": 0.26811961824645786,
-        "high": 0.2834000253244625
+        "low": 0.2681288665617795,
+        "high": 0.2825564920204
       },
       "brier_ci": {
         "point": 0.0768308573288685,
-        "low": 0.07448859687948815,
-        "high": 0.07943896511760563
+        "low": 0.07447854089477408,
+        "high": 0.07936275507412043
       },
       "ece_ci": {
         "point": 0.01165269714387021,
-        "low": 0.009897211870823352,
-        "high": 0.015712765885734354
+        "low": 0.00991365733755914,
+        "high": 0.015479850259095143
       },
       "calibration": {
         "bins": [
@@ -1547,7 +1547,7 @@
       "level": "Box Centre",
       "n": 10244,
       "n_openplay": 10244,
-      "mean_ours": 0.12908495979599033,
+      "mean_ours": 0.12876109196635985,
       "mean_openplay": 0.131935805288514,
       "observed_rate": 0.12631784459195627,
       "scope": "reported"
@@ -1557,7 +1557,7 @@
       "level": "Box Left",
       "n": 2530,
       "n_openplay": 2530,
-      "mean_ours": 0.06811604683601849,
+      "mean_ours": 0.0644528936517601,
       "mean_openplay": 0.07569192734477018,
       "observed_rate": 0.050197628458498025,
       "scope": "reported"
@@ -1567,7 +1567,7 @@
       "level": "Box Right",
       "n": 2341,
       "n_openplay": 2341,
-      "mean_ours": 0.06521268096794569,
+      "mean_ours": 0.06156414204447298,
       "mean_openplay": 0.07562653610378581,
       "observed_rate": 0.05339598462195643,
       "scope": "reported"
@@ -1577,7 +1577,7 @@
       "level": "Deep Box Left",
       "n": 303,
       "n_openplay": 303,
-      "mean_ours": 0.07333218023562307,
+      "mean_ours": 0.08269742076212008,
       "mean_openplay": 0.07181276902003159,
       "observed_rate": 0.08250825082508251,
       "scope": "reported"
@@ -1587,7 +1587,7 @@
       "level": "Deep Box Right",
       "n": 309,
       "n_openplay": 309,
-      "mean_ours": 0.06416564848662948,
+      "mean_ours": 0.06771396986993887,
       "mean_openplay": 0.07159666992832446,
       "observed_rate": 0.07766990291262135,
       "scope": "reported"
@@ -1597,7 +1597,7 @@
       "level": "Out Of Box Centre",
       "n": 9426,
       "n_openplay": 9426,
-      "mean_ours": 0.039062301774790816,
+      "mean_ours": 0.03821926437224979,
       "mean_openplay": 0.037169099724129295,
       "observed_rate": 0.042435815828559306,
       "scope": "reported"
@@ -1607,7 +1607,7 @@
       "level": "Out Of Box Deep Left",
       "n": 64,
       "n_openplay": 64,
-      "mean_ours": 0.07994898126223336,
+      "mean_ours": 0.07767859645564645,
       "mean_openplay": 0.020244984327291604,
       "observed_rate": 0.03125,
       "scope": "reported"
@@ -1617,7 +1617,7 @@
       "level": "Out Of Box Deep Right",
       "n": 37,
       "n_openplay": 37,
-      "mean_ours": 0.08751899531690056,
+      "mean_ours": 0.09024090796210404,
       "mean_openplay": 0.021527972978514595,
       "observed_rate": 0.05405405405405406,
       "scope": "reported"
@@ -1627,7 +1627,7 @@
       "level": "Out Of Box Left",
       "n": 43,
       "n_openplay": 43,
-      "mean_ours": 0.059258081041949115,
+      "mean_ours": 0.06013237607204542,
       "mean_openplay": 0.012972046469533167,
       "observed_rate": 0.09302325581395349,
       "scope": "reported"
@@ -1637,7 +1637,7 @@
       "level": "Out Of Box Right",
       "n": 39,
       "n_openplay": 39,
-      "mean_ours": 0.05914030864111719,
+      "mean_ours": 0.053367631353383536,
       "mean_openplay": 0.010867769244867258,
       "observed_rate": 0.07692307692307693,
       "scope": "reported"
@@ -1647,7 +1647,7 @@
       "level": "Small Box Centre",
       "n": 1265,
       "n_openplay": 1265,
-      "mean_ours": 0.40231559125150174,
+      "mean_ours": 0.40634015141913077,
       "mean_openplay": 0.4393848404700577,
       "observed_rate": 0.3778656126482213,
       "scope": "reported"
@@ -1657,7 +1657,7 @@
       "level": "Small Box Left",
       "n": 650,
       "n_openplay": 650,
-      "mean_ours": 0.1477644244019827,
+      "mean_ours": 0.1535099737659589,
       "mean_openplay": 0.15320169664346256,
       "observed_rate": 0.1076923076923077,
       "scope": "reported"
@@ -1667,7 +1667,7 @@
       "level": "Small Box Right",
       "n": 583,
       "n_openplay": 583,
-      "mean_ours": 0.14580738287285439,
+      "mean_ours": 0.1565643564037245,
       "mean_openplay": 0.1473855555511206,
       "observed_rate": 0.13893653516295026,
       "scope": "reported"
@@ -1677,7 +1677,7 @@
       "level": "Thirty Five Plus Centre",
       "n": 159,
       "n_openplay": 108,
-      "mean_ours": 0.02669086594279304,
+      "mean_ours": 0.02851010852281758,
       "mean_openplay": 0.005007462949530843,
       "observed_rate": 0.0440251572327044,
       "scope": "reported"
@@ -1687,7 +1687,7 @@
       "level": "Thirty Five Plus Left",
       "n": 8,
       "n_openplay": 6,
-      "mean_ours": 0.0343737711304973,
+      "mean_ours": 0.02876512310749567,
       "mean_openplay": 0.0017988333323349555,
       "observed_rate": 0.0,
       "scope": "insufficient"
@@ -1697,7 +1697,7 @@
       "level": "Thirty Five Plus Right",
       "n": 15,
       "n_openplay": 12,
-      "mean_ours": 0.041763542613656626,
+      "mean_ours": 0.03158105730736076,
       "mean_openplay": 0.0015878333409394447,
       "observed_rate": 0.06666666666666667,
       "scope": "insufficient"
@@ -1707,7 +1707,7 @@
       "level": "Head",
       "n": 5175,
       "n_openplay": 5175,
-      "mean_ours": 0.09896436392441826,
+      "mean_ours": 0.10201437545455326,
       "mean_openplay": 0.10573641339307965,
       "observed_rate": 0.0944927536231884,
       "scope": "reported"
@@ -1717,7 +1717,7 @@
       "level": "Left Foot",
       "n": 9313,
       "n_openplay": 9298,
-      "mean_ours": 0.09832998692847146,
+      "mean_ours": 0.09696627743376444,
       "mean_openplay": 0.10220492380756918,
       "observed_rate": 0.0914850209384731,
       "scope": "reported"
@@ -1727,7 +1727,7 @@
       "level": "Other Body Part",
       "n": 91,
       "n_openplay": 91,
-      "mean_ours": 0.18569770544671776,
+      "mean_ours": 0.20974607474009022,
       "mean_openplay": 0.17931646106580457,
       "observed_rate": 0.18681318681318682,
       "scope": "reported"
@@ -1737,7 +1737,7 @@
       "level": "Right Foot",
       "n": 13437,
       "n_openplay": 13396,
-      "mean_ours": 0.09832114785268763,
+      "mean_ours": 0.09717099867086312,
       "mean_openplay": 0.10044038180517188,
       "observed_rate": 0.09563146535685049,
       "scope": "reported"
@@ -1747,7 +1747,7 @@
       "level": "Direct Freekick",
       "n": 781,
       "n_openplay": 777,
-      "mean_ours": 0.0578048901596639,
+      "mean_ours": 0.0553582976318205,
       "mean_openplay": 0.026997444067513535,
       "observed_rate": 0.052496798975672214,
       "scope": "reported"
@@ -1757,7 +1757,7 @@
       "level": "Fast Break",
       "n": 2067,
       "n_openplay": 2030,
-      "mean_ours": 0.16065368881661457,
+      "mean_ours": 0.14768356774233182,
       "mean_openplay": 0.1724023780323854,
       "observed_rate": 0.14271891630382197,
       "scope": "reported"
@@ -1767,7 +1767,7 @@
       "level": "From Corner",
       "n": 4677,
       "n_openplay": 4677,
-      "mean_ours": 0.08854882591436054,
+      "mean_ours": 0.09016368618737475,
       "mean_openplay": 0.11992404960762564,
       "observed_rate": 0.08980115458627325,
       "scope": "reported"
@@ -1777,7 +1777,7 @@
       "level": "Regular Play",
       "n": 17597,
       "n_openplay": 17582,
-      "mean_ours": 0.09809629225062233,
+      "mean_ours": 0.09866362487493562,
       "mean_openplay": 0.09437925462153118,
       "observed_rate": 0.0946184008637836,
       "scope": "reported"
@@ -1787,7 +1787,7 @@
       "level": "Set Piece",
       "n": 1786,
       "n_openplay": 1786,
-      "mean_ours": 0.08291479565758056,
+      "mean_ours": 0.08521990884399881,
       "mean_openplay": 0.08864699849156998,
       "observed_rate": 0.0755879059350504,
       "scope": "reported"
@@ -1797,7 +1797,7 @@
       "level": "Throwin Set Piece",
       "n": 1108,
       "n_openplay": 1108,
-      "mean_ours": 0.09050683563825807,
+      "mean_ours": 0.08769498850890813,
       "mean_openplay": 0.09906701982695448,
       "observed_rate": 0.07851985559566788,
       "scope": "reported"
@@ -1807,7 +1807,7 @@
       "level": "D1 0.000-0.023",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.023409835150208072,
+      "mean_ours": 0.023998193173365618,
       "mean_openplay": 0.016483318676730054,
       "observed_rate": 0.027181688125894134,
       "scope": "reported"
@@ -1817,7 +1817,7 @@
       "level": "D10 0.212-0.977",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.33885345231037,
+      "mean_ours": 0.3460994460410172,
       "mean_openplay": 0.3631531297467724,
       "observed_rate": 0.32439198855507867,
       "scope": "reported"
@@ -1827,7 +1827,7 @@
       "level": "D2 0.023-0.033",
       "n": 2795,
       "n_openplay": 2795,
-      "mean_ours": 0.03108627707681067,
+      "mean_ours": 0.03146506593351529,
       "mean_openplay": 0.027649002848776166,
       "observed_rate": 0.0332737030411449,
       "scope": "reported"
@@ -1837,7 +1837,7 @@
       "level": "D3 0.033-0.044",
       "n": 2797,
       "n_openplay": 2797,
-      "mean_ours": 0.03579154475754092,
+      "mean_ours": 0.03483297440234497,
       "mean_openplay": 0.03822512477156858,
       "observed_rate": 0.03539506614229532,
       "scope": "reported"
@@ -1847,7 +1847,7 @@
       "level": "D4 0.044-0.057",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.042553136024195685,
+      "mean_ours": 0.04100181472473807,
       "mean_openplay": 0.050310358369139385,
       "observed_rate": 0.0407725321888412,
       "scope": "reported"
@@ -1857,7 +1857,7 @@
       "level": "D5 0.057-0.071",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.05260564992795484,
+      "mean_ours": 0.04968861818673386,
       "mean_openplay": 0.06396731326972083,
       "observed_rate": 0.03934191702432046,
       "scope": "reported"
@@ -1867,7 +1867,7 @@
       "level": "D6 0.071-0.085",
       "n": 2795,
       "n_openplay": 2795,
-      "mean_ours": 0.06838251289844138,
+      "mean_ours": 0.07046989077410185,
       "mean_openplay": 0.07754523910861962,
       "observed_rate": 0.07549194991055456,
       "scope": "reported"
@@ -1877,7 +1877,7 @@
       "level": "D7 0.085-0.106",
       "n": 2797,
       "n_openplay": 2797,
-      "mean_ours": 0.09611065252078498,
+      "mean_ours": 0.09272691951007828,
       "mean_openplay": 0.09531275359570746,
       "observed_rate": 0.08115838398283876,
       "scope": "reported"
@@ -1887,7 +1887,7 @@
       "level": "D8 0.106-0.138",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.12617474600731587,
+      "mean_ours": 0.12073509754502638,
       "mean_openplay": 0.12078748421692882,
       "observed_rate": 0.12410586552217454,
       "scope": "reported"
@@ -1897,7 +1897,7 @@
       "level": "D9 0.138-0.212",
       "n": 2796,
       "n_openplay": 2796,
-      "mean_ours": 0.17381504997790845,
+      "mean_ours": 0.17416162254052805,
       "mean_openplay": 0.16919722312658983,
       "observed_rate": 0.16380543633762518,
       "scope": "reported"
@@ -1907,7 +1907,7 @@
       "level": "xg yok",
       "n": 56,
       "n_openplay": 0,
-      "mean_ours": 0.022467961802691987,
+      "mean_ours": 0.020661256531417187,
       "mean_openplay": 0.0,
       "observed_rate": 0.017857142857142856,
       "scope": "reported"
@@ -1917,7 +1917,7 @@
       "level": "eng",
       "n": 9411,
       "n_openplay": 9396,
-      "mean_ours": 0.10613490906145513,
+      "mean_ours": 0.10316484945016624,
       "mean_openplay": 0.10973992479797381,
       "observed_rate": 0.09860801190096695,
       "scope": "reported"
@@ -1927,7 +1927,7 @@
       "level": "esp",
       "n": 9352,
       "n_openplay": 9328,
-      "mean_ours": 0.09626124238547669,
+      "mean_ours": 0.09796547717962098,
       "mean_openplay": 0.09908210176191627,
       "observed_rate": 0.09580838323353294,
       "scope": "reported"
@@ -1937,7 +1937,7 @@
       "level": "ita",
       "n": 9253,
       "n_openplay": 9236,
-      "mean_ours": 0.0936838580459961,
+      "mean_ours": 0.09388170278832458,
       "mean_openplay": 0.09787248753292761,
       "observed_rate": 0.08851183399978385,
       "scope": "reported"
@@ -1947,7 +1947,7 @@
     {
       "match_id": 1903481,
       "event_id": 2880369299,
-      "ours": 0.9090909090909091,
+      "ours": 1.0,
       "openplay": 0.006508999969810247,
       "is_goal": true,
       "shot_zone": "Out Of Box Deep Left",
@@ -1958,7 +1958,7 @@
     {
       "match_id": 1903268,
       "event_id": 2894699873,
-      "ours": 0.7857142857142857,
+      "ours": 0.8214285714285714,
       "openplay": 0.006548000033944845,
       "is_goal": true,
       "shot_zone": "Out Of Box Deep Right",
@@ -1967,9 +1967,97 @@
       "distance_m": 33.39064025878906
     },
     {
+      "match_id": 1901354,
+      "event_id": 2890900817,
+      "ours": 0.11538461538461539,
+      "openplay": 0.7538380026817322,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 2.2060465812683105
+    },
+    {
+      "match_id": 1903442,
+      "event_id": 2939932111,
+      "ours": 0.10451094238499331,
+      "openplay": 0.7394809722900391,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.42317533493042
+    },
+    {
+      "match_id": 1903308,
+      "event_id": 2886379877,
+      "ours": 0.10451094238499331,
+      "openplay": 0.7283790111541748,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.3935461044311523
+    },
+    {
+      "match_id": 1903432,
+      "event_id": 2935289405,
+      "ours": 0.11538461538461539,
+      "openplay": 0.7262240052223206,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.4152779579162598
+    },
+    {
+      "match_id": 1901256,
+      "event_id": 2875427141,
+      "ours": 0.10451094238499331,
+      "openplay": 0.6807050108909607,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.7967615127563477
+    },
+    {
+      "match_id": 1914035,
+      "event_id": 2901766401,
+      "ours": 0.07678244972577696,
+      "openplay": 0.6514000296592712,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Right Foot",
+      "play_pattern": "Set Piece",
+      "distance_m": 3.895496368408203
+    },
+    {
+      "match_id": 1903287,
+      "event_id": 2885147243,
+      "ours": 0.10451094238499331,
+      "openplay": 0.6771100163459778,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "From Corner",
+      "distance_m": 3.7904438972473145
+    },
+    {
+      "match_id": 1914189,
+      "event_id": 2933716491,
+      "ours": 0.07678244972577696,
+      "openplay": 0.6478149890899658,
+      "is_goal": false,
+      "shot_zone": "Small Box Centre",
+      "body_part": "Left Foot",
+      "play_pattern": "Regular Play",
+      "distance_m": 4.226887226104736
+    },
+    {
       "match_id": 1903197,
       "event_id": 2864662953,
-      "ours": 0.5555555555555556,
+      "ours": 0.5714285714285714,
       "openplay": 0.006380999926477671,
       "is_goal": true,
       "shot_zone": "Out Of Box Deep Right",
@@ -1978,136 +2066,48 @@
       "distance_m": 33.66802215576172
     },
     {
-      "match_id": 1914170,
-      "event_id": 2915515425,
-      "ours": 0.6388888888888888,
-      "openplay": 0.22095400094985962,
-      "is_goal": true,
-      "shot_zone": "Box Centre",
-      "body_part": "Right Foot",
-      "play_pattern": "Regular Play",
-      "distance_m": 9.52423095703125
-    },
-    {
-      "match_id": 1914016,
-      "event_id": 2879069819,
-      "ours": 0.271117166212534,
-      "openplay": 0.6511970162391663,
-      "is_goal": false,
-      "shot_zone": "Small Box Centre",
-      "body_part": "Right Foot",
-      "play_pattern": "From Corner",
-      "distance_m": 4.200550556182861
-    },
-    {
-      "match_id": 1901083,
-      "event_id": 2846980359,
-      "ours": 0.6153846153846154,
-      "openplay": 0.24493299424648285,
-      "is_goal": false,
-      "shot_zone": "Box Centre",
-      "body_part": "Left Foot",
-      "play_pattern": "Regular Play",
-      "distance_m": 8.814071655273438
-    },
-    {
-      "match_id": 1914052,
-      "event_id": 2887729655,
-      "ours": 0.4861111111111111,
-      "openplay": 0.11632400006055832,
-      "is_goal": false,
-      "shot_zone": "Box Centre",
-      "body_part": "Left Foot",
-      "play_pattern": "Regular Play",
-      "distance_m": 15.400136947631836
-    },
-    {
-      "match_id": 1901266,
-      "event_id": 2879085387,
-      "ours": 0.336,
-      "openplay": 0.6948189735412598,
-      "is_goal": false,
-      "shot_zone": "Small Box Centre",
-      "body_part": "Right Foot",
-      "play_pattern": "From Corner",
-      "distance_m": 3.7952585220336914
-    },
-    {
-      "match_id": 1903129,
-      "event_id": 2838240071,
-      "ours": 0.5263157894736841,
-      "openplay": 0.17156200110912323,
-      "is_goal": false,
-      "shot_zone": "Box Centre",
-      "body_part": "Right Foot",
-      "play_pattern": "Regular Play",
-      "distance_m": 11.950064659118652
-    },
-    {
-      "match_id": 1903389,
-      "event_id": 2927641287,
-      "ours": 0.4861111111111111,
-      "openplay": 0.13192600011825562,
-      "is_goal": true,
-      "shot_zone": "Box Centre",
-      "body_part": "Left Foot",
-      "play_pattern": "Regular Play",
-      "distance_m": 12.44795036315918
-    },
-    {
-      "match_id": 1903420,
-      "event_id": 2932039519,
-      "ours": 0.336,
-      "openplay": 0.686369001865387,
+      "match_id": 1903405,
+      "event_id": 2932235831,
+      "ours": 0.07678244972577696,
+      "openplay": 0.6355779767036438,
       "is_goal": false,
       "shot_zone": "Small Box Centre",
       "body_part": "Left Foot",
       "play_pattern": "From Corner",
-      "distance_m": 3.8670718669891357
+      "distance_m": 4.193971157073975
     },
     {
-      "match_id": 1901233,
-      "event_id": 2923023815,
-      "ours": 0.38323353293413176,
-      "openplay": 0.731548011302948,
+      "match_id": 1914116,
+      "event_id": 2908039219,
+      "ours": 0.5714285714285714,
+      "openplay": 0.02676199935376644,
       "is_goal": true,
-      "shot_zone": "Small Box Centre",
-      "body_part": "Right Foot",
-      "play_pattern": "From Corner",
-      "distance_m": 3.360684871673584
-    },
-    {
-      "match_id": 1903184,
-      "event_id": 2860424757,
-      "ours": 0.4861111111111111,
-      "openplay": 0.13846200704574585,
-      "is_goal": true,
-      "shot_zone": "Box Centre",
-      "body_part": "Right Foot",
+      "shot_zone": "Out Of Box Centre",
+      "body_part": "Other Body Part",
       "play_pattern": "Regular Play",
-      "distance_m": 14.44483757019043
+      "distance_m": 18.71089744567871
     },
     {
-      "match_id": 1914156,
-      "event_id": 2898175475,
-      "ours": 0.271117166212534,
-      "openplay": 0.6179140210151672,
+      "match_id": 1903472,
+      "event_id": 2922333781,
+      "ours": 0.17329545454545456,
+      "openplay": 0.7158960103988647,
       "is_goal": false,
       "shot_zone": "Small Box Centre",
       "body_part": "Right Foot",
-      "play_pattern": "From Corner",
-      "distance_m": 4.515515327453613
+      "play_pattern": "Regular Play",
+      "distance_m": 2.520918846130371
     },
     {
-      "match_id": 1913945,
-      "event_id": 2851039003,
-      "ours": 0.4861111111111111,
-      "openplay": 0.1402219980955124,
+      "match_id": 1903348,
+      "event_id": 2887224053,
+      "ours": 0.10451094238499331,
+      "openplay": 0.6458550095558167,
       "is_goal": false,
-      "shot_zone": "Box Centre",
+      "shot_zone": "Small Box Centre",
       "body_part": "Right Foot",
       "play_pattern": "Regular Play",
-      "distance_m": 14.267833709716797
+      "distance_m": 4.118315696716309
     }
   ],
   "openplay_by_season": [
@@ -2318,6 +2318,30 @@
       "share": 0.16533409480296973
     }
   ],
+  "shipped_model": "lightgbm_big_chance_calibrated",
+  "shipped_digest": "44e9cff58b027c50636079e3c882762c",
+  "selection_ranking": [
+    {
+      "name": "logistic",
+      "selection_log_loss": 0.27062745340860117
+    },
+    {
+      "name": "logistic_big_chance",
+      "selection_log_loss": 0.25519146225008993
+    },
+    {
+      "name": "lightgbm",
+      "selection_log_loss": 0.26761167977654715
+    },
+    {
+      "name": "lightgbm_big_chance",
+      "selection_log_loss": 0.2522509199642242
+    },
+    {
+      "name": "lightgbm_recency",
+      "selection_log_loss": 0.26754335153503517
+    }
+  ],
   "grid": [
     {
       "n_estimators": 400,
@@ -2368,8 +2392,8 @@
     "status": "written",
     "rows": 28016,
     "orphans": 0,
-    "model_name": "lightgbm_calibrated",
-    "model_version": "1c15cc1-5251a2c4088c",
+    "model_name": "lightgbm_big_chance_calibrated",
+    "model_version": "e8ce16c-5251a2c4088c",
     "detail": null
   },
   "coefficients": [
@@ -2744,5 +2768,5 @@
       0.0
     ]
   ],
-  "duration_seconds": 286.1793633999914
+  "duration_seconds": 191.19669030001387
 }
