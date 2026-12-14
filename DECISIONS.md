@@ -1556,7 +1556,36 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **İlk gerçek CI koşusu (PR #3, koşu `49162427776`) üç şey buldu ve biri benim kusurumdu.** `lint` 39 sn, `gold` 1 dk 1 sn, `test` 1 dk 8 sn, **`eval-rag-gate` 7 dk 56 sn geçti** (recall@5 **%93,3 = 14/15**, eşik %85; tuzak **4/4**, eşik %80; eval'in kendisi 352 sn) — ETL ve model gerektirmeyen tek kapı olduğu için baştan sona koşan da o oldu. 15 soruluk alt küme %93,3, tam 50 soruluk koşu %94,0 vermişti; n=15'te bir soru 6,7 puan olduğu için tutarlı. **`image` düştü ve sebebi gerçek bir kusurdu:** `pyproject.toml` `readme = "README.md"` beyan ediyor, ikinci `uv sync` projenin kendisini kurduğu için README'yi arıyor, ben Dockerfile'a kopyalamamıştım. **Yerel derleme bu katmana hiç ulaşmamıştı** (torch indirirken ölmüştü), yani bu kusuru yalnızca CI bulabilirdi — "yerelde derlenmedi ama hata kod değil bant genişliği" teşhisim doğruydu fakat **eksikti**: bant genişliği gerçekten engeldi, ama arkasında ayrıca bir kusur duruyordu, ve "derleme hatası yok" demek için bir kanıtım yoktu. `eval-sql-gate` (1 dk 5 sn) ve `eval-agent-gate` (48 sn) ETL'de düştü → D-046.
 
-**İki kabul kriteri hâlâ ölçülmedi, ve "geçti" demek yanlış olur.** *CI < 10 dk*: en uzun iş 7 dk 56 sn, toplam duvar saati ~9 dk, **ama en ağır iki iş ilk dakikada öldü**; ETL çalışsaydı `eval-agent-gate` buna ETL + vektör + korpus + 10 model çağrısı eklerdi, yani kriter kanıtlanmadı. *Bozuk promptlu PR başarısız*: model çağıran kapılar modele hiç ulaşmadı, `GEMINI_API_KEY`'in okunabildiği bile doğrulanmadı.
+**İlk iki koşuda iki kabul kriteri de ölçülemedi**, çünkü model çağıran kapılar modele hiç ulaşmadı (D-046, D-047) ve en ağır iki iş erken öldüğü için süre de temsili değildi.
+
+**Üçüncü koşu (`49180492919`) ikisini de ölçülebilir hale getirdi ve biri karşılandı.** Yedi iş de yeşil, **toplam duvar saati 8 dk 0 sn — eşik 10 dk, karşılandı.** Kapıların üçü de **gerçek ölçüm** yaptı, "sonuçsuz" kaçamağına düşmeden (bu ayrımı kontrol etmek şarttı: `_verdict_code` kota tükenmesinde de 0 döndüğü için yeşil tek başına "ölçüldü" demek değil):
+
+| İş | Süre | Ölçüm | Maliyet |
+| --- | --- | --- | --- |
+| `eval-sql-gate` | 2 dk 8 sn | **%85,7 (12/14)**, eşik %70 · 109.249+802 token | **$0,0849** |
+| `eval-agent-gate` | 4 dk 15 sn | **10/10 vaka**, tur ort. 1/6 · 52.825+3.804 token | **$0,0539** |
+| `eval-rag-gate` | 6 dk 47 sn | **recall@5 %93,3, tuzak 4/4** (yerel modeller) | **$0** |
+| `image` | 4 dk 39 sn | derlendi | $0 |
+
+**PR başına ~$0,139.** `image`'ın **22 dk 12 sn → 4 dk 39 sn** düşüşü `cache-to/cache-from: type=gha`'nın çalıştığını ölçüyor; ilk koşu önbelleği doldurmak zorundaydı ve o haliyle tek başına 10 dk kriterini deliyordu.
+
+**`pull_request` koşulu iki yönde de doğrulandı:** merge sonrası `main` push'unda dört kapı `0s` ile **atlandı**, PR koşusunda çalıştı. Secret'ın görünürlüğü de `Skip notice` adımının atlanmasıyla kanıtlandı.
+
+**SQL kapısının iki `WRONG`'u rapor ediliyor, gizlenmiyor.** `transfers-02` yasak `player_season` view'ını kullandı **ve** satır sayısını kaçırdı (144 yerine 96) — gerçek bir yanlış cevap. `teams-02` ise `59.103394804522395` beklenirken `Decimal('59.10')` döndürdü, yani model SQL'de yuvarladı; bu, D-041'in ajan hakemi için "kesme yuvarlama kadar meşrudur" dediği durumun SQL tarafındaki karşılığı ve **hakemin önceden beri var olan bir özelliği**, bu koşuda ortaya çıkan yeni bir kusur değil (tam 40 soruluk koşu aynı hakemle %91,7 vermişti). Alt kümenin %85,7'si ile tam setin %91,7'si n=14'te tutarlı: bir soru 7,1 puan.
+
+**İkinci kriter (*bozuk promptlu PR başarısız*) ölçüldü ve KARŞILANMADI. Kapı bozulmuş prompt'u yakalayamıyor.**
+
+Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hiç koşmayandan ayırt edilemez. Bozma **uydurma değil, projenin kendi belgelediği kusur**: D-023 "düşük kardinaliteli kolonların gerçek değerleri listelenir, yoksa `comp = 'Premier League'` sessiz boş sonuç verir" diyor, ve `ENUM_LIKE_COLUMNS` boşaltılarak tam o garanti kaldırıldı (şema prompt'u 18.807 → **16.516 karakter**, `'eng'` 6 kez → **0 kez**).
+
+**Bozma gerçekti ve tahmin edilen biçimde tezahür etti:** `percentiles-01` `row count: expected 8, got 0` verdi — D-023'ün yazdığı sessiz boş sonuç, kelimesi kelimesine. `match_detail-02` de düştü. Doğruluk **%85,7 → %71,4 (10/14)**.
+
+**Ama kapı yine de geçti: eşik %70, sonuç %71,4, çıkış kodu 0.** Marj **1,4 puan**, ve n=14'te bir soru **7,1 puan** — yani kapının çözünürlüğü, yakalamaya çalıştığı regresyondan kaba. İki ayrı sebep var ve ikisi de yapısal: (1) eşik **Gün 6'dan devralındı**, 40 soruluk tam set için konmuştu; 15 soruluk alt kümede ölçülen taban %85,7 iken %70 eşiği iki soruluk boşluk bırakıyor. (2) Alt küme küçük olduğu için eşik ancak tam sayı sorular halinde hareket edebiliyor.
+
+**Eşiği şimdi yükseltmedim, ve bunun gerekçesi başarısızlıktan bağımsız.** Sağlıklı prompt'la elimizde **tek** ölçüm var (%85,7); koşudan koşuya sapmayı bilmiyorum. %80 gibi bir sayı seçmek, planda sayısı olmayan bir ölçüme eşik uydurmak olurdu — D-041 bunu açıkça yasaklıyor ("grounding raporlu, eşiksiz; planda sayısı olmayan ölçüme eşik koymak kriteri uydurmaktır"). Doğru sıra: önce sağlıklı prompt'la birkaç koşunun varyansını ölçmek, sonra eşiği o dağılıma göre koymak. Bu, Gün 21'e devredilen somut bir iş, "ileride bakarız" değil.
+
+**Kanıtlanan yarı:** sıfırdan farklı çıkış kodunun işi kırmızı yaptığı, ETL hatalarının iki kapıyı kırmızıya çevirmesiyle zaten görüldü (`exit code 2`). Yani zincirin mekaniği çalışıyor; eksik olan **eşiğin hassasiyeti**.
+
+**Negatif testin maliyeti $0,085 ve değdi:** kapı yeşil kalmaya devam etseydi, "bozuk promptlu PR başarısız" kriteri yanlışlıkla karşılanmış sayılacaktı. Prompt bozması ve deneme raporu geri alındı (`git diff` boş, `'eng'` yine 6 kez).
 
 **Tarih.** 2026-12-13
 
