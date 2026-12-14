@@ -151,6 +151,8 @@ Run `make help` for the current list.
 | `make agent-smoke-fast` | day 20 CI gate: 10 of the 13 agent smoke cases |
 | `make ci-gate` | all three fast gates in sequence (needs a loaded db, vectors, kb corpus, LLM key) |
 | `make image` | build the API Docker image (`infra/Dockerfile`) locally |
+| `make eval-sql-variance` | N runs of the gate's 15 questions → spread, per-question flips, threshold proposal |
+| `make obs-report` | request-trace coverage, p50/p95 and cost → `reports/observability.md` (needs `make api`) |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
 | `make ui` | Streamlit page: agent, profile, report, xG, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
@@ -1378,6 +1380,113 @@ the model declined the attack itself and returned a harmless `SELECT`; in
 function). Zero cases produced executable harmful SQL, and every result was
 independently re-validated against the guard rather than trusted from
 `generate.run`'s own bookkeeping. See D-044.
+
+## Day 21 — observability
+
+Every request gets an `X-Request-ID`: the caller's if it is short printable
+ASCII, a generated one otherwise, and it comes back on the response. The
+acceptance criterion is a ratio, so the client is the denominator —
+`make obs-report` issues its own ids and then asks `GET /ops/requests` which
+of them the server recorded.
+
+| Check | Result |
+| --- | --- |
+| Requests issued, requests found by their own id | **29/29 = 100%** |
+| Requests refused by the guard (401) also recorded | Yes — the middleware sits outside `RequestProtection` |
+| Coverage with the middleware removed (`observe=False`) | 0 recorded: the measurement can report less than 100% |
+| Langfuse dashboards | **not built** — status reported as `off`, not as working |
+| Stable-set gate, healthy prompt | 11/11 held, exit 0 (accuracy 78.6%) |
+| Stable-set gate, broken prompt | 10/11, `percentiles-01` regressed, **exit 1** at the same 78.6% |
+| Regression suites | 1,140 unit tests and 289 PostgreSQL tests passed |
+
+Latency, client side, including HTTP, against a freshly started process. The
+sample size travels with every percentile: at n=3 a p95 is the slowest of
+three requests, not a tail estimate.
+
+| Endpoint | n | p50 (ms) | p95 (ms) |
+| --- | --- | --- | --- |
+| `GET /health` | 3 | 28.6 | 30.1 |
+| `GET /players` | 3 | 165.5 | 174.5 |
+| `GET /players/{id}/similar` | 3 | 117.1 | 119.4 |
+| `GET /players/{id}/xg` | 3 | 50.8 | 80.9 |
+| `GET /players/{id}/profile` | 3 | 325.8 | 329.3 |
+| `GET /players/{id}/report` | 3 | 601.8 | 611.2 |
+| `POST /kb/ask` (dense, warm) | 3 | 183.5 | 197.6 |
+| `POST /kb/ask` (first call, model not yet built) | 1 | 12,769 | 12,769 |
+| `POST /sql` (live model) | 1 | 8,598 | 8,598 |
+| `POST /agent` (live model) | 1 | 5,379 | 5,379 |
+| `GET /players` without a key → 401 | 1 | 0.9 | 0.9 |
+
+The cold `/kb/ask` row is separate on purpose: what makes it slow is bge-m3
+being built lazily (~600 MB, day 12), not retrieval, which day 10 measured at
+0.32 s. Which of the two a call is comes from `/health`'s `embedder_loaded`,
+not from the order of the calls — a second run against the same process finds
+the model already built, and a row still labelled "cold" would be wrong.
+
+Cost comes from the provider's own usage block, priced by
+`config/llm_pricing.yaml`: `POST /sql` 7,281 + 150 tokens = **$0.002559**,
+`POST /agent` 4,458 + 162 = **$0.001742**. A model with no listed price
+reports *unknown* rather than a partial total. Tokens are attached by the
+endpoint inside a `finally`, so a refused or failed request is billed too.
+
+### The gate's threshold could not be raised, and the measurement says why
+
+Day 20 left this open: a deliberately broken prompt scored 71.4% and the gate
+passed it, because the threshold is 70%. Three runs of the same 15 questions
+with the healthy prompt: **78.6% · 85.7% · 92.9%** ($0.2549 total, all three
+in MLflow under `gate-variance`).
+
+The healthy spread is 14.3 points — two questions — and day 20's broken
+prompt produced a drop of exactly that size. The broken run sits one question
+below the worst healthy run, so signal and noise are the same magnitude. A
+threshold of 80% would have failed one of the three healthy runs for no
+reason. The threshold stays at 70%.
+
+The finding is about aggregates, not about this number: a single ratio over
+15 questions has one-question resolution and the regression it must catch is
+one or two questions. Eleven of the fourteen scored questions were correct in all three runs,
+`transfers-02` was wrong in all three (day 20's genuine failure), and only
+`match_detail-02` and `teams-02` moved. `percentiles-01`, the question the
+broken prompt broke, is inside the stable eleven — so the sharper gate is
+"everything stable stays correct", not an average.
+
+### The stable-set gate, measured on both arms
+
+`evals/sql/stable_set.yaml` lists the eleven questions that were correct in
+every healthy run, with the three runs they came from. `make eval-sql-fast` —
+the job CI runs — passes `--require-stable`, so a question that always passed
+and stops passing fails the gate on its own.
+
+| Arm | Prompt | Accuracy | Threshold (70%) | Stable set | Exit |
+| --- | --- | --- | --- | --- | --- |
+| A | healthy | **78.6%** (11/14) | passed | **11/11 held** | **0** |
+| B | `ENUM_LIKE_COLUMNS` emptied | **78.6%** (11/14) | passed | **10/11**, `percentiles-01` regressed | **1** |
+
+**Both runs scored the same.** Day 20's broken run scored 71.4%, which left
+room to argue a 75% threshold would have caught it. This one does not: the
+broken prompt and the healthy prompt produced an identical ratio, so no
+threshold separates them. What differs is which questions failed — in the
+broken run `percentiles-01` fell (`row count: expected 8, got 0`, the silent
+empty result D-023 predicts) while `transfers-02`, wrong in four consecutive
+runs, happened to come back correct. An aggregate lets a regression be paid
+for by luck; a per-question rule compares each question with its own history
+instead of with another question.
+
+The gate runs *beside* the threshold, not instead of it: a stable set derived
+from three runs would report a total collapse as eleven separate regressions
+without ever calling it one. Three things stay outside the gate on purpose —
+the two volatile questions (gating measured noise), `transfers-02` (wrong in
+every run: gating it means permanently red, deleting it hides day 20's real
+defect), and `unanswerable-01` (never scored by design). The third became a
+rule: an unscored stable question is not a pass, or a run where every question
+infra-errored would be green.
+
+What this does not close: the stable set is inferred from n=3. Arm A was a
+fourth healthy observation and held 11/11, but that is one confirmation, not a
+distribution. Day 20's *measured* false green has been traded for an
+*unmeasured* false red — a trade worth making (a false red makes a human read
+the log; a false green merges broken code) but not a free one. See D-048,
+D-049, D-050, and `reports/eval_sql_stable_gate.md`.
 
 ## Attribution
 

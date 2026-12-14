@@ -28,8 +28,9 @@ from pathlib import Path
 
 from football_ai.console import force_utf8
 from football_ai.data.db import REPO_ROOT, connect, readonly_dsn
-from football_ai.evals.sql import goldset, report
+from football_ai.evals.sql import goldset, report, stable
 from football_ai.evals.sql.runner import QuestionResult, run_suite
+from football_ai.evals.sql.tracking import log_suite
 from football_ai.sql_agent import guard
 from football_ai.sql_agent.generate import DEFAULT_MODEL, LiteLLMClient
 
@@ -106,7 +107,46 @@ def _write_report(out_dir: Path, name: str, suites: list, threshold: float) -> P
     return json_path
 
 
-def _verdict_code(suite, threshold: float) -> int:
+def _stable_gate(suite, *, require: bool) -> int | None:
+    """Day 21's per-question gate. Returns an exit code, or None when it did
+    not apply to this run.
+
+    Runs *before* the threshold and can only fail: the two are independent
+    checks on the same run, and a stable-set regression is the finer signal
+    (D-049). A run that does not include every gated question reports that
+    rather than passing - `--only` narrows the suite, and a gate that passed
+    because it checked nothing is the failure D-042 keeps naming.
+    """
+    try:
+        stable_set = stable.load()
+    except (OSError, stable.StableSetError) as exc:
+        print(f"kararlı küme okunamadı: {exc}")
+        return 1 if require else None
+    verdict = stable.check(suite, stable_set)
+    if verdict.missing and not require:
+        # Not every invocation is the gate: a single-category run legitimately
+        # leaves most of the stable set out, and saying so once is enough.
+        print(f"kararlı küme uygulanmadı: {len(verdict.missing)} soru bu koşuda yok")
+        return None
+    for line in stable.describe(verdict, stable_set):
+        print(line)
+    if verdict.passed:
+        return 0
+    return 1 if require else None
+
+
+def _stable_metrics(suite) -> dict[str, float] | None:
+    """Stable-set numbers for MLflow, or None when the gate did not apply."""
+    try:
+        stable_set = stable.load()
+    except (OSError, stable.StableSetError):
+        return None
+    if not stable.applies_to(suite, stable_set):
+        return None
+    return stable.summarise(stable.check(suite, stable_set), stable_set)
+
+
+def _verdict_code(suite, threshold: float, *, require_stable: bool = False) -> int:
     # Quota exhaustion specifically - the provider's daily allowance ran out
     # mid-run - is not a prompt regression. Day 20's CI gate reads this exit
     # code to decide whether a PR is broken, and a key that is merely out of
@@ -119,6 +159,7 @@ def _verdict_code(suite, threshold: float) -> int:
     if suite.quota_exhausted:
         print("sağlayıcı kotası tükendi: eşik değerlendirilmedi (altyapı, regresyon değil)")
         return 0
+    stable_code = _stable_gate(suite, require=require_stable)
     scores = report.score(suite.results)
     if scores.accuracy is None:
         print("doğruluk hesaplanamadı: puanlanabilir soru yok")
@@ -127,7 +168,12 @@ def _verdict_code(suite, threshold: float) -> int:
         f"doğruluk %{scores.accuracy * 100:.1f} "
         f"({scores.correct}/{scores.scored}), eşik %{threshold * 100:.0f}"
     )
-    return 0 if scores.accuracy >= threshold else 1
+    if scores.accuracy < threshold:
+        return 1
+    # Either check can fail the gate. The threshold still runs because a
+    # stable set derived from three runs would report a broad collapse as
+    # eleven separate regressions without ever naming it as one.
+    return stable_code or 0
 
 
 def _merge_runs(args: argparse.Namespace) -> int:
@@ -163,7 +209,7 @@ def _merge_runs(args: argparse.Namespace) -> int:
         f"({merged.model}, {len(loaded)} koşu)"
     )
     _write_report(Path(args.out), f"{merged.run_id}-merged", [merged], args.threshold)
-    return _verdict_code(merged, args.threshold)
+    return _verdict_code(merged, args.threshold, require_stable=args.require_stable)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -187,6 +233,21 @@ def main(argv: list[str] | None = None) -> int:
     # timeout. An unanswered question leaves the denominator regardless, so
     # spending the allowance trying to rescue it buys nothing.
     parser.add_argument("--retries", type=int, default=1, help="provider retries per call")
+    parser.add_argument(
+        "--require-stable",
+        action="store_true",
+        help="fail when a question that passed in every healthy run regresses (day 21)",
+    )
+    parser.add_argument(
+        "--no-mlflow",
+        action="store_true",
+        help="skip MLflow logging (CI has no mlflow; the gate passes this)",
+    )
+    parser.add_argument(
+        "--run-label",
+        default="",
+        help="tag for the MLflow run, e.g. the variance series this run belongs to",
+    )
     parser.add_argument(
         "--budget",
         type=int,
@@ -241,7 +302,26 @@ def main(argv: list[str] | None = None) -> int:
         conn.close()
 
     _write_report(Path(args.out), suites[0].run_id, suites, args.threshold)
-    return _verdict_code(suites[0], args.threshold)
+    stable_metrics = _stable_metrics(suites[0])
+    if not args.no_mlflow:
+        for suite in suites:
+            # One run per model, named so a variance series stays groupable:
+            # day 20 left the gate's threshold open pending several runs of
+            # the same healthy configuration, and runs that cannot be grouped
+            # afterwards cannot produce a distribution.
+            log_suite(
+                suite,
+                run_name=f"{suite.model_slug}-{len(suite.results)}q"
+                + (f"-{args.run_label}" if args.run_label else ""),
+                extra_params={
+                    "label": args.run_label or "ad-hoc",
+                    "category": args.category or "all",
+                    "threshold": args.threshold,
+                    "require_stable": args.require_stable,
+                },
+                extra_metrics=stable_metrics if suite is suites[0] else None,
+            )
+    return _verdict_code(suites[0], args.threshold, require_stable=args.require_stable)
 
 
 if __name__ == "__main__":

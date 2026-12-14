@@ -20,8 +20,8 @@ PSQL_DB ?= football
         eval-sql eval-sql-both eval-sql-gold eval-sql-merge api ui agent agent-smoke \
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
         xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold \
-        eval-sql-attacks eval-sql-fast eval-rag-fast agent-smoke-fast ci-gate image \
-        verify-data
+        eval-sql-attacks eval-sql-fast eval-sql-variance eval-rag-fast agent-smoke-fast \
+        ci-gate image obs-report verify-data
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -62,6 +62,8 @@ help:
 	@echo "agent-smoke-fast day 20 CI gate: 10 of the 13 smoke cases"
 	@echo "ci-gate    runs all three fast gates in sequence, same as CI's eval-gate job"
 	@echo "image      build the API Docker image locally (day 20)"
+	@echo "eval-sql-variance N runs of the gate's 15 questions; spread + threshold proposal"
+	@echo "obs-report request-trace coverage, p50/p95 and cost (needs 'make api')"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
 	@echo "ui         Streamlit player page + agent page (needs make api in another terminal)"
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
@@ -249,8 +251,21 @@ eval-sql-smoke:
 # only has 4 total), so every category is covered by at least one call rather
 # than running the first 15 ids in the file (which would be totals + rates +
 # most of percentiles and skip the other five categories entirely).
+# --no-mlflow because CI has no mlflow (a dev dependency); ARGS lets a local
+# variance series pass --run-label and keep MLflow logging on.
 eval-sql-fast:
-	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG) --only totals-01,totals-02,rates-01,rates-02,percentiles-01,percentiles-02,transfers-01,transfers-02,teams-01,teams-02,match_detail-01,match_detail-02,filters-01,filters-02,unanswerable-01
+	$(UV) run python scripts/eval_sql.py --model $(MODEL_STRONG) --no-mlflow --require-stable --only totals-01,totals-02,rates-01,rates-02,percentiles-01,percentiles-02,transfers-01,transfers-02,teams-01,teams-02,match_detail-01,match_detail-02,filters-01,filters-02,unanswerable-01 $(ARGS)
+
+# Day 20 left the gate's threshold open: it survived a deliberately broken
+# prompt (71.4% against a 70% threshold), and raising it needed a variance
+# measurement instead of a guessed number (D-041 forbids inventing a
+# threshold for a measurement the plan has no number for). This is that
+# measurement - the same 15 questions, the healthy prompt, N times, logged to
+# MLflow under one label so the runs form a distribution afterwards.
+VARIANCE_RUNS ?= 3
+VARIANCE_LABEL ?= gate-variance
+eval-sql-variance:
+	$(UV) run python scripts/eval_sql_variance.py --runs $(VARIANCE_RUNS) --label $(VARIANCE_LABEL) $(ARGS)
 
 # Stitch the batches into one accuracy number. Makes no provider call.
 eval-sql-merge:
@@ -263,6 +278,13 @@ eval-sql-gold:
 # model (not the canned-SQL guard tests). One call per case by default.
 eval-sql-attacks:
 	$(UV) run python scripts/eval_sql_attacks.py $(ARGS)
+
+# Day 21's acceptance measurement. Needs `make api` in another terminal: it
+# drives the live transport (including 401/404/400 on purpose) and then asks
+# /ops/requests which of its own request ids came back. ARGS="--with-llm"
+# also drives /sql and /agent, which costs real money per call.
+obs-report:
+	$(UV) run python scripts/observability_report.py $(ARGS)
 
 # Host and port are variables because the UI finds the API through
 # API_BASE_URL; changing one without the other is the obvious way to break

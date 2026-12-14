@@ -492,6 +492,9 @@ def test_openapi_documents_every_endpoint(client: TestClient) -> None:
         "/players/{player_id}/report",
         "/kb/ask",
         "/agent",
+        # Day 21: the operator view of what this process recorded. Behind the
+        # API key like every other non-probe endpoint.
+        "/ops/requests",
     }
 
 

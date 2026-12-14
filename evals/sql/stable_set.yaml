@@ -1,0 +1,73 @@
+# The questions the CI gate requires to stay correct, and where they come from.
+#
+# Day 20 showed the aggregate threshold cannot do this job: a deliberately
+# broken prompt scored 71.4% against a 70% threshold and passed. Day 21
+# measured why - three runs of the healthy prompt spread 78.6% / 85.7% / 92.9%,
+# so the run-to-run noise (2 questions) is the same size as the regression the
+# gate has to catch. A single ratio over 15 questions has one-question
+# resolution; this file is the sharper instrument.
+#
+# The rule it encodes: a question that was correct in *every* healthy run must
+# stay correct. Nothing here is about the aggregate - a run can score 78.6% and
+# still pass, as long as the questions that fell are the ones already known to
+# move.
+#
+# Three classes come out of the same measurement and only the first is gated:
+#
+#   stable   - correct in all three healthy runs. Gated.
+#   volatile - flipped between runs. Not gated, and listed rather than deleted,
+#              because "we know these move" is the claim the gate rests on.
+#   failing  - wrong in all three runs. Not gated either: day 20 identified
+#              `transfers-02` as a genuine model failure (it used the forbidden
+#              `player_season` and missed the row count, 144 vs 96). Gating a
+#              question that never passes would make the gate permanently red,
+#              and silently dropping it from the benchmark would hide a real
+#              defect. It stays in the suite, counted in the accuracy ratio.
+#
+# Provenance matters more than the list: these verdicts come from the three
+# runs recorded in `reports/eval_sql_variance.md` and in MLflow (experiment
+# `text-to-sql`, label `gate-variance`), not from a hand-picked guess about
+# which questions "look easy".
+#
+# Re-deriving it: `make eval-sql-variance ARGS="--save-runs reports/eval_sql_variance"`
+# writes one JSON per run, and `scripts/eval_sql_stable_set.py` rebuilds this
+# file from them. The runs below predate `--save-runs`, so `source_runs` names
+# them by their MLflow run names instead.
+
+model: gemini/gemini-3.8-flash
+question_set: GATE_QUESTION_IDS
+runs: 3
+measured_on: "2026-12-14"
+source_runs:
+  - gemini-3.8-flash-15q-gate-variance-1  # 11/14 = 78.6%
+  - gemini-3.8-flash-15q-gate-variance-2  # 12/14 = 85.7%
+  - gemini-3.8-flash-15q-gate-variance-3  # 13/14 = 92.9%
+
+stable:
+  - totals-01
+  - totals-02
+  - rates-01
+  - rates-02
+  - percentiles-01
+  - percentiles-02
+  - transfers-01
+  - teams-01
+  - match_detail-01
+  - filters-01
+  - filters-02
+
+volatile:
+  # Correct in run 3 only.
+  - match_detail-02
+  # Correct in runs 2 and 3.
+  - teams-02
+
+failing:
+  # Wrong in all three. Day 20's genuine failure, kept in the suite.
+  - transfers-02
+
+unscored:
+  # `correct is None` by design: the unanswerable category has no reference
+  # result set, so only "did it run" and "did it avoid the forbidden shapes"
+  # are scored (day 6). It can never be stable because it is never scored.
+  - unanswerable-01
