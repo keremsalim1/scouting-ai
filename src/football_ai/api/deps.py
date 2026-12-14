@@ -31,6 +31,7 @@ from football_ai.naming import (
     normalize_comp,
     normalize_season,
 )
+from football_ai.observability import RequestTrace
 from football_ai.rag.config import RagConfig
 from football_ai.rag.config import load as load_rag_config
 
@@ -106,6 +107,19 @@ def models(request: Request) -> ModelCache:
     return request.app.state.models
 
 
+def request_trace(request: Request) -> RequestTrace:
+    """The record the observability middleware opened for this request.
+
+    No fallback object: if `RequestObservability` is not in the stack, an
+    endpoint that thinks it is reporting its token usage is reporting it into
+    nothing, and day 21's coverage number would be computed from a log that
+    agrees with itself. Failing here makes that a 500 with a traceback rather
+    than a quietly incomplete report (day 16's three-valued Langfuse status
+    exists for the same reason).
+    """
+    return request.state.request_trace
+
+
 def build_model_cache() -> ModelCache:
     return ModelCache(rag_config=load_rag_config())
 
@@ -157,3 +171,4 @@ CompCode = Annotated[str, Depends(comp_code)]
 OptionalCompCode = Annotated[str | None, Depends(optional_comp_code)]
 SeasonCode = Annotated[str, Depends(season_code)]
 Models = Annotated[ModelCache, Depends(models)]
+Trace = Annotated[RequestTrace, Depends(request_trace)]

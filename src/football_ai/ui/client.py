@@ -10,12 +10,14 @@ information the user needs to understand the answer.
 from __future__ import annotations
 
 import os
+import uuid
 from typing import Any
 
 import httpx
 
 from football_ai.api.security import API_KEY_ENV, API_KEY_HEADER
 from football_ai.data.db import load_env
+from football_ai.observability import REQUEST_ID_HEADER
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8000"
 
@@ -33,6 +35,7 @@ def base_url() -> str:
 
 
 def _explain(response: httpx.Response) -> str:
+    request_id = response.headers.get(REQUEST_ID_HEADER, "")
     try:
         payload = response.json()
     except ValueError:
@@ -54,7 +57,9 @@ def _explain(response: httpx.Response) -> str:
 
     if response.status_code == 429 and response.headers.get("Retry-After"):
         seconds = response.headers["Retry-After"]
-        return f"API istek sınırına ulaşıldı. {seconds} saniye sonra tekrar deneyin."
+        return _with_id(
+            f"API istek sınırına ulaşıldı. {seconds} saniye sonra tekrar deneyin.", request_id
+        )
 
     prefix = {
         400: "İstek reddedildi",
@@ -67,7 +72,19 @@ def _explain(response: httpx.Response) -> str:
         502: "LLM sağlayıcısı cevap vermedi",
         503: "Servis hazır değil",
     }.get(response.status_code, f"API {response.status_code}")
-    return f"{prefix}: {detail}"
+    return _with_id(f"{prefix}: {detail}", request_id)
+
+
+def _with_id(message: str, request_id: str) -> str:
+    """Append the correlation id, because the screen is where a user is when
+    something fails.
+
+    Day 12's rule is that the UI never shortens an error. Day 21 adds the
+    other half: an error the user can quote back by id is one an operator can
+    find in the request log without asking what time it was and what they
+    clicked.
+    """
+    return message if not request_id else f"{message}  [istek: {request_id}]"
 
 
 def request(
@@ -82,7 +99,13 @@ def request(
     """One call, one place where transport failures become ApiError."""
     load_env()
     key = os.environ.get(API_KEY_ENV) if path != "/health" else None
-    headers = {API_KEY_HEADER: key} if key else None
+    # The id is generated here rather than left to the server so that a
+    # request which never produced a response still has one in the UI's own
+    # log line; the server reuses it when it is usable (short printable
+    # ASCII), which is what makes the two sides correlatable.
+    headers = {REQUEST_ID_HEADER: f"ui-{uuid.uuid4().hex[:12]}"}
+    if key:
+        headers[API_KEY_HEADER] = key
     owned = client is None
     http = client or httpx.Client(base_url=base_url(), timeout=timeout or DEFAULT_TIMEOUT_S)
     try:

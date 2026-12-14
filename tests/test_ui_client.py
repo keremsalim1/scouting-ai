@@ -257,3 +257,33 @@ def test_the_agent_step_limit_detail_is_unpacked_for_the_screen() -> None:
     assert "Ajan adım bütçesini tüketti" in message
     assert "budget of 6 tool rounds" in message
     assert "sql_query, player_profile" in message
+
+
+def test_every_call_carries_a_correlation_id() -> None:
+    """Generated client-side: a request that never gets a response still has
+    an id in the UI's own log line, and the server reuses it (day 21)."""
+    seen: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("X-Request-ID", ""))
+        return httpx.Response(200, json={})
+
+    with _client(handler) as client:
+        ui_client.ask_sql("Kaç oyuncu var?", client=client)
+    assert seen[0].startswith("ui-")
+
+
+def test_a_failure_tells_the_user_which_request_to_quote() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            422,
+            json={"detail": "oyuncu 200 dakika oynadı, eşik 900"},
+            headers={"X-Request-ID": "ui-deadbeef1234"},
+        )
+
+    with _client(handler) as client, pytest.raises(ui_client.ApiError) as excinfo:
+        ui_client.ask_sql("soru", client=client)
+    message = str(excinfo.value)
+    # Both halves: the API's own reason verbatim (day 12) and the id (day 21).
+    assert "200 dakika oynadı" in message
+    assert "ui-deadbeef1234" in message

@@ -38,6 +38,33 @@ CATEGORIES: tuple[str, ...] = (
     "unanswerable",
 )
 
+# The subset day 20's CI gate runs: two per category, one for `unanswerable`
+# (which only has four questions in total). Hand-picked rather than "the first
+# fifteen ids", which would have been totals + rates + most of percentiles and
+# skipped five categories entirely.
+#
+# It lives here, next to the gold set, because three things now need it: the
+# Makefile's `eval-sql-fast`, the variance series day 21 runs to set the gate's
+# threshold, and a test that asserts the Makefile and this tuple still agree.
+# The third one is the test, as with `metrics.yaml`'s three places.
+GATE_QUESTION_IDS: tuple[str, ...] = (
+    "totals-01",
+    "totals-02",
+    "rates-01",
+    "rates-02",
+    "percentiles-01",
+    "percentiles-02",
+    "transfers-01",
+    "transfers-02",
+    "teams-01",
+    "teams-02",
+    "match_detail-01",
+    "match_detail-02",
+    "filters-01",
+    "filters-02",
+    "unanswerable-01",
+)
+
 # Structures a question forbids. `minutes_filter` is a predicate; the rest are
 # relation names, checked against the relations the query actually reads.
 FORBIDDEN_CHECKS: tuple[str, ...] = (

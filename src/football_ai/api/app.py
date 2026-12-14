@@ -52,6 +52,7 @@ from football_ai.api.deps import (
     OptionalCompCode,
     ReadOnlyConn,
     SeasonCode,
+    Trace,
     build_model_cache,
     max_sql_rows,
 )
@@ -60,14 +61,18 @@ from football_ai.api.models import (
     HealthResponse,
     KbRequest,
     PlayerHit,
+    RequestLogEntry,
+    RequestLogResponse,
     SqlRequest,
     SqlResponse,
 )
 from football_ai.api.security import API_KEY_HEADER, RequestProtection, SecuritySettings
 from football_ai.metrics import load as load_metrics
+from football_ai.observability import REQUEST_LOG, RequestLog, RequestObservability
 from football_ai.rag.config import VALID_MODES
 from football_ai.rag.retrieval import MethodologySearchResult, methodology_search
 from football_ai.rag.search import EmptyCorpusError, TextSearchConfigMismatchError
+from football_ai.scouting import narrative as narrative_module
 from football_ai.scouting.narrative import NarrativeUnavailable, write_narrative
 from football_ai.scouting.profile import PlayerNotFoundError, PlayerProfile, player_profile
 from football_ai.scouting.report import ScoutingReport, scouting_report
@@ -81,6 +86,7 @@ from football_ai.scouting.similarity import (
 from football_ai.scouting.xg import PlayerNotFoundError as XgPlayerNotFoundError
 from football_ai.scouting.xg import XgAnalysis, xg_analysis
 from football_ai.sql_agent import generate
+from football_ai.tracing import enable as enable_tracing
 
 TITLE = "Football Intelligence AI"
 
@@ -91,7 +97,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
+def create_app(
+    *,
+    security: SecuritySettings | None = None,
+    request_log: RequestLog | None = None,
+    observe: bool = True,
+) -> FastAPI:
     app = FastAPI(
         title=TITLE,
         version="0.2.0",
@@ -101,7 +112,20 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
         ),
         lifespan=lifespan,
     )
+    log = request_log if request_log is not None else REQUEST_LOG
+    tracing = enable_tracing(tags=["api", "day21"])
+    app.state.request_log = log
+    app.state.tracing = tracing
+
     app.add_middleware(RequestProtection, settings=security)
+    # Added last, so it is outermost: Starlette applies `user_middleware` in
+    # reverse, and only the outermost layer sees the requests `RequestProtection`
+    # rejects with 401/429/413. A coverage figure that silently excluded those
+    # would be "100% of the requests that got past the guard" (day 19), which
+    # is not what the criterion says. `observe=False` exists so a test can
+    # prove the difference rather than trust this comment.
+    if observe:
+        app.add_middleware(RequestObservability, log=log)
     # Middleware enforces the key before body parsing. The dependency
     # advertises the same header to OpenAPI and Swagger UI.
     api_key_docs = [Depends(APIKeyHeader(name=API_KEY_HEADER, auto_error=False))]
@@ -127,12 +151,50 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
             vectors=vectors,
             embedder_loaded=cache.embedder_loaded,
             reranker_loaded=cache.reranker_loaded,
+            tracing=tracing.state,
+            requests_recorded=log.seen,
+        )
+
+    @app.get(
+        "/ops/requests",
+        response_model=RequestLogResponse,
+        tags=["ops"],
+        dependencies=api_key_docs,
+    )
+    def request_log_view(limit: int = Query(default=200, ge=1, le=2000)) -> RequestLogResponse:
+        """What this process recorded, newest last.
+
+        Not public like `/health`: it carries paths, status codes and the
+        caller's own correlation ids. Behind the same key as every other
+        endpoint, and capped, because an operator view that can return an
+        unbounded buffer is a second way to ask for the whole table.
+        """
+        records = log.records()[-limit:]
+        return RequestLogResponse(
+            seen=log.seen,
+            capacity=log.capacity,
+            returned=len(records),
+            tracing=tracing.state,
+            records=[
+                RequestLogEntry(
+                    request_id=record.request_id,
+                    method=record.method,
+                    path=record.path,
+                    status=record.status,
+                    duration_ms=round(record.duration_ms, 2),
+                    prompt_tokens=record.prompt_tokens,
+                    completion_tokens=record.completion_tokens,
+                    cost_usd=record.cost_usd,
+                )
+                for record in records
+            ],
         )
 
     @app.post("/sql", response_model=SqlResponse, tags=["sql"], dependencies=api_key_docs)
     def sql(
         payload: SqlRequest,
         read_conn: ReadOnlyConn,
+        trace: Trace,
     ) -> SqlResponse:
         """Natural language in, guarded SELECT out, rows back.
 
@@ -158,6 +220,18 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
             raise HTTPException(
                 status_code=400, detail=f"the generated SQL failed to execute: {exc}"
             ) from exc
+        finally:
+            # In `finally` because a refused or failed request spent tokens
+            # too. Billing the cost report only for the answers that came
+            # back would understate exactly the runs worth investigating.
+            # `getattr` because the client is replaceable - an offline double
+            # reports no usage, which is the same state day 5's `_record_usage`
+            # already represents as zero when a provider omits the block.
+            trace.note_llm(
+                client.model,
+                getattr(client, "prompt_tokens", 0),
+                getattr(client, "completion_tokens", 0),
+            )
         elapsed = time.perf_counter() - started
 
         if not result.ok or result.sql is None:
@@ -316,6 +390,7 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
         conn: ReadOnlyConn,
         comp: CompCode,
         season: SeasonCode,
+        trace: Trace,
         player_id: int = Path(ge=1),
         n_similar: int = Query(default=5, ge=1, le=25),
         narrative: bool = Query(
@@ -351,8 +426,15 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
 
         if not narrative:
             return built
+        # Built through the module attribute, not a name bound at import
+        # time: `write_narrative` has always constructed its default this way
+        # and the tests patch it there. Importing the class directly moved the
+        # injection point, and a database test that meant to use a stub called
+        # the live provider instead - caught by the test asserting the model
+        # name, which is the only reason it did not pass silently.
+        narrator = narrative_module.LiteLLMNarrativeClient()
         try:
-            return write_narrative(built)
+            return write_narrative(built, client=narrator)
         except generate.QuotaExhausted as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except NarrativeUnavailable as exc:
@@ -360,6 +442,12 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
             # for the commentary and has to know it is missing. The evidence
             # is one request away without the flag.
             raise HTTPException(status_code=502, detail=str(exc)) from exc
+        finally:
+            trace.note_llm(
+                narrator.model,
+                getattr(narrator, "prompt_tokens", 0),
+                getattr(narrator, "completion_tokens", 0),
+            )
 
     @app.post(
         "/kb/ask",
@@ -402,6 +490,7 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
         read_conn: ReadOnlyConn,
         cache: Models,
         season: SeasonCode,
+        trace: Trace,
     ) -> AgentRun:
         """Day 13's agent: it picks the tools, the tools produce the numbers.
 
@@ -434,6 +523,11 @@ def create_app(*, security: SecuritySettings | None = None) -> FastAPI:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except ToolCallingUnsupported as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+        # `run` carries this run's own token delta, not the client's
+        # cumulative counter - the distinction day 16 found the hard way
+        # after a triangular total invalidated day 15's cost figure.
+        trace.note_llm(run.model, run.prompt_tokens, run.completion_tokens)
 
         if run.status == "step_limit":
             raise HTTPException(

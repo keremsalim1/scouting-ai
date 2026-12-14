@@ -94,12 +94,29 @@ class _FakeConn:
 
 @pytest.fixture(autouse=True)
 def _isolated(monkeypatch, tmp_path):
-    """No gold set file, no database, no provider, no repo writes."""
+    """No gold set file, no database, no provider, no repo writes.
+
+    Yields the list of MLflow calls the CLI made, so a test can assert the
+    default is on without any test actually writing to the store.
+    """
     monkeypatch.setattr(eval_sql.goldset, "load", lambda path=None: _goldset())
     monkeypatch.setattr(eval_sql, "connect", lambda *a, **k: _FakeConn())
     monkeypatch.setattr(eval_sql, "readonly_dsn", lambda: "postgresql://stub/stub")
     monkeypatch.setattr(eval_sql, "LiteLLMClient", lambda **kw: object())
     monkeypatch.setattr(eval_sql, "LATEST_REPORT", tmp_path / "eval_sql_latest.md")
+    # No MLflow writes either. Found by looking at the store after day 21
+    # wired the suite up: the CLI logs by default, so every test below was
+    # appending a stub run to the real `mlflow.db`, next to the measured ones.
+    # Exactly day 10's `ingest()` bug - a test that quietly mutates the state
+    # a human reads afterwards. `_logged` keeps the call observable so the
+    # default is still asserted rather than merely disabled.
+    logged: list[dict] = []
+    monkeypatch.setattr(
+        eval_sql,
+        "log_suite",
+        lambda suite, **kwargs: logged.append({"suite": suite, **kwargs}),
+    )
+    yield logged
 
 
 def _stub_run(monkeypatch, suite_factory, seen: list[str] | None = None):
@@ -337,3 +354,48 @@ def test_retries_can_be_raised_explicitly(tmp_path, monkeypatch):
     _stub_run(monkeypatch, lambda model: _suite(True, model=model))
     eval_sql.main(["--retries", "3", "--out", str(tmp_path)])
     assert built[0]["max_retries"] == 3
+
+
+# ---------------------------------------------------------------------------
+# MLflow (day 21)
+# ---------------------------------------------------------------------------
+
+
+def test_every_model_is_logged_once_by_default(tmp_path, monkeypatch, _isolated):
+    _stub_run(monkeypatch, lambda model: _suite(True, model=model))
+    eval_sql.main(["--models", "strong,weak", "--out", str(tmp_path)])
+    assert [call["suite"].model for call in _isolated] == ["strong", "weak"]
+
+
+def test_the_run_label_travels_with_the_metrics(tmp_path, monkeypatch, _isolated):
+    """A variance series that cannot be grouped afterwards is not a series."""
+    _stub_run(monkeypatch, lambda model: _suite(True, model=model))
+    eval_sql.main(["--run-label", "gate-variance", "--out", str(tmp_path)])
+    assert _isolated[0]["extra_params"]["label"] == "gate-variance"
+    assert _isolated[0]["run_name"].endswith("gate-variance")
+
+
+def test_no_mlflow_skips_logging_because_ci_has_no_mlflow(tmp_path, monkeypatch, _isolated):
+    _stub_run(monkeypatch, lambda model: _suite(True, model=model))
+    eval_sql.main(["--no-mlflow", "--out", str(tmp_path)])
+    assert _isolated == []
+
+
+# ---------------------------------------------------------------------------
+# The stable-set gate (day 21)
+# ---------------------------------------------------------------------------
+
+
+def test_the_stable_gate_is_off_unless_asked_for(tmp_path, monkeypatch):
+    """These stub suites hold none of the gated ids. Without the flag that is
+    a narrowed run, not a regression - `--category rates` is a normal thing to
+    do and must not report a gate failure."""
+    _stub_run(monkeypatch, lambda model: _suite(True, True, True, True, model=model))
+    assert eval_sql.main(["--out", str(tmp_path), "--threshold", "0.70"]) == 0
+
+
+def test_requiring_the_stable_gate_on_a_narrowed_run_fails(tmp_path, monkeypatch):
+    """A gate that passed because it checked nothing is the failure mode
+    D-042 keeps naming, so a missing question is a failure, not a skip."""
+    _stub_run(monkeypatch, lambda model: _suite(True, True, True, True, model=model))
+    assert eval_sql.main(["--require-stable", "--out", str(tmp_path), "--threshold", "0.70"]) == 1

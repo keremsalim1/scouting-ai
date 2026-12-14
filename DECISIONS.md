@@ -1556,7 +1556,36 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 
 **İlk gerçek CI koşusu (PR #3, koşu `49162427776`) üç şey buldu ve biri benim kusurumdu.** `lint` 39 sn, `gold` 1 dk 1 sn, `test` 1 dk 8 sn, **`eval-rag-gate` 7 dk 56 sn geçti** (recall@5 **%93,3 = 14/15**, eşik %85; tuzak **4/4**, eşik %80; eval'in kendisi 352 sn) — ETL ve model gerektirmeyen tek kapı olduğu için baştan sona koşan da o oldu. 15 soruluk alt küme %93,3, tam 50 soruluk koşu %94,0 vermişti; n=15'te bir soru 6,7 puan olduğu için tutarlı. **`image` düştü ve sebebi gerçek bir kusurdu:** `pyproject.toml` `readme = "README.md"` beyan ediyor, ikinci `uv sync` projenin kendisini kurduğu için README'yi arıyor, ben Dockerfile'a kopyalamamıştım. **Yerel derleme bu katmana hiç ulaşmamıştı** (torch indirirken ölmüştü), yani bu kusuru yalnızca CI bulabilirdi — "yerelde derlenmedi ama hata kod değil bant genişliği" teşhisim doğruydu fakat **eksikti**: bant genişliği gerçekten engeldi, ama arkasında ayrıca bir kusur duruyordu, ve "derleme hatası yok" demek için bir kanıtım yoktu. `eval-sql-gate` (1 dk 5 sn) ve `eval-agent-gate` (48 sn) ETL'de düştü → D-046.
 
-**İki kabul kriteri hâlâ ölçülmedi, ve "geçti" demek yanlış olur.** *CI < 10 dk*: en uzun iş 7 dk 56 sn, toplam duvar saati ~9 dk, **ama en ağır iki iş ilk dakikada öldü**; ETL çalışsaydı `eval-agent-gate` buna ETL + vektör + korpus + 10 model çağrısı eklerdi, yani kriter kanıtlanmadı. *Bozuk promptlu PR başarısız*: model çağıran kapılar modele hiç ulaşmadı, `GEMINI_API_KEY`'in okunabildiği bile doğrulanmadı.
+**İlk iki koşuda iki kabul kriteri de ölçülemedi**, çünkü model çağıran kapılar modele hiç ulaşmadı (D-046, D-047) ve en ağır iki iş erken öldüğü için süre de temsili değildi.
+
+**Üçüncü koşu (`49180492919`) ikisini de ölçülebilir hale getirdi ve biri karşılandı.** Yedi iş de yeşil, **toplam duvar saati 8 dk 0 sn — eşik 10 dk, karşılandı.** Kapıların üçü de **gerçek ölçüm** yaptı, "sonuçsuz" kaçamağına düşmeden (bu ayrımı kontrol etmek şarttı: `_verdict_code` kota tükenmesinde de 0 döndüğü için yeşil tek başına "ölçüldü" demek değil):
+
+| İş | Süre | Ölçüm | Maliyet |
+| --- | --- | --- | --- |
+| `eval-sql-gate` | 2 dk 8 sn | **%85,7 (12/14)**, eşik %70 · 109.249+802 token | **$0,0849** |
+| `eval-agent-gate` | 4 dk 15 sn | **10/10 vaka**, tur ort. 1/6 · 52.825+3.804 token | **$0,0539** |
+| `eval-rag-gate` | 6 dk 47 sn | **recall@5 %93,3, tuzak 4/4** (yerel modeller) | **$0** |
+| `image` | 4 dk 39 sn | derlendi | $0 |
+
+**PR başına ~$0,139.** `image`'ın **22 dk 12 sn → 4 dk 39 sn** düşüşü `cache-to/cache-from: type=gha`'nın çalıştığını ölçüyor; ilk koşu önbelleği doldurmak zorundaydı ve o haliyle tek başına 10 dk kriterini deliyordu.
+
+**`pull_request` koşulu iki yönde de doğrulandı:** merge sonrası `main` push'unda dört kapı `0s` ile **atlandı**, PR koşusunda çalıştı. Secret'ın görünürlüğü de `Skip notice` adımının atlanmasıyla kanıtlandı.
+
+**SQL kapısının iki `WRONG`'u rapor ediliyor, gizlenmiyor.** `transfers-02` yasak `player_season` view'ını kullandı **ve** satır sayısını kaçırdı (144 yerine 96) — gerçek bir yanlış cevap. `teams-02` ise `59.103394804522395` beklenirken `Decimal('59.10')` döndürdü, yani model SQL'de yuvarladı; bu, D-041'in ajan hakemi için "kesme yuvarlama kadar meşrudur" dediği durumun SQL tarafındaki karşılığı ve **hakemin önceden beri var olan bir özelliği**, bu koşuda ortaya çıkan yeni bir kusur değil (tam 40 soruluk koşu aynı hakemle %91,7 vermişti). Alt kümenin %85,7'si ile tam setin %91,7'si n=14'te tutarlı: bir soru 7,1 puan.
+
+**İkinci kriter (*bozuk promptlu PR başarısız*) ölçüldü ve KARŞILANMADI. Kapı bozulmuş prompt'u yakalayamıyor.**
+
+Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hiç koşmayandan ayırt edilemez. Bozma **uydurma değil, projenin kendi belgelediği kusur**: D-023 "düşük kardinaliteli kolonların gerçek değerleri listelenir, yoksa `comp = 'Premier League'` sessiz boş sonuç verir" diyor, ve `ENUM_LIKE_COLUMNS` boşaltılarak tam o garanti kaldırıldı (şema prompt'u 18.807 → **16.516 karakter**, `'eng'` 6 kez → **0 kez**).
+
+**Bozma gerçekti ve tahmin edilen biçimde tezahür etti:** `percentiles-01` `row count: expected 8, got 0` verdi — D-023'ün yazdığı sessiz boş sonuç, kelimesi kelimesine. `match_detail-02` de düştü. Doğruluk **%85,7 → %71,4 (10/14)**.
+
+**Ama kapı yine de geçti: eşik %70, sonuç %71,4, çıkış kodu 0.** Marj **1,4 puan**, ve n=14'te bir soru **7,1 puan** — yani kapının çözünürlüğü, yakalamaya çalıştığı regresyondan kaba. İki ayrı sebep var ve ikisi de yapısal: (1) eşik **Gün 6'dan devralındı**, 40 soruluk tam set için konmuştu; 15 soruluk alt kümede ölçülen taban %85,7 iken %70 eşiği iki soruluk boşluk bırakıyor. (2) Alt küme küçük olduğu için eşik ancak tam sayı sorular halinde hareket edebiliyor.
+
+**Eşiği şimdi yükseltmedim, ve bunun gerekçesi başarısızlıktan bağımsız.** Sağlıklı prompt'la elimizde **tek** ölçüm var (%85,7); koşudan koşuya sapmayı bilmiyorum. %80 gibi bir sayı seçmek, planda sayısı olmayan bir ölçüme eşik uydurmak olurdu — D-041 bunu açıkça yasaklıyor ("grounding raporlu, eşiksiz; planda sayısı olmayan ölçüme eşik koymak kriteri uydurmaktır"). Doğru sıra: önce sağlıklı prompt'la birkaç koşunun varyansını ölçmek, sonra eşiği o dağılıma göre koymak. Bu, Gün 21'e devredilen somut bir iş, "ileride bakarız" değil.
+
+**Kanıtlanan yarı:** sıfırdan farklı çıkış kodunun işi kırmızı yaptığı, ETL hatalarının iki kapıyı kırmızıya çevirmesiyle zaten görüldü (`exit code 2`). Yani zincirin mekaniği çalışıyor; eksik olan **eşiğin hassasiyeti**.
+
+**Negatif testin maliyeti $0,085 ve değdi:** kapı yeşil kalmaya devam etseydi, "bozuk promptlu PR başarısız" kriteri yanlışlıkla karşılanmış sayılacaktı. Prompt bozması ve deneme raporu geri alındı (`git diff` boş, `'eng'` yine 6 kez).
 
 **Tarih.** 2026-12-13
 
@@ -1601,5 +1630,80 @@ Dikkat çekici olan: **cevap doğruydu.** `player_profile` eşik altı oyuncu i�
 **Garanti `football_ai.scouting.similarity.count_orphan_vectors`'a geçti, ve sıfırdan farklı dönebildiği kanıtlandı.** D-042'nin kuralı: yalnızca başarı raporlayabilen denetleyici hiç koşmayandan ayırt edilemez. İki test var — gerçek tabloda 0, ve **kasten dangling bir `player_id` yazan** bir mutasyon testinde 1. O testi yazarken ikinci bir tuzak çıktı ve o da tahminle değil hatayla bulundu: `built_at`, `imputed_dims` ile `min_minutes` arasında duruyor, **NOT NULL ve varsayılansız**, yani kolonları adlandırmayan bir `insert ... select` `min_minutes`'ı `built_at`'e koyup sonra gerçek `min_minutes`'ta patlıyor.
 
 **Bu, Gün 20'nin asıl dersi.** Gün 18 doğru soruyu sormuş, doğru cevabı vermiş ve gerekçesini yazmıştı — ama yalnız **yeni yazdığı tablo için**. Aynı kontrolü mevcut şemaya uygulamak kimsenin aklına gelmedi, ve aradaki fark 12 gün boyunca sessiz kaldı çünkü kırık yol hiç koşulmuyordu. **Bir tuzağı belgelemek, o tuzağın başka nerede zaten var olduğunu aramak değildir.** FK'ları taramak tek bir katalog sorgusu: `information_schema`'dan, `LOAD_ORDER` dışındaki tablolardan `LOAD_ORDER` içindekilere bakan FK'lar — sonuç tek satırdı (`player_vectors -> players`), ve bu sorgu Gün 18'de de koşulabilirdi.
+
+**Tarih.** 2026-12-14
+
+---
+
+## D-048: İzlenebilirlik bir orandır, ve o oranın paydası istemcide durur
+
+**Bağlam.** Gün 21'in kabul kriteri "isteklerin %100'ü izlenebilir". Bir yüzde olarak yazılmış her kriterin bir paydası olmak zorunda, ve projede o payda yoktu: `tracing.py` (Gün 16) yalnız `eval_agent.py`'ye bağlıydı, API hiçbir istek kaydı tutmuyordu, `/sql` ve `/agent` harcadıkları token'ı hiçbir yere yazmıyordu. "İzlenebilir" bir yapılandırma iddiası olarak kalıyordu; iki sayacın çelişebileceği bir ölçüm değildi.
+
+**Langfuse panoları kurulmadı ve bu bir seçim.** Cloud hesabı açmak kullanıcının anahtarını bekler, self-host (v3) ClickHouse + Redis + MinIO ister ve Gün 20'nin ölçülmüş 480 KB/s bant genişliği o yolu zaten bir kez kesti. Bunun yerine `tracing.enable()` API süreç başlangıcında çağrılıyor, durumu `/health` ve `/ops/requests` basıyor, ve raporda **`off`** olarak ilan ediliyor — Gün 16'nın üç değerli duruşu: izlediğini sanan koşunun eksik verisi sisteme yazılır. Pano kurulmadığı için **ölçülmedi** diye yazılıyor, "çalışıyor" diye değil.
+
+**Karar: istek kaydı ara katmanı, ve korelasyon anahtarı istemcinin ürettiği `X-Request-ID`.** Sunucu tarafında satır saymak "gönderdiğim kadar satır oluşmuş mu" sorusuna cevap verir; id eşlemek **"şu istek bulunabiliyor mu"** sorusuna cevap verir, ve elinde başarısız bir yanıt olan operatörün sorduğu ikincisidir. Bu yüzden başlık yalnız yanıtta üretilmiyor, istekte de **kabul ediliyor** — ve kabul edildiği için yankılanmadan önce doğrulanıyor (kısa, yazdırılabilir ASCII; satır sonu karakteri taşıyan bir değer hem başlık enjeksiyonu hem kötü bir anahtardır). Geçersiz değer isteği düşürmez, üretilmiş bir id ile değiştirilir: çağıranın biçim hatası onun sorgusunu öldürmemeli, ama kaydı da kirletmemeli.
+
+**Ara katman güvenlik katmanının *dışında*, ve bunu bir yorum değil bir test söylüyor.** Gün 19'un `RequestProtection`'ı 401/429/413'ü yönlendirmeden önce cevaplıyor; içeride duran bir ara katman "%100 istek" derken "**kapıyı geçebilen** isteklerin %100'ü"nü kastederdi, ve sonradan aranacak istekler tam olarak reddedilenlerdir. Starlette'in sıralaması (`add_middleware`'in sonuncusu en dışta) sürüm yükseltmesinde sessizce dönebilecek cinsten bir olgu olduğu için `create_app(observe=False)` var: **negatif kontrol** (D-042) — ara katman olmadan aynı 401 isteği kayda hiç girmiyor, yani ölçüm %100'ün altını da raporlayabiliyor.
+
+**Token ve maliyet uçtan geliyor, ara katmanda tahmin edilmiyor.** Ara katman bir model çağrısını göremez; yanıt gövdesinden `usage` çıkarmak CLAUDE.md'nin yasakladığı ikinci tanım olurdu. `/sql`, `/agent` ve anlatılı `/report` sağlayıcının kendi sayılarını `RequestTrace.note_llm` ile bildiriyor — **`finally` içinde**, çünkü reddedilen ya da başarısız istek de token harcadı ve yalnız dönen cevapları faturalamak tam olarak incelenmeye değer koşuları eksik gösterir. Fiyatı listelenmemiş bir model kısmi toplam değil **bilinmiyor** döndürüyor (Gün 16'nın tek fiyat tablosu kuralı).
+
+**Yüzdelikler en yakın sıra, ve örneklem büyüklüğü sayının yanından hiç ayrılmıyor.** Ara değerli bir p95 kimsenin ölçmediği bir sayıdır; en yakın sıra ise log'daki tek bir satırdır. n=3'te p95 üç isteğin en yavaşıdır ve rapor bunu kuyruk tahmini diye okutmuyor.
+
+**Soğuk ve sıcak çağrı ayrı satır, ve hangisi olduğunu çağrı sırası değil `/health` söylüyor.** İlk `/kb/ask` 12,77 sn sürdü, sıcak olanlar 183 ms — birincisini yavaşlatan retrieval değil bge-m3'ün tembel kurulumu (Gün 12). İkisini tek satırda toplamak model yüklemesini retrieval gecikmesi diye raporlamak olurdu; Gün 10 dense'i 0,32 sn ölçmüşken yanına basılan 12 sn'lik bir satır gerileme gibi okunur. Etiketi sıradan türetmek de yetmez: aynı sürece karşı ikinci koşu modeli zaten yüklü bulur ve "soğuk" etiketi **yanlış** olurdu — bu projenin eksik bölümden daha kötü saydığı şey.
+
+**Sonuç/ölçüm (canlı uvicorn, taze süreç).** Kapsam **29/29 = %100**; 401, 404 ve 400 dahil her istek kendi id'siyle geri bulundu. Gecikme (istemci tarafı, n=3): `/health` p50 28,6 ms · `/players` 165,5 · `/players/{id}/similar` 117,1 · `/players/{id}/xg` 50,8 · `/players/{id}/profile` 325,8 · `/players/{id}/report` 601,8 · `/kb/ask` (dense, sıcak) 183,5 · `/kb/ask` (soğuk model) 12 769 · `/sql` 8 598 · `/agent` 5 379; 401 **0,9 ms** (yönlendirmeye hiç ulaşmıyor). Maliyet gerçek: `/sql` 7 281+150 token = **$0,002559**, `/agent` 4 458+162 = **$0,001742**. Rapor: `reports/observability.md`, komut `make obs-report`.
+
+**Yan ürün: bir testin MLflow deposunu kirlettiği görüldü.** SQL eval'i MLflow'a bağlamak (`evals/sql/tracking.py`, planın "eval'ler MLflow'da" satırının son açığı) `scripts/eval_sql.py`'yi varsayılan olarak loglar hale getirdi, ve `tests/test_eval_cli.py` `main()`'i gerçek argümanlarla çağırdığı için **her test koşusu gerçek `mlflow.db`'ye bir stub koşu yazıyordu** — ölçülmüş koşuların yanına. Gün 10'un `ingest()` kusurunun birebir aynısı: insanın sonradan okuduğu durumu sessizce değiştiren test. Düzeltme `log_suite`'u fixture'da bir toplayıcıyla değiştiriyor, böylece varsayılanın **açık** olduğu hâlâ doğrulanıyor ama hiçbir test deposuna yazmıyor; 44 stub koşu silindi.
+
+**İkinci yan ürün, ve bu bir gerileme ölçüldüğü için yakalandı.** `/report`'un anlatı istemcisini token sayabilmek için uçta kurarken sınıfı **import anında** bağladım; `write_narrative` onu her zaman modül özniteliğinden kuruyordu ve testler oradan yamalıyor. Sonuç: stub kullanacağı varsayılan bir veritabanı testi **canlı sağlayıcıyı çağırdı**. Sessiz geçmemesinin tek sebebi testin model adını da doğruluyor olması. Düzeltme `narrative_module.LiteLLMNarrativeClient()` — enjeksiyon noktası nerede kurulduysa orada kalmalı (Gün 13'ün `naming.py` dersinin üçüncü biçimi).
+
+**Tarih.** 2026-12-14
+
+---
+
+## D-049: Kapının eşiği yükseltilemedi, çünkü sağlıklı prompt'un kendi dağılımı regresyon kadar geniş
+
+**Bağlam.** Gün 20 (D-045) kapıyı kasten bozulmuş bir prompt'la sınadı: doğruluk %85,7 → %71,4 düştü, `percentiles-01` D-023'ün yazdığı sessiz boş sonucu birebir verdi — **ama eşik %70 olduğu için kapı geçti**. Marj 1,4 puandı ve n=14'te bir soru 7,1 puan. Eşiği yükseltmek o gün reddedildi, gerekçesi "elimde tek ölçüm var, varyansı bilmiyorum" idi; devredilen somut iş sağlıklı prompt'la birkaç koşunun varyansını ölçmekti.
+
+**Ölçüm.** Aynı 15 soru (`goldset.GATE_QUESTION_IDS`), aynı prompt, `gemini/gemini-3.8-flash`, üç ardışık koşu: **%78,6 · %85,7 · %92,9** (11/14, 12/14, 13/14), süre 33,6/26,2/27,0 sn, koşu başına $0,0849–0,0850, toplam **$0,2549**. Üçü de MLflow'da `text-to-sql` deneyinde `gate-variance` etiketiyle duruyor. Rapor: `reports/eval_sql_variance.md`, komut `make eval-sql-variance`.
+
+**Karar: eşik %70'te bırakıldı, ve bu bir "yapamadım" değil ölçümün söylediği şey.** Sağlıklı prompt'un koşular arası aralığı **14,3 puan = 2 soru**. Gün 20'nin bozuk prompt'u aynı büyüklükte bir düşüş üretmişti (85,7 → 71,4 = 14,3 puan). Yani **sinyal ile gürültü aynı mertebede**: bozuk koşu (%71,4) sağlıklı en kötü koşunun (%78,6) yalnızca **bir soru** altında. %75 gibi bir eşik üç sağlıklı koşuyu geçirip bozuk koşuyu kırardı — ama gözlenen sapma zaten iki soru genişliğinde olduğu için sağlıklı bir PR'ın %71,4'e düşmesi **olasılık dışı değil**, ve n=3 o yanlış-kırmızı oranını ölçemez. D-041'in kuralı burada iki yönlü çalışıyor: planda sayısı olmayan ölçüme eşik uydurmak yasaksa, üç gözlemden yanlış-kırmızı riski uydurmak da yasak.
+
+**Asıl bulgu eşik hakkında değil, toplulaştırılmış eşiğin kendisi hakkında.** 15 soruda tek bir orana bakan bir kapı bir soruluk çözünürlüğe sahiptir, ve yakalaması istenen regresyon da bir-iki soruluktur. Değişen sorular bunu adıyla gösteriyor: `match_detail-02` (yanlış, yanlış, doğru) ve `teams-02` (yanlış, doğru, doğru) koşudan koşuya dönüyor, `transfers-02` **üç koşuda da** yanlış (Gün 20'nin gerçek yanlış diye işaretlediği vaka), kalan **11** soru **üç koşuda da doğru** (14 puanlanan − 2 dönen − 1 sabit yanlış; `unanswerable-01` hiç puanlanmıyor). Bozuk prompt'un kırdığı `percentiles-01` bu kararlı 11'in içinde. Yani çözünürlüğü yüksek kapı ortalamada değil **kararlı kümede**: "sağlıklı koşuların hepsinde doğru olan sorular doğru kalmalı".
+
+**Uygulanmadı ve gerekçesi ölçümden bağımsız.** Kararlı küme n=3'ten türetilmiş bir tahmindir; dördüncü sağlıklı koşu o kümeden bir soruyu çevirirse kapı dokunulmamış bir PR'ı kırmızı yapar. Yanlış-yeşili yanlış-kırmızıya takas etmek bir karardır ve onu da bir sayıyla almak gerekir (daha fazla koşu, ya da 40 soruluk tam kümenin kendi varyansı). Ayrıca iddianın kanıtı için bozuk prompt'un kararlı küme kapısına karşı yeniden koşulması gerekir — ölçülmemiş bir kapı önermek Gün 20'nin düzeltmeye çalıştığı hatanın aynısı. **Bu iş aynı gün yapıldı ve ölçüldü: D-050.**
+
+**Ölçülen şeyin değeri.** Gün 20'nin negatif testi $0,085'e mal olmuş ve kriterin yanlışlıkla karşılanmış sayılmasını engellemişti; bu varyans serisi $0,2549'a mal oldu ve **yanlış bir düzeltmeyi** engelledi. Ölçümden önce makul görünen hamle eşiği %80'e çekmekti: o eşik üç sağlıklı koşunun birini (%78,6) sebepsiz kırmızı yapardı, yani gözlenen dağılımda yaklaşık her üç PR'dan biri. Tek koşuya bakarak eşik seçmek tam olarak bunu yapmaktı.
+
+**Tarih.** 2026-12-14
+
+---
+
+## D-050: Kararlı küme kapısı — iki koşu aynı oranı aldı, biri bozuktu
+
+**Bağlam.** D-049 eşiğin yükseltilemeyeceğini ölçtü ve keskin kapının "kararlı kümede" olduğunu söyledi, ama uygulamadı: önerilen kapı ölçülmemişti, ve ölçülmemiş bir kapı önermek Gün 20'nin düzeltmeye çalıştığı hatanın aynısıydı. Devredilen iş, kapıyı kurup **iki kollu** sınamaktı — sağlıklı prompt geçmeli, bozuk prompt kırmalı.
+
+**Karar.** `evals/sql/stable_set.yaml` + `football_ai.evals.sql.stable` + `scripts/eval_sql.py --require-stable`; `make eval-sql-fast` (yani CI'ın `eval-sql-gate` işi) artık bayrağı geçiyor. Kural tek cümle: **sağlıklı koşuların hepsinde doğru olan soru doğru kalmalı.** Kümedeki 11 soru üç sağlıklı koşudan türetildi ve dosya hangi koşulardan geldiğini (MLflow koşu adlarıyla) yazıyor — "kolay görünen soruları seçmek" ile "ölçülmüş kararlılık" arasındaki fark provenance'tır.
+
+**Ölçüm (iki kol, $0,1588).**
+
+| Kol | Prompt | Doğruluk | Eşik %70 | Kararlı küme | Çıkış |
+| --- | --- | --- | --- | --- | --- |
+| A | sağlıklı | **%78,6** (11/14) | geçti | **11/11** | **0** |
+| B | bozuk (`ENUM_LIKE_COLUMNS` boş) | **%78,6** (11/14) | geçti | **10/11**, `percentiles-01` geriledi | **1** |
+
+**İki koşunun doğruluğu birebir aynı çıktı, ve bu Gün 20'nin bulgusundan daha sert bir sonuç.** Gün 20'de bozuk koşu %71,4 almıştı; oradan "eşiği %75 yapsaydık yakalardık" sonucu çıkarılabilirdi — D-049 bunu varyans gerekçesiyle reddetmişti ama imkânsız olduğunu söylememişti. Bugünkü B kolu söylüyor: **aynı oran, farklı sağlık.** Hiçbir eşik değeri bu iki koşuyu ayıramaz, çünkü ayrılacak bir fark yok. Sebebi de görünür: bozuk koşuda `percentiles-01` düştü ama `transfers-02` tesadüfen doğru geldi — **dört koşudur yanlış olan soru**. Toplulaştırılmış oranda bir gerileme bir şansla telafi edilebiliyor; soru düzeyinde edilemiyor, çünkü her soru başka bir soruyla değil **kendi geçmişiyle** karşılaştırılıyor.
+
+**Bozuk promptun tezahürü yine D-023'ün yazdığı cümle:** `percentiles-01 → row count: expected 8, got 0`. `ENUM_LIKE_COLUMNS` 7 ilişkiden 0'a indirildiğinde model `comp` için insan okunur adı yazıyor ve sorgu **sessizce sıfır satır** döndürüyor. İki günde iki kez aynı şekilde tezahür etmesi, bozmanın gerçekten o garantiyi kaldırdığının kanıtı.
+
+**Kapı eşiğin yerine geçmiyor, yanında koşuyor.** İkisinden biri kırmızı yapabilir. Oranı kaldırmak cazipti — ölçüm onun bu regresyonu göremediğini gösterdi — ama üç koşudan türetilmiş bir kararlı küme topyekûn bir çöküşü **11 ayrı gerileme** diye raporlar ve "model tamamen bozuldu" demez. İki farklı başarısızlık biçimi, iki ayrı kontrol (Gün 12'nin atıflı ret / susma ayrımının aynı biçimi).
+
+**Üç şey kasten kapının dışında.** (1) **Dönen sorular** (`match_detail-02`, `teams-02`): kapıya koymak ölçülmüş gürültüyü kırmızıya çevirirdi. (2) **`transfers-02`**, üç koşuda da yanlış: kapıya koymak CI'ı kalıcı kırmızı yapardı, kümeden silmek Gün 20'nin tespit ettiği gerçek kusuru gizlerdi — kümede ve oranda kalıyor, kapıda değil. (3) **`unanswerable-01`**, tanım gereği puanlanmıyor (Gün 6): `correct is None`. Ve bu üçüncüsü bir kurala dönüştü — **puanlanmamış kararlı soru geçmiş sayılmıyor**: `None`'ı "sorun yok" diye okuyan bir kapı, her sorunun altyapı hatası aldığı bir koşuda yeşil olurdu.
+
+**Daraltılmış koşuda kapı uygulanamıyor ve bu bildiriliyor.** `--category rates` normal bir iştir ve kapının 11 sorusunun çoğunu içermez; bayrak verilmemişse tek satırla "uygulanmadı" denir, verilmişse **başarısızlıktır** (D-042: hep geçen kapı ile hiç koşmayan kapı ayırt edilemez). Bunu bir test kanıtlıyor: hiçbiri kararlı kümede olmayan stub sorularla `--require-stable` çıkış 1 veriyor.
+
+**Kapatılmayan şey, ve açıkça yazılıyor.** Kararlı küme **n=3**'ten türetildi; A kolu dördüncü bir sağlıklı gözlemdi ve 11/11'i korudu, ama bu bir dağılım değil tek bir teyit. Dördüncü değil beşinci koşu o 11'den birini çevirirse kapı dokunulmamış bir PR'ı kırmızı yapar. **Takas açık ve bilinçli: Gün 20'nin ölçülmüş yanlış-yeşili, ölçülmemiş bir yanlış-kırmızı riskiyle değiştirildi.** Yanlış-yeşil sessizdir ve bozuk kodu merge eder; yanlış-kırmızı gürültülüdür ve bir insanı log'a bakmaya zorlar. İkincisi tercih edilebilir, ama "daha iyi" değil **farklı** — ve riski sınırlayacak tek şey daha çok koşudur. Rapor: `reports/eval_sql_stable_gate.md`.
+
+**Bir sayı düzeltildi.** D-049'u yazarken kararlı küme için "12 soru" demiştim; doğrusu **11**. 14 puanlanan sorudan 2'si dönüyor, 1'i sabit yanlış → 11. Hata aritmetikti ve savunulmadı.
 
 **Tarih.** 2026-12-14

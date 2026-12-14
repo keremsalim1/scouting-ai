@@ -93,4 +93,41 @@ class HealthResponse(BaseModel):
     vectors: int | None = None
     embedder_loaded: bool = False
     reranker_loaded: bool = False
+    # Three-valued, for the reason day 16 made it three-valued: `off` and
+    # `unavailable` are different operator problems, and a boolean would
+    # report the one that needs fixing as the one that was chosen.
+    tracing: str = "off"
+    requests_recorded: int = 0
     data_attribution: str = ATTRIBUTION
+
+
+class RequestLogEntry(BaseModel):
+    request_id: str
+    method: str
+    path: str
+    status: int
+    duration_ms: float
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cost_usd: float | None = None
+
+
+class RequestLogResponse(BaseModel):
+    """The operator's view of what the process recorded.
+
+    Behind the API key, like every non-probe endpoint. It exists because the
+    acceptance criterion is a ratio: a client that knows how many requests it
+    issued can only compute coverage if it can read back what the server
+    recorded, and correlating by the client's own `X-Request-ID` answers
+    "is *this* request findable" rather than "were there as many lines".
+
+    `seen` counts every request since process start, `returned` only those
+    still in the ring. Reporting one number for both would let a wrapped
+    buffer read as traffic that never arrived.
+    """
+
+    seen: int
+    capacity: int
+    returned: int
+    tracing: str = "off"
+    records: list[RequestLogEntry]
