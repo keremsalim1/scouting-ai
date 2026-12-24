@@ -10,9 +10,9 @@ reports. A core rule runs through the whole project: **the LLM never produces
 numbers.** Every figure in a report comes from a tool or database query; the
 model only writes the interpretation.
 
-Status: **Day 19 complete — authenticated, rate-limited, read-only-only.** API
-authentication, request limits, and a read-only database connection for
-every API endpoint. 30 offline SQL policy cases passed, and 30 adversarial
+Status: **Day 22 complete, except cloud hosting.** The whole system starts with
+one command and opens a temporary public link from a laptop; it does not run
+on a VM or Cloud Run ([D-051](DECISIONS.md)). 30 offline SQL policy cases passed, and 30 adversarial
 natural-language prompts against the live model produced zero harmful SQL.
 Earlier scouting benchmarks measured 96.7% agent tool choice, 100% task
 success and grounding, and 100% report numeric accuracy (1900 cells), 100%
@@ -154,6 +154,8 @@ Run `make help` for the current list.
 | `make eval-sql-variance` | N runs of the gate's 15 questions → spread, per-question flips, threshold proposal |
 | `make obs-report` | request-trace coverage, p50/p95 and cost → `reports/observability.md` (needs `make api`) |
 | `make api` | serve the FastAPI app (`API_HOST`/`API_PORT`, `RELOAD=--reload`) |
+| `make demo-up` | start everything in Docker and print a temporary public link |
+| `make demo-down` | close the link and stop the containers; the data stays |
 | `make ui` | Streamlit page: agent, profile, report, xG, similarity, SQL, methodology |
 | `make test` | unit tests (no database, no dataset) |
 | `make test-data` | tests against the real OpenPlay dataset |
@@ -1418,14 +1420,15 @@ three requests, not a tail estimate.
 | `GET /players` without a key → 401 | 1 | 0.9 | 0.9 |
 
 The cold `/kb/ask` row is separate on purpose: what makes it slow is bge-m3
-being built lazily (~600 MB, day 12), not retrieval, which day 10 measured at
+being built lazily (~2.3 GB, day 12), not retrieval, which day 10 measured at
 0.32 s. Which of the two a call is comes from `/health`'s `embedder_loaded`,
 not from the order of the calls — a second run against the same process finds
 the model already built, and a row still labelled "cold" would be wrong.
 
 Cost comes from the provider's own usage block, priced by
 `config/llm_pricing.yaml`: `POST /sql` 7,281 + 150 tokens = **$0.002559**,
-`POST /agent` 4,458 + 162 = **$0.001742**. A model with no listed price
+`POST /agent` 4,458 + 162 = **$0.001742**. (The agent figure left out the
+model calls its `sql_query` tool makes; the API counts them since day 22.) A model with no listed price
 reports *unknown* rather than a partial total. Tokens are attached by the
 endpoint inside a `finally`, so a refused or failed request is billed too.
 
@@ -1487,6 +1490,29 @@ distribution. Day 20's *measured* false green has been traded for an
 *unmeasured* false red — a trade worth making (a false red makes a human read
 the log; a false green merges broken code) but not a free one. See D-048,
 D-049, D-050, and `reports/eval_sql_stable_gate.md`.
+
+## Day 22 — demo
+
+```bash
+make demo-up      # needs Docker Desktop, loaded data and DEMO_PASSWORD in .env
+make demo-down    # closes the link and stops the containers, keeps the data
+```
+
+`demo-up` starts the database, API and page, waits until the data and both
+models are loaded, and only then opens a Cloudflare quick tunnel. The link
+changes every time and works only while the laptop is on. The page asks for
+`DEMO_PASSWORD`, and one API process may spend at most `LLM_BUDGET_USD`
+(default $0.50) on model calls. After that, questions return 402 while
+profiles, xG and similarity keep working.
+
+| Through the public link (one run) | Time |
+| --- | --- |
+| First player profile | 1.10 s |
+| First agent answer | 20.20 s (criterion: 30 s) |
+| Methodology search with reranker | 16.40 s |
+
+The plan asked for a VM or Cloud Run. **That part is not met**: every option
+left needed a payment method. Details: `reports/demo.md` and D-051.
 
 ## Attribution
 
