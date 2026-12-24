@@ -9,6 +9,10 @@
 # token counts regardless and simply omits the cost line. Tokens are measured
 # from the provider's own usage block; only the multiplication is from here.
 #
+# `changes` lists later prices with the day they start. A cost is computed at
+# the price in force on its date, today by default - so re-rendering an old
+# cached report prices its tokens as if they were spent today.
+#
 # Source: https://aistudio.google.com/docs/pricing
 as_of: 2026-11-17
 source: https://aistudio.google.com/docs/pricing
@@ -18,14 +22,24 @@ models:
   gemini/gemini-3.8-flash:
     input: 0.75
     output: 3.75
-    note: "doubles on 2027-01-01"
+    changes:
+      - from: 2027-01-01
+        input: 1.50
+        output: 7.50
   gemini/gemini-3.6-flash:
     input: 0.75
     output: 3.75
-    note: "doubles on 2027-01-01"
+    changes:
+      - from: 2027-01-01
+        input: 1.50
+        output: 7.50
   gemini/gemini-3.5-flash:
     input: 0.75
     output: 3.75
+    changes:
+      - from: 2027-01-01
+        input: 1.50
+        output: 7.50
     note: "shares a quota pool with 3.6-flash; a 429 for 3.5 names 3.6"
 
   # Flash-Lite. The 3.1 price is not listed separately in the pricing page we
