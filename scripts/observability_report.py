@@ -160,7 +160,7 @@ def _drive(
             session.fire(label, "GET", path, params=params)
 
     # Retrieval is free but slow, and the *first* call is slow for a different
-    # reason: bge-m3 is built lazily on it (~600 MB, day 12). Reporting one
+    # reason: bge-m3 is built lazily on it (~2.3 GB, day 12). Reporting one
     # number for both would describe a model load as retrieval latency - day
     # 10 measured dense at 0.32 s, and a 14 s row next to it reads as a
     # regression rather than a cold start. So the first call gets its own

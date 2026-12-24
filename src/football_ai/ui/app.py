@@ -19,6 +19,9 @@ number nobody can check.
 
 from __future__ import annotations
 
+import os
+from hmac import compare_digest
+
 import matplotlib
 
 matplotlib.use("Agg", force=True)
@@ -26,6 +29,7 @@ matplotlib.use("Agg", force=True)
 import pandas as pd
 import streamlit as st
 
+from football_ai.data.db import load_env
 from football_ai.naming import COMP_NAMES, comp_name, season_label
 from football_ai.scouting.profile import PlayerProfile
 from football_ai.scouting.radar import plot_radar
@@ -40,6 +44,7 @@ from football_ai.ui import client
 # here would send every request to a competition that matches no rows.
 COMPS = COMP_NAMES
 SEASON = "2025/26"
+PASSWORD_ENV = "DEMO_PASSWORD"
 ATTRIBUTION = "Veri: openplay (Noah Bair), CC-BY 4.0 — 2025/26 Premier League, La Liga, Serie A."
 
 
@@ -387,9 +392,38 @@ def _agent_tab() -> None:
     st.markdown(payload["answer"])
 
 
+def password_ok(given: str, expected: str) -> bool:
+    """Constant-time, and on bytes: `compare_digest` raises on non-ASCII text."""
+    return compare_digest(given.encode("utf-8"), expected.encode("utf-8"))
+
+
+def _signed_in() -> bool:
+    """Ask for `DEMO_PASSWORD` when one is set (the public demo, D-051).
+
+    This page attaches the shared API key to every request it makes, so on a
+    public link whoever can use the page can spend the owner's LLM budget.
+    """
+    load_env()
+    expected = os.environ.get(PASSWORD_ENV, "")
+    if not expected or st.session_state.get("signed-in"):
+        return True
+    with st.form("demo-login-form"):
+        given = st.text_input("Demo parolası", type="password", key="demo-password")
+        submitted = st.form_submit_button("Giriş", key="demo-login")
+    if submitted and password_ok(given, expected):
+        st.session_state["signed-in"] = True
+        st.rerun()
+    if submitted:
+        st.error("Parola yanlış.")
+    st.caption(ATTRIBUTION)
+    return False
+
+
 def main() -> None:
     st.set_page_config(page_title="Football Intelligence AI", layout="wide")
     st.title("Football Intelligence AI")
+    if not _signed_in():
+        return
 
     with st.sidebar:
         st.header("Oyuncu")

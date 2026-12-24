@@ -46,7 +46,7 @@ def main() -> None:
         cfg = dataclasses.replace(cfg, top_n=args.top_n)
 
     # Only the reranking mode constructs a Reranker: the other two modes must
-    # not pay for a ~600 MB download to answer a question they never use it for.
+    # not pay for a ~2.3 GB download to answer a question they never use it for.
     rerank_fn = None
     if args.mode == "hybrid_rerank":
         rerank_fn = Reranker(model_name=cfg.rerank_model).score

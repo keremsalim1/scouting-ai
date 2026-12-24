@@ -42,7 +42,7 @@ REPORT_PATH = REPO_ROOT / "reports" / "agent_eval.md"
 
 
 class _LazyModels:
-    """bge-m3 and the reranker, built on first use (~600 MB)."""
+    """bge-m3 and the reranker, built on first use (~4.5 GB)."""
 
     def __init__(self) -> None:
         self.rag_config = load_rag_config()

@@ -64,6 +64,7 @@ def _explain(response: httpx.Response) -> str:
     prefix = {
         400: "İstek reddedildi",
         401: f"API anahtarı eksik veya geçersiz. {API_KEY_ENV} ayarını kontrol edin",
+        402: "Demo LLM bütçesi doldu; profil, xG ve benzerlik çalışmaya devam ediyor",
         404: "Bulunamadı",
         409: "Ajan adım bütçesini tüketti",
         413: "İstek gövdesi boyut sınırını aştı",

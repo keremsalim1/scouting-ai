@@ -8,7 +8,7 @@ The dependencies here manage resource lifetimes:
 * **The API connects as `football_ro`.** That role can describe the schema
   and run generated SQL. Owner credentials are reserved for maintenance.
 * **The embedding and reranking models are process-wide and lazy.** Together
-  they are ~600 MB. Building them per request would make `/kb/ask` unusable;
+  they are ~4.5 GB. Building them per request would make `/kb/ask` unusable;
   building them at import time would make `--help`, the unit tests and the
   `/health` probe pay for a download they never use.
 """
@@ -47,8 +47,8 @@ class ModelCache:
     """Lazily built, process-wide embedder and reranker.
 
     Guarded by a lock: uvicorn runs sync endpoints in a thread pool, so two
-    concurrent first requests would otherwise each load a model and one of the
-    two ~600 MB loads would be thrown away.
+    concurrent first requests would otherwise each build a wrapper. The
+    wrappers hold their own lock around the weights, which load on first use.
     """
 
     rag_config: RagConfig
@@ -74,11 +74,16 @@ class ModelCache:
 
     @property
     def embedder_loaded(self) -> bool:
-        return self._embedder is not None
+        return self._embedder is not None and self._embedder.loaded
 
     @property
     def reranker_loaded(self) -> bool:
-        return self._reranker is not None
+        return self._reranker is not None and self._reranker.loaded
+
+    def warm(self) -> None:
+        """Load both models by using them, so the first visitor does not wait."""
+        self.embed_fn()(["warm-up"])
+        self.rerank_fn()("warm-up", ["warm-up"])
 
 
 def _open(dsn: str, *, autocommit: bool) -> Iterator[psycopg.Connection]:

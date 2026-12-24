@@ -4,7 +4,7 @@ These are the only tests that exercise the actual bge-m3 / bge-reranker models
 and the real 50-chunk corpus, which is also what makes them fragile in two
 ways, both handled by skipping rather than by faking:
 
-  * The models are local downloads (~2.2 GB and ~600 MB). CI never has them,
+  * The models are local downloads (~2.3 GB each). CI never has them,
     so the fixtures skip when sentence-transformers cannot load.
   * tests/test_rag_ingest_db.py *commits* a two-row fake corpus, so running
     the whole `-m db` suite leaves kb_chunks unusable for these tests. They

@@ -114,7 +114,7 @@ def _search_result(*, abstained: bool = False) -> MethodologySearchResult:
 
 
 class FakeModels:
-    """Stands in for ModelCache without loading ~600 MB of weights."""
+    """Stands in for ModelCache without loading ~4.5 GB of weights."""
 
     rag_config = None
     embedder_loaded = False

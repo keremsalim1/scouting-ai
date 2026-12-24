@@ -18,6 +18,7 @@ lazily on first use, so importing this module never triggers a download.
 
 from __future__ import annotations
 
+from threading import Lock
 from typing import Any
 
 import numpy as np
@@ -48,14 +49,23 @@ class Reranker:
             )
             raise ValueError(msg)
         self._model = model
+        self._lock = Lock()
         self._model_name = model_name
         self._output_scale = output_scale
 
-    def _load_model(self) -> Any:
-        if self._model is None:
-            from sentence_transformers import CrossEncoder
+    @property
+    def loaded(self) -> bool:
+        """Whether the weights are in memory, not whether this wrapper exists."""
+        return self._model is not None
 
-            self._model = CrossEncoder(self._model_name)
+    def _load_model(self) -> Any:
+        # uvicorn serves sync endpoints from a thread pool, so two first
+        # requests can arrive here together; each load is ~2.3 GB.
+        with self._lock:
+            if self._model is None:
+                from sentence_transformers import CrossEncoder
+
+                self._model = CrossEncoder(self._model_name)
         return self._model
 
     def score(self, query: str, passages: list[str]) -> np.ndarray:
@@ -79,7 +89,7 @@ class Reranker:
         """
         if not passages:
             # before _load_model: an empty candidate list must not pay for a
-            # 600 MB download
+            # 2.3 GB download
             return np.zeros(0, dtype=np.float32)
         model = self._load_model()
         logits = np.asarray(

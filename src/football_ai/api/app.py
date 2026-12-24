@@ -24,6 +24,8 @@ success code and the caller reads the flag - exactly as `make kb-search` does.
 
 from __future__ import annotations
 
+import logging
+import os
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -37,15 +39,17 @@ import matplotlib
 matplotlib.use("Agg")
 
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
+from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from psycopg.rows import dict_row
 
 from football_ai.agents.config import load as load_agent_config
 from football_ai.agents.graph import run_agent
-from football_ai.agents.llm import ToolCallingUnsupported
+from football_ai.agents.llm import LiteLLMToolClient, ToolCallingUnsupported
 from football_ai.agents.state import AgentRun
 from football_ai.agents.tools import ToolContext
+from football_ai.api.budget import BudgetExceeded, LlmBudget, UnpricedModel
 from football_ai.api.deps import (
     CompCode,
     Models,
@@ -68,7 +72,12 @@ from football_ai.api.models import (
 )
 from football_ai.api.security import API_KEY_HEADER, RequestProtection, SecuritySettings
 from football_ai.metrics import load as load_metrics
-from football_ai.observability import REQUEST_LOG, RequestLog, RequestObservability
+from football_ai.observability import (
+    REQUEST_LOG,
+    RequestLog,
+    RequestObservability,
+    RequestTrace,
+)
 from football_ai.rag.config import VALID_MODES
 from football_ai.rag.retrieval import MethodologySearchResult, methodology_search
 from football_ai.rag.search import EmptyCorpusError, TextSearchConfigMismatchError
@@ -89,11 +98,21 @@ from football_ai.sql_agent import generate
 from football_ai.tracing import enable as enable_tracing
 
 TITLE = "Football Intelligence AI"
+WARM_ENV = "API_WARM_MODELS"
+
+logger = logging.getLogger("football_ai.api")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.models = build_model_cache()
+    if os.environ.get(WARM_ENV) == "1":
+        try:
+            app.state.models.warm()
+        except Exception:
+            # Profiles, reports, xG and SQL need neither model, so the API
+            # starts anyway; `/health` keeps saying they are not loaded.
+            logger.exception("model warm-up failed")
     yield
 
 
@@ -102,6 +121,7 @@ def create_app(
     security: SecuritySettings | None = None,
     request_log: RequestLog | None = None,
     observe: bool = True,
+    budget: LlmBudget | None = None,
 ) -> FastAPI:
     app = FastAPI(
         title=TITLE,
@@ -116,6 +136,34 @@ def create_app(
     tracing = enable_tracing(tags=["api", "day21"])
     app.state.request_log = log
     app.state.tracing = tracing
+    spend = budget if budget is not None else LlmBudget.from_env()
+    app.state.llm_budget = spend
+
+    def note_usage(trace: RequestTrace, client: object) -> None:
+        """Bill one LLM client to the request log and to the budget.
+
+        `getattr` because the client is replaceable - an offline double
+        reports no usage, the same state day 5's `_record_usage` represents
+        as zero when a provider omits the block.
+        """
+        usage = (
+            getattr(client, "model", "unknown"),
+            getattr(client, "prompt_tokens", 0),
+            getattr(client, "completion_tokens", 0),
+        )
+        if usage[1] or usage[2]:
+            trace.note_llm(*usage)
+            spend.record(*usage)
+
+    @app.exception_handler(BudgetExceeded)
+    async def budget_spent(request: Request, exc: BudgetExceeded) -> JSONResponse:
+        # 402 and not 429: 429 already means "slow down" (day 19) and "the
+        # provider's quota is gone", and waiting fixes neither of this.
+        return JSONResponse({"detail": str(exc)}, status_code=402)
+
+    @app.exception_handler(UnpricedModel)
+    async def model_unpriced(request: Request, exc: UnpricedModel) -> JSONResponse:
+        return JSONResponse({"detail": str(exc)}, status_code=503)
 
     app.add_middleware(RequestProtection, settings=security)
     # Added last, so it is outermost: Starlette applies `user_middleware` in
@@ -203,6 +251,7 @@ def create_app(
         """
         row_limit = max_sql_rows()
         client = generate.LiteLLMClient()
+        spend.check(client.model)
         started = time.perf_counter()
         try:
             result, rows, columns = generate.run(
@@ -224,14 +273,7 @@ def create_app(
             # In `finally` because a refused or failed request spent tokens
             # too. Billing the cost report only for the answers that came
             # back would understate exactly the runs worth investigating.
-            # `getattr` because the client is replaceable - an offline double
-            # reports no usage, which is the same state day 5's `_record_usage`
-            # already represents as zero when a provider omits the block.
-            trace.note_llm(
-                client.model,
-                getattr(client, "prompt_tokens", 0),
-                getattr(client, "completion_tokens", 0),
-            )
+            note_usage(trace, client)
         elapsed = time.perf_counter() - started
 
         if not result.ok or result.sql is None:
@@ -419,20 +461,23 @@ def create_app(
         asked for commentary, and the same report without the flag returns
         the evidence immediately.
         """
+        narrator = None
+        if narrative:
+            # Built through the module attribute, not a name bound at import
+            # time: `write_narrative` has always constructed its default this way
+            # and the tests patch it there. Importing the class directly moved the
+            # injection point, and a database test that meant to use a stub called
+            # the live provider instead - caught by the test asserting the model
+            # name, which is the only reason it did not pass silently.
+            narrator = narrative_module.LiteLLMNarrativeClient()
+            spend.check(narrator.model)
         try:
             built = scouting_report(conn, player_id, comp, season, n_similar=n_similar)
         except PlayerNotFoundError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-        if not narrative:
+        if narrator is None:
             return built
-        # Built through the module attribute, not a name bound at import
-        # time: `write_narrative` has always constructed its default this way
-        # and the tests patch it there. Importing the class directly moved the
-        # injection point, and a database test that meant to use a stub called
-        # the live provider instead - caught by the test asserting the model
-        # name, which is the only reason it did not pass silently.
-        narrator = narrative_module.LiteLLMNarrativeClient()
         try:
             return write_narrative(built, client=narrator)
         except generate.QuotaExhausted as exc:
@@ -443,11 +488,7 @@ def create_app(
             # is one request away without the flag.
             raise HTTPException(status_code=502, detail=str(exc)) from exc
         finally:
-            trace.note_llm(
-                narrator.model,
-                getattr(narrator, "prompt_tokens", 0),
-                getattr(narrator, "completion_tokens", 0),
-            )
+            note_usage(trace, narrator)
 
     @app.post(
         "/kb/ask",
@@ -505,12 +546,19 @@ def create_app(
         call tools at all; 429 is the daily quota. An empty 200 is never an
         answer, which is why a step limit is not one.
         """
+        # Both clients are built here so both can be billed. The `sql_query`
+        # tool makes its own model calls, and left to create its own client it
+        # spent tokens that no report since day 13 has seen.
+        client = LiteLLMToolClient()
+        sql_client = generate.LiteLLMClient()
+        spend.check(client.model, sql_client.model)
         ctx = ToolContext(
             read_conn=read_conn,
+            sql_client=sql_client,
             season=season,
             config=load_agent_config(),
             # Wrapped rather than resolved: `cache.embed_fn()` builds bge-m3
-            # and the reranker on first use (~600 MB, ~30 s). Resolving them
+            # and the reranker on first use (~4.5 GB, ~30 s). Resolving them
             # here would make every `/agent` request pay for retrieval even
             # when the agent answers from `sql_query` alone.
             embed_fn=lambda texts: cache.embed_fn()(texts),
@@ -518,16 +566,17 @@ def create_app(
             rag_config=cache.rag_config,
         )
         try:
-            run = run_agent(payload.question, ctx=ctx)
+            run = run_agent(payload.question, ctx=ctx, client=client)
         except generate.QuotaExhausted as exc:
             raise HTTPException(status_code=429, detail=str(exc)) from exc
         except ToolCallingUnsupported as exc:
             raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-        # `run` carries this run's own token delta, not the client's
-        # cumulative counter - the distinction day 16 found the hard way
-        # after a triangular total invalidated day 15's cost figure.
-        trace.note_llm(run.model, run.prompt_tokens, run.completion_tokens)
+        finally:
+            # Both clients live for one request, so their counters are this
+            # run's own usage. In `finally`: a run the quota stopped halfway
+            # has already spent what it spent.
+            note_usage(trace, client)
+            note_usage(trace, sql_client)
 
         if run.status == "step_limit":
             raise HTTPException(

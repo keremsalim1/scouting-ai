@@ -1,6 +1,6 @@
 """bge-reranker-v2-m3 cross-encoder wrapper.
 
-A fake cross-encoder is injected everywhere: the real model is ~600 MB and CI
+A fake cross-encoder is injected everywhere: the real model is ~2.3 GB and CI
 never downloads one (the day-6 rule, applied to RAG in D-034).
 """
 
