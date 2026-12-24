@@ -1737,3 +1737,19 @@ Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hi
 **Gerçek koşu, testlerin göremediği iki hata buldu.** (1) `demo-down` başarısız oldu ve link açık kaldı; test sahte Docker kullandığı için geçiyordu. (2) Veritabanı portunu yalnız `127.0.0.1`'e açmak, `localhost` kullanan her yerel komutu iki dakikadan uzun bekletti; Windows önce `::1`'i deniyor. İkisi de düzeltildi ve teste bağlandı.
 
 **Tarih.** 2026-12-24
+
+---
+
+## D-052: Kararlı küme kapısının ilk yanlış kırmızısı — kusur referanstaydı
+
+**Bağlam.** D-050 kapıyı kurarken yanlış-kırmızı riskini "ölçülmemiş" diye yazmıştı. PR #5'te gerçekleşti: `match_detail-01` geriledi, `eval-sql-gate` kırmızı oldu. PR SQL üretimine, sorulara veya hakeme dokunmuyordu. Model doğru yedi maçı ve golleri döndürmüş, ama tarihi üçüncü sıraya yazmıştı; referans tarihi birinci sırada istiyordu ve hakem kolonları sırayla eşliyor (D-029).
+
+**Karar.** `match_detail-01` ve `match_detail-02` referanslarından `date` çıkarıldı. Gerekçe başarısızlıktan bağımsız: referans yalnız satırın kimliğini ve sorulan ölçüyü içerir. Bir lig sezonunda ev sahibi ve deplasman maçı tek başına belirler, soru da tarihi sormuyor. `match_detail-01`'in ikincil sıralama anahtarı da `date` yerine takım adları oldu, çünkü doğrulayıcı sıralama kolonunun seçilmiş olmasını şart koşuyor.
+
+**Alternatifler.** Kapıyı yeniden koşmak: aynı alarm geri gelirdi. Soruyu kararlı kümeden çıkarmak: çalışan bir kontrolü silerdi. Hakemin kolon sırasını tümden yok sayması: ev sahibi ile deplasmanın yer değiştirmesini de kabul ederdi.
+
+**Ölçüm ($0).** CI çıktısında ve depodaki raporlarda kayıtlı 14 cevap yeniden puanlandı: önce 4'ü, şimdi 14'ü doğru. `match_detail-02`'nin kayıtlı 7 cevabının 7'si de yalnız bu yüzden yanlış sayılmıştı. Kasten bozulmuş üç cevap (takımlar yer değiştirmiş, yanlış lig, ters sıralama) hâlâ reddediliyor.
+
+**Açık kalan.** Eski doğruluk oranları bu iki soruda olduğundan düşük olabilir; geriye dönük düzeltilmedi. `match_detail-02` kararlı kümeye alınmadı: bunun için yeni sağlıklı koşular gerekir. `teams-02`'nin yuvarlama yüzünden düşmesi ayrı bir konu ve kapıda değil.
+
+**Tarih.** 2026-12-24

@@ -435,12 +435,15 @@
   notes: >
     matches tablosu, home_score + away_score toplamı. Limit 7 seçildi: 7 gollü
     beş maç var ve kümülatif tam 7'de bitiyor, yani "ilk 5" matematiksel olarak
-    belirsiz - 5. sıraya hangi maçın girdiği keyfi olurdu.
+    belirsiz - 5. sıraya hangi maçın girdiği keyfi olurdu. Tarih referansta
+    yok: ev sahibi ve deplasman bir lig sezonunda maçı tek başına belirler,
+    soru tarihi sormuyor, ve hakem kolon sırasına baktığı için tarihi üçüncü
+    sıraya koyan doğru cevabı yanlış sayıyordu (D-052).
   reference_sql: |
-    select date, home_team, away_team, home_score + away_score as total_goals
+    select home_team, away_team, home_score + away_score as total_goals
     from football.matches
     where comp = 'eng'
-    order by total_goals desc, date, home_team
+    order by total_goals desc, home_team, away_team
     limit 7
 
 - id: match_detail-02
@@ -448,9 +451,9 @@
   category: match_detail
   order_sensitive: true
   required_columns: [home_team, away_team]
-  notes: "İngilizce soru. attendance 1140 maçta dolu."
+  notes: "İngilizce soru. attendance 1140 maçta dolu. Tarih: match_detail-01 ile aynı."
   reference_sql: |
-    select date, home_team, away_team, attendance
+    select home_team, away_team, attendance
     from football.matches
     where comp = 'esp'
     order by attendance desc
