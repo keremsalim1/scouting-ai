@@ -21,7 +21,7 @@ PSQL_DB ?= football
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
         xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold \
         eval-sql-attacks eval-sql-fast eval-sql-variance eval-rag-fast agent-smoke-fast \
-        ci-gate image obs-report verify-data
+        ci-gate image obs-report verify-data demo-up demo-down
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
@@ -62,6 +62,8 @@ help:
 	@echo "agent-smoke-fast day 20 CI gate: 10 of the 13 smoke cases"
 	@echo "ci-gate    runs all three fast gates in sequence, same as CI's eval-gate job"
 	@echo "image      build the API Docker image locally (day 20)"
+	@echo "demo-up    start the whole system and print a public link (needs DEMO_PASSWORD)"
+	@echo "demo-down  close the link and stop the containers, keep the data"
 	@echo "eval-sql-variance N runs of the gate's 15 questions; spread + threshold proposal"
 	@echo "obs-report request-trace coverage, p50/p95 and cost (needs 'make api')"
 	@echo "api        serve the FastAPI app on $(API_HOST):$(API_PORT)"
@@ -329,5 +331,11 @@ check: lint
 ci-gate: eval-sql-fast eval-rag-fast agent-smoke-fast
 
 IMAGE ?= football-ai-api
+demo-up:
+	$(UV) run python scripts/demo.py up
+
+demo-down:
+	$(UV) run python scripts/demo.py down
+
 image:
 	docker build -f infra/Dockerfile -t $(IMAGE) .

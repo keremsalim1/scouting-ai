@@ -251,7 +251,7 @@ jobs:
       - run: uv sync --locked
       - name: Apply migrations
         run: uv run python scripts/migrate.py
-      # Embeds the 50 kb chunks with bge-m3 (~600 MB download, local CPU
+      # Embeds the 50 kb chunks with bge-m3 (~2.3 GB download, local CPU
       # inference). No OpenPlay data needed.
       - name: Ingest the kb corpus
         run: make ingest-kb
@@ -357,9 +357,7 @@ jobs:
           context: .
           file: infra/Dockerfile
           push: false
-          # Without this, every PR re-downloads the ~2.5 GB of CUDA wheels
-          # sentence-transformers pulls on Linux (measured locally - see
-          # D-045). gha cache persists the uv cache mount across workflow
-          # runs the same way setup-uv's enable-cache does for the other jobs.
+          # Reuses the dependency layers across PRs, as setup-uv's
+          # enable-cache does for the other jobs.
           cache-from: type=gha
           cache-to: type=gha,mode=max
