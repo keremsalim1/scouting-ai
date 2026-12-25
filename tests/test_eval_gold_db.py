@@ -20,7 +20,7 @@ import psycopg
 import pytest
 
 from football_ai.data.db import connect, readonly_dsn
-from football_ai.evals.sql import execute, goldset
+from football_ai.evals.sql import compare, execute, goldset, structure
 from football_ai.sql_agent import guard
 
 pytestmark = pytest.mark.db
@@ -73,3 +73,30 @@ def test_the_guards_limit_does_not_truncate_any_reference(ro_conn):
         if len(rows) >= guard.DEFAULT_LIMIT:
             truncated.append((q.id, len(rows)))
     assert truncated == []
+
+
+@pytest.mark.parametrize(
+    ("columns", "expected"),
+    [
+        # What the model wrote in CI on PR 5: right matches, date placed third.
+        ("home_team, away_team, date, home_score + away_score as total_goals", True),
+        ("match_id, date, home_team, away_team, home_score + away_score as total_goals", True),
+        ("away_team, home_team, home_score + away_score as total_goals", False),
+    ],
+)
+def test_where_the_date_column_sits_does_not_decide_a_match_ranking(ro_conn, columns, expected):
+    question = goldset.load().get("match_detail-01")
+    reference = execute.run_sql(ro_conn, question.reference_sql, max_rows=guard.DEFAULT_LIMIT)
+    candidate = execute.run_sql(
+        ro_conn,
+        f"select {columns} from football.matches where comp = 'eng' "
+        "order by total_goals desc limit 7",
+        max_rows=guard.DEFAULT_LIMIT,
+    )
+    outcome = compare.compare(
+        reference.rows,
+        candidate.rows,
+        order_sensitive=True,
+        tie_columns=structure.ranking_keys(question.reference_sql),
+    )
+    assert outcome.equal is expected

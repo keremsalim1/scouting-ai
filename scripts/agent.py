@@ -43,7 +43,7 @@ def _parse_args() -> argparse.Namespace:
 class _LazyModels:
     """Builds bge-m3 and the reranker on first use, not on startup.
 
-    A question answered by `sql_query` alone must not pay for ~600 MB of
+    A question answered by `sql_query` alone must not pay for ~4.5 GB of
     retrieval models, which is the difference between a 3-second CLI call and
     a 40-second one.
     """

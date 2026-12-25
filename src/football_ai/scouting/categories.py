@@ -27,6 +27,17 @@ POSITION_CATEGORIES: dict[str, tuple[str, ...]] = {
     "FW": ("shooting", "creation", "duels"),
 }
 
+# What a reader sees on the chart; the keys stay English everywhere else.
+CATEGORY_LABELS: dict[str, str] = {
+    "goalkeeping": "Kalecilik",
+    "defending": "Savunma",
+    "duels": "İkili mücadele",
+    "passing": "Pas",
+    "progression": "Top ilerletme",
+    "creation": "Şans yaratma",
+    "shooting": "Şut",
+}
+
 # Day 3 assigns `position_group = 'UNK'` when no starting position can be
 # determined: 130 player-seasons, all `position_source = 'unknown'`, none over
 # 231 minutes. Indexing the mapping directly raised `KeyError: 'UNK'` for all

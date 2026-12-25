@@ -12,7 +12,7 @@ under its own, so one run per mode could not tell the two apart).
 
 No LLM call anywhere - both models are local, so this is free and can be
 re-run as often as a change needs it. The cost that does matter in CI is wall
-clock: `hybrid_rerank` runs each query through a ~600 MB cross-encoder on CPU
+clock: `hybrid_rerank` runs each query through a ~2.3 GB cross-encoder on CPU
 (day 10: 14.2 s/query average). --max-questions and --max-refusals exist for
 day 20's fast CI gate, which needs this job to finish in a couple of minutes
 rather than the ~14 minutes a full 65-query, 2-threshold, 3-mode sweep takes.
@@ -93,7 +93,7 @@ def main() -> None:
         gold = dataclasses.replace(gold, refusals=gold.refusals[: args.max_refusals])
     embedder = Embedder()
     # Only built when a reranking mode is actually requested: the other two
-    # must not pay for a ~600 MB download they never use.
+    # must not pay for a ~4.5 GB download they never use.
     reranker = Reranker(model_name=cfg.rerank_model) if GATE_MODE in modes else None
 
     conn = connect(readonly_dsn())

@@ -17,6 +17,7 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from football_ai.ui import client as ui_client
+from football_ai.ui.app import password_ok
 
 # Absolute: AppTest resolves relative paths against the *calling* file, so
 # "src/..." would be looked up under tests/.
@@ -170,6 +171,8 @@ def _xg_payload(**overrides: object) -> dict:
 
 @pytest.fixture
 def stub_api(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Empty, not deleted: `load_env` would otherwise read it back from .env.
+    monkeypatch.setenv("DEMO_PASSWORD", "")
     monkeypatch.setattr(
         ui_client, "health", lambda **k: {"status": "ok", "corpus_chunks": 50, "vectors": 3216}
     )
@@ -474,3 +477,55 @@ def test_the_xg_tab_reports_a_reconciliation_failure_instead_of_hiding_it(
     app.run()
     app.text_input(key="player-search").input("Test").run()
     assert any("Mutabakat tutmuyor" in warning.value for warning in app.warning)
+
+
+PASSWORD = "doğru-parola"
+
+
+def _log_in(app: AppTest, given: str) -> AppTest:
+    app.text_input(key="demo-password").input(given)
+    return app.button(key="demo-login").click().run()
+
+
+def test_password_comparison_handles_turkish_characters() -> None:
+    assert password_ok("şifre-ğüı", "şifre-ğüı")
+    assert not password_ok("sifre-gui", "şifre-ğüı")
+
+
+def test_nothing_is_rendered_or_called_before_the_password(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    calls: list[str] = []
+    monkeypatch.setattr(ui_client, "request", lambda *a, **k: calls.append("request"))
+    app = _run()
+    assert not app.exception
+    assert not app.tabs
+    assert not app.sidebar.children
+    assert calls == []
+    # The licence obligation does not wait for the password.
+    assert any("openplay (Noah Bair)" in caption.value for caption in app.caption)
+
+
+def test_a_wrong_password_stays_outside(monkeypatch: pytest.MonkeyPatch, stub_api: None) -> None:
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    app = _log_in(_run(), "yanlış")
+    assert [error.value for error in app.error] == ["Parola yanlış."]
+    assert not app.tabs
+
+
+def test_the_right_password_opens_the_page_and_is_remembered(
+    monkeypatch: pytest.MonkeyPatch, stub_api: None
+) -> None:
+    monkeypatch.setenv("DEMO_PASSWORD", PASSWORD)
+    app = _log_in(_run(), PASSWORD)
+    assert not app.exception
+    assert app.tabs
+    app.run()
+    assert app.tabs
+
+
+def test_there_is_no_password_field_when_none_is_set(stub_api: None) -> None:
+    app = _run()
+    assert app.tabs
+    assert "demo-password" not in {field.key for field in app.text_input}

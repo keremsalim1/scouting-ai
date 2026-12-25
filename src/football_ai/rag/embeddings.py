@@ -11,6 +11,7 @@ on first use, so importing this module never requires a model download.
 
 from __future__ import annotations
 
+from threading import Lock
 from typing import Any
 
 import numpy as np
@@ -22,12 +23,21 @@ MODEL_NAME = "BAAI/bge-m3"
 class Embedder:
     def __init__(self, model: Any | None = None) -> None:
         self._model = model
+        self._lock = Lock()
+
+    @property
+    def loaded(self) -> bool:
+        """Whether the weights are in memory, not whether this wrapper exists."""
+        return self._model is not None
 
     def _load_model(self) -> Any:
-        if self._model is None:
-            from sentence_transformers import SentenceTransformer
+        # uvicorn serves sync endpoints from a thread pool, so two first
+        # requests can arrive here together; each load is ~2.3 GB.
+        with self._lock:
+            if self._model is None:
+                from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(MODEL_NAME)
+                self._model = SentenceTransformer(MODEL_NAME)
         return self._model
 
     def embed(self, texts: list[str]) -> np.ndarray:

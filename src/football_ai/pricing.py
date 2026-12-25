@@ -9,10 +9,14 @@ different amounts on paper.
 Token counts always come from the provider's own usage block. Only the
 multiplication happens here, and a model missing from the file reports tokens
 with no cost rather than a guess.
+
+A model may carry `changes`: later prices with the day they start. The price
+for a call is the one in force on its date, which defaults to today.
 """
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Any
 
 import yaml
@@ -35,11 +39,20 @@ def as_of() -> str:
     return str(PRICING.get("as_of", "unknown"))
 
 
-def cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float | None:
+def _prices_on(entry: dict[str, Any], day: date) -> dict[str, Any]:
+    """The latest dated change already in force, else the base price."""
+    started = [change for change in entry.get("changes") or [] if change["from"] <= day]
+    return max(started, key=lambda change: change["from"]) if started else entry
+
+
+def cost_usd(
+    model: str, prompt_tokens: int, completion_tokens: int, *, on: date | None = None
+) -> float | None:
     """USD for this many tokens, or None when the model has no listed price."""
-    prices = (PRICING.get("models") or {}).get(model)
-    if not prices:
+    entry = (PRICING.get("models") or {}).get(model)
+    if not entry:
         return None
+    prices = _prices_on(entry, on or date.today())
     return (
         prompt_tokens * float(prices["input"]) + completion_tokens * float(prices["output"])
     ) / 1_000_000

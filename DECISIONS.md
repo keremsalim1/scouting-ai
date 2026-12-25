@@ -1707,3 +1707,49 @@ Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hi
 **Bir sayı düzeltildi.** D-049'u yazarken kararlı küme için "12 soru" demiştim; doğrusu **11**. 14 puanlanan sorudan 2'si dönüyor, 1'i sabit yanlış → 11. Hata aritmetikti ve savunulmadı.
 
 **Tarih.** 2026-12-14
+
+---
+
+## D-051: Demo sıfır maliyetle dizüstünde koşuyor — VM ve Cloud Run yapılmadı
+
+**Bağlam.** Plan Gün 22 için "VM veya Cloud Run" ve "Demo 30 sn içinde ilk cevabı verir" diyor. İki model bellekte yaklaşık 4,5 GB istiyor, yani ücretsiz küçük makineler yetmiyor. Azure öğrenci hesabı doğrulanamadı. Kalan bulut seçenekleri ödeme yöntemi istiyordu ve proje sahibi kart eklemek istemedi.
+
+**Karar.** Aynı Docker sistemi dizüstünde koşuyor ve `make demo-up` geçici bir Cloudflare linki açıyor; `make demo-down` kapatıyor. Maliyet €0, yeni hesap yok.
+
+**Alternatifler.** Azure öğrenci makinesi: doğrulama geçmedi. Cloud Run ve ücretli VM: ödeme yöntemi ister. Modelleri küçültmek veya reranker'ı kapatmak: susma yalnız `hybrid_rerank`'te güvenilir (D-035), ölçülmüş eşikler geçersiz olurdu.
+
+**Link herkese açık olduğu için eklenen korumalar.**
+- **Parola** (`DEMO_PASSWORD`): sayfa API anahtarını ziyaretçi adına gönderiyor, yani sayfayı açabilen herkes sahibin parasını harcayabilir. Deneme sayısı sınırlı değil, bu yüzden parola uzun ve rastgele olmalı.
+- **Harcama sınırı** (`LLM_BUDGET_USD`, demoda $0,50, API süreci başına). Dolunca **402**; 429 zaten istek sınırı ve sağlayıcı kotası demek. Kontrol çağrıdan önce, maliyet çağrıdan sonra bilindiği için toplam sınırı biraz aşabilir.
+- **Tünel en son açılıyor**, `/health` veriyi ve iki modeli hazır gösterdikten sonra. Tünel yalnız sayfaya gidiyor; API ve veritabanı yalnız yerel adreslerde. API kapsayıcısında veritabanının yalnız salt okunur rolü var.
+- **Hiçbir demo servisi kendiliğinden yeniden başlamıyor.**
+
+**Maliyet sayımında eski bir açık kapandı.** Ajanın `sql_query` aracı kendi model istemcisini kuruyor ve token'ları hiçbir yere yazılmıyordu. Bu yüzden Gün 16'nın $0,0816'sı ve Gün 21'in `/agent` rakamı, bu aracın koştuğu yerlerde **eksiktir**. Düzeltilmiş sayı verilmiyor, çünkü o token'lar hiç kaydedilmedi. API artık ikisini de sayıyor; `scripts/` altındaki ajan ölçümleri ise hâlâ yalnız ajanın kendi token'larını yazıyor.
+
+**`/health` alanı düzeltildi.** `embedder_loaded` ve `reranker_loaded` model nesnesinin kurulduğunu söylüyordu, ağırlıkların yüklendiğini değil. "~600 MB" notları da yanlıştı: modellerin her biri 2,27 GB.
+
+**İmaj.** Kilit dosyası değişmeden GPU paketleri dışarıda bırakılıyor ve torch'un CPU sürümü kuruluyor. Sürüm ile paket listesinin kilitle uyumunu `tests/test_dockerfile.py` denetliyor.
+
+**Ölçüm** (`reports/demo.md`, her sayı tek koşu). Link üzerinden ilk profil **1,10 sn**, ilk ajan cevabı **20,20 sn**, `hybrid_rerank` 16,40 sn. Hazır olma 41 ve 53 sn, imaj 2,64 GB, API bellek tepesi 4,49 GB, toplam model maliyeti $0,0073.
+
+**Sonuç.** "30 sn içinde ilk cevap" **karşılandı**. "VM veya Cloud Run" **karşılanmadı**: sistem bulutta değil, link her açılışta değişiyor ve yalnız dizüstü açıkken yaşıyor.
+
+**Gerçek koşu, testlerin göremediği iki hata buldu.** (1) `demo-down` başarısız oldu ve link açık kaldı; test sahte Docker kullandığı için geçiyordu. (2) Veritabanı portunu yalnız `127.0.0.1`'e açmak, `localhost` kullanan her yerel komutu iki dakikadan uzun bekletti; Windows önce `::1`'i deniyor. İkisi de düzeltildi ve teste bağlandı.
+
+**Tarih.** 2026-12-24
+
+---
+
+## D-052: Kararlı küme kapısının ilk yanlış kırmızısı — kusur referanstaydı
+
+**Bağlam.** D-050 kapıyı kurarken yanlış-kırmızı riskini "ölçülmemiş" diye yazmıştı. PR #5'te gerçekleşti: `match_detail-01` geriledi, `eval-sql-gate` kırmızı oldu. PR SQL üretimine, sorulara veya hakeme dokunmuyordu. Model doğru yedi maçı ve golleri döndürmüş, ama tarihi üçüncü sıraya yazmıştı; referans tarihi birinci sırada istiyordu ve hakem kolonları sırayla eşliyor (D-029).
+
+**Karar.** `match_detail-01` ve `match_detail-02` referanslarından `date` çıkarıldı. Gerekçe başarısızlıktan bağımsız: referans yalnız satırın kimliğini ve sorulan ölçüyü içerir. Bir lig sezonunda ev sahibi ve deplasman maçı tek başına belirler, soru da tarihi sormuyor. `match_detail-01`'in ikincil sıralama anahtarı da `date` yerine takım adları oldu, çünkü doğrulayıcı sıralama kolonunun seçilmiş olmasını şart koşuyor.
+
+**Alternatifler.** Kapıyı yeniden koşmak: aynı alarm geri gelirdi. Soruyu kararlı kümeden çıkarmak: çalışan bir kontrolü silerdi. Hakemin kolon sırasını tümden yok sayması: ev sahibi ile deplasmanın yer değiştirmesini de kabul ederdi.
+
+**Ölçüm ($0).** CI çıktısında ve depodaki raporlarda kayıtlı 14 cevap yeniden puanlandı: önce 4'ü, şimdi 14'ü doğru. `match_detail-02`'nin kayıtlı 7 cevabının 7'si de yalnız bu yüzden yanlış sayılmıştı. Kasten bozulmuş üç cevap (takımlar yer değiştirmiş, yanlış lig, ters sıralama) hâlâ reddediliyor.
+
+**Açık kalan.** Eski doğruluk oranları bu iki soruda olduğundan düşük olabilir; geriye dönük düzeltilmedi. `match_detail-02` kararlı kümeye alınmadı: bunun için yeni sağlıklı koşular gerekir. `teams-02`'nin yuvarlama yüzünden düşmesi ayrı bir konu ve kapıda değil.
+
+**Tarih.** 2026-12-24

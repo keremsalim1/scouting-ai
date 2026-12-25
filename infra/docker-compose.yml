@@ -24,7 +24,11 @@ services:
       # Keep the host port out of the 50000s - Windows reserves shifting
       # Hyper-V/WinNAT ranges there and a reserved port fails to bind while
       # the container still reports healthy. See .env.example.
-      - "${POSTGRES_PORT:-15432}:5432"
+      # Loopback only: nothing outside this machine needs the database. Both
+      # addresses, because Windows resolves `localhost` to ::1 first and
+      # psycopg stalled for over two minutes when only 127.0.0.1 answered.
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+      - "[::1]:${POSTGRES_PORT:-15432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

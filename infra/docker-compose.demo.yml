@@ -1,0 +1,75 @@
+# Day 22: the public demo, on top of docker-compose.yml. Started by
+# `make demo-up` (scripts/demo.py), which opens the tunnel last.
+#
+# Nothing here restarts by itself: a public link has to come from somebody
+# running the command, not from Docker Desktop starting with Windows. All
+# published ports are loopback; visitors arrive through cloudflared, which
+# connects outwards and can reach only the UI by its configured address.
+services:
+  api:
+    image: football-ai-api
+    container_name: football_api
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-football}
+      # The read-only role only. The owner's password never enters this
+      # container.
+      POSTGRES_RO_USER: ${POSTGRES_RO_USER:-football_ro}
+      POSTGRES_RO_PASSWORD: ${POSTGRES_RO_PASSWORD:?POSTGRES_RO_PASSWORD is required}
+      SCOUTING_API_KEY: ${SCOUTING_API_KEY:?SCOUTING_API_KEY is required}
+      API_WARM_MODELS: "1"
+      LLM_BUDGET_USD: ${LLM_BUDGET_USD:-0.50}
+      # The weights come from the mount below; never ask the network.
+      HF_HUB_OFFLINE: "1"
+      # No value: passed through when set, left out when not. An empty string
+      # would override the code's own defaults.
+      GEMINI_API_KEY:
+      LLM_MODEL:
+      LLM_TEMPERATURE:
+      LLM_TIMEOUT_S:
+      LLM_MAX_REPAIRS:
+      LLM_REASONING_EFFORT:
+      LLM_MAX_RETRIES:
+    volumes:
+      - ${HF_CACHE_DIR:?HF_CACHE_DIR is required}:/root/.cache/huggingface:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  ui:
+    image: football-ai-api
+    pull_policy: never
+    container_name: football_ui
+    restart: "no"
+    depends_on:
+      - api
+    command:
+      - streamlit
+      - run
+      - src/football_ai/ui/app.py
+      - --server.address=0.0.0.0
+      - --server.port=8501
+      - --server.headless=true
+      - --browser.gatherUsageStats=false
+    environment:
+      API_BASE_URL: http://api:8000
+      SCOUTING_API_KEY: ${SCOUTING_API_KEY:?SCOUTING_API_KEY is required}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?DEMO_PASSWORD is required}
+    ports:
+      - "127.0.0.1:8501:8501"
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.2
+    container_name: football_tunnel
+    profiles: ["tunnel"]
+    restart: "no"
+    depends_on:
+      - ui
+    command: tunnel --no-autoupdate --url http://ui:8501

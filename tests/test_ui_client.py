@@ -287,3 +287,16 @@ def test_a_failure_tells_the_user_which_request_to_quote() -> None:
     # Both halves: the API's own reason verbatim (day 12) and the id (day 21).
     assert "200 dakika oynadı" in message
     assert "ui-deadbeef1234" in message
+
+
+def test_a_spent_demo_budget_is_named_as_such() -> None:
+    # Not 429: that already means "slow down" or "the provider's quota", and
+    # neither tells a visitor that the rest of the page still works.
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(402, json={"detail": "the demo LLM budget is spent"})
+
+    with (
+        _client(handler) as client,
+        pytest.raises(ui_client.ApiError, match=r"^Demo LLM bütçesi doldu"),
+    ):
+        ui_client.ask_sql("Kaç oyuncu var?", client=client)
