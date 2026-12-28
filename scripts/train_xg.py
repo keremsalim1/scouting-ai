@@ -18,7 +18,7 @@ import sys
 import time
 
 from football_ai.console import force_utf8
-from football_ai.data.db import REPO_ROOT
+from football_ai.data.db import REPO_ROOT, load_env
 from football_ai.ml.xg.pipeline import load_run, run_pipeline, save_run
 from football_ai.ml.xg.plots import calibration_plot
 from football_ai.ml.xg.report import render_markdown
@@ -58,6 +58,7 @@ def _parse(argv: list[str] | None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     force_utf8()
+    load_env()  # OPENPLAY_DATA_DIR
     args = _parse(argv)
 
     started = time.perf_counter()

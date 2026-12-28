@@ -22,6 +22,7 @@ import openplay as op
 import pandas as pd
 
 from football_ai.console import force_utf8
+from football_ai.data.db import load_env
 
 SEASON = "2025/26"
 LEAGUES = {"eng": "Premier League", "esp": "La Liga", "ita": "Serie A"}
@@ -376,6 +377,7 @@ def build_section() -> str:
 
 def main(report: str = "reports/data_validation_2526.md") -> int:
     force_utf8()
+    load_env()  # OPENPLAY_DATA_DIR
     warnings.simplefilter("ignore", op.CoverageWarning)
     section = build_section()
     path = Path(report)

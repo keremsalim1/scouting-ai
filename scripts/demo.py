@@ -23,6 +23,7 @@ from football_ai.console import force_utf8
 from football_ai.data.db import REPO_ROOT, load_env
 
 HEALTH_URL = "http://127.0.0.1:8000/health"
+UI_HEALTH_URL = "http://127.0.0.1:8501/_stcore/health"
 READY_TIMEOUT_S = 300.0
 LINK_TIMEOUT_S = 60.0
 POLL_S = 2.0
@@ -67,6 +68,14 @@ def fetch_health() -> dict | None:
     return response.json() if response.status_code == 200 else None
 
 
+def ui_ready() -> bool:
+    """Whether Streamlit, the page the link points at, is answering."""
+    try:
+        return httpx.get(UI_HEALTH_URL, timeout=5.0).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
 def extract_url(logs: str) -> str | None:
     """The last quick-tunnel link in cloudflared's log.
 
@@ -84,7 +93,10 @@ def problem(health: dict) -> str | None:
     if not health.get("corpus_chunks"):
         return "Metodoloji notları yüklenmemiş. Önce çalıştır: make ingest-kb"
     if not (health.get("embedder_loaded") and health.get("reranker_loaded")):
-        return "Modeller belleğe yüklenemedi. Sebep için: docker logs football_api"
+        return (
+            "Modeller belleğe yüklenemedi. Hiç indirilmediyse önce çalıştır: make models. "
+            "Sebep için: docker logs football_api"
+        )
     if health.get("status") != "ok":
         return f"API hazır değil: {health.get('status')}"
     return None
@@ -97,8 +109,8 @@ def _compose(*args: str, capture: bool = False) -> str:
     return (result.stdout or "") + (result.stderr or "")
 
 
-def _api_exited() -> bool:
-    return bool(_compose("ps", "-a", "--status", "exited", "-q", "api", capture=True).strip())
+def _exited(service: str) -> bool:
+    return bool(_compose("ps", "-a", "--status", "exited", "-q", service, capture=True).strip())
 
 
 def _wait_ready() -> None:
@@ -111,13 +123,19 @@ def _wait_ready() -> None:
             found = problem(health)
             if found:
                 raise DemoError(found)
-            return
-        if _api_exited():
+            if ui_ready():
+                return
+            if _exited("ui"):
+                raise DemoError("Sayfa kapandı. Sebep için: docker logs football_ui")
+        elif _exited("api"):
             raise DemoError(
                 "API kapandı; bellek yetmemiş olabilir. Sebep için: docker logs football_api"
             )
         time.sleep(POLL_S)
-    raise DemoError(f"API {READY_TIMEOUT_S:.0f} saniyede hazır olmadı: docker logs football_api")
+    raise DemoError(
+        f"Sistem {READY_TIMEOUT_S:.0f} saniyede hazır olmadı. "
+        "Sebep için: docker logs football_api, docker logs football_ui"
+    )
 
 
 def _wait_link() -> str:

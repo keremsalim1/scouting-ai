@@ -15,6 +15,7 @@ from pathlib import Path
 import openplay as op
 
 from football_ai.console import force_utf8
+from football_ai.data.db import load_env
 
 SEASON = "2025/26"
 SEASON_CODE = "2526"
@@ -178,6 +179,7 @@ def to_markdown(results: dict, flags: dict) -> str:
 
 def main(out_dir: str = "reports") -> int:
     force_utf8()
+    load_env()  # OPENPLAY_DATA_DIR
     warnings.simplefilter("ignore", op.CoverageWarning)
     results = {c: validate(c) for c in LEAGUES}
     flags = feature_flags(results)

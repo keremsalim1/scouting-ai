@@ -14,6 +14,7 @@ import json
 import pytest
 
 from football_ai.evals.sql import report, runner
+from football_ai.pricing import PRICING
 
 
 def _result(
@@ -477,8 +478,11 @@ def _priced_suite(prompt_tokens: int, completion_tokens: int, model: str) -> run
 
 
 def test_cost_multiplies_measured_tokens_by_the_price_table():
-    suite = _priced_suite(1_000_000, 1_000_000, "gemini/gemini-3.6-flash")
-    assert report.cost_usd(suite) == pytest.approx(0.75 + 3.75)
+    # A model whose price has no dated change, so the literal stays true.
+    suite = _priced_suite(1_000_000, 1_000_000, "gemini/gemini-3.1-flash-lite")
+    prices = PRICING["models"]["gemini/gemini-3.1-flash-lite"]
+    assert "changes" not in prices
+    assert report.cost_usd(suite) == pytest.approx(prices["input"] + prices["output"])
 
 
 def test_cost_is_none_for_a_model_with_no_published_price():

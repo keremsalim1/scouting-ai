@@ -1753,3 +1753,28 @@ Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hi
 **Açık kalan.** Eski doğruluk oranları bu iki soruda olduğundan düşük olabilir; geriye dönük düzeltilmedi. `match_detail-02` kararlı kümeye alınmadı: bunun için yeni sağlıklı koşular gerekir. `teams-02`'nin yuvarlama yüzünden düşmesi ayrı bir konu ve kapıda değil.
 
 **Tarih.** 2026-12-24
+
+
+---
+
+## D-053: README bir vitrin oldu, kurulum yolu temiz klonda ölçüldü
+
+**Bağlam.** Gün 23'ün kriteri: "Bir başkası README ile 15 dk'da yerelde çalıştırabilir." README 1.519 satırdı ve gün gün mühendislik günlüğüydü; kurulum adımları iki ayrı bölümdeydi. Veriyi indirmek `gh` kurulumu ve GitHub girişi, sonra her terminalde bir ortam değişkeni istiyordu. Benzerlik vektörlerini kuran adım kurulumda hiç geçmiyordu.
+
+**Karar.**
+- README yalnız ne yaptığını, nasıl çalıştırılacağını, ölçülen sonuçları ve sınırları anlatıyor. Günlük bölümler `docs/ENGINEERING_LOG.md`'ye, komut listesi `docs/COMMANDS.md`'ye taşındı.
+- `make env` rastgele yerel parolalarla `.env` üretir, var olanı değiştirmez. `make data` arşivi hesap istemeden indirir; dosya, sha256'sı tutmadan gerçek adını almaz.
+- `OPENPLAY_DATA_DIR` artık `.env`'den okunuyor.
+- Zorunlu yol model ve API anahtarı istemiyor. 4,5 GB'lık modeller (`make models`) isteğe bağlı.
+
+**Alternatifler.** Günlüğü README'de bırakmak: kurulum yolunu gizliyordu. Hazır veritabanı dökümü yayımlamak: ETL'i atlar ve ikinci bir veri kaynağı olurdu. Modelleri zorunlu yapmak: indirme tek başına 15 dakikayı aşabilir.
+
+**Ölçüm (tek koşu, 2026-12-28).** GitHub'dan temiz klon (üstüne bu günün henüz commit edilmemiş değişiklikleri), boş `uv` önbelleği, ayrı ve boş veritabanı: **685 sn = 11 dk 25 sn**. `uv sync` 437, `make data` 89, `make setup` 140, `make build-vectors` 12 sn. Ardından anahtarsız ve modelsiz oyuncu arama, profil, xG, benzerlik ve rapor uçları 200 döndü.
+
+**Sınır.** Aynı dizüstünde ölçüldü; araçlar ve 158 MB'lık veritabanı imajı zaten kuruluydu. Başka bir kişi veya başka bir makine denemedi, Linux ve macOS denenmedi.
+
+**Demo videosu.** `docs/demo.mp4`, 2 dk 16 sn, sessiz, İngilizce altyazılı. Gerçek uygulamanın kaydı; yalnız ajanın iki bekleme anı 4 kat hızlandırıldı ve ekranda yazıyor. İki ajan sorusunun maliyeti $0,0071.
+
+**Gün 22 incelemesinin bulguları.** (1) İki test 2026 fiyatını sabit yazıyordu ve 2027-01-01'de CI'ı kıracaktı; tarih ileri alınarak doğrulandı. (2) Reranker'ı indiren bir kurulum adımı yoktu, yeni bir makinede `demo-up` açılmazdı. (3) Demo kapsayıcısı `AGENT_*`, `REPORT_*` ve Gemini dışındaki anahtarları almıyordu. (4) `demo-up` sayfanın ayakta olduğunu kontrol etmeden link açıyordu. (5) `[::1]` portu IPv6'sı kapalı bir makinede veritabanını başlatmayabilir; denenmedi, README'ye çözümü yazıldı. İlk dördü düzeltildi ve teste bağlandı.
+
+**Tarih.** 2026-12-28
