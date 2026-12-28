@@ -126,6 +126,8 @@ reti geçiren bir eşik yok. Belgelenmiş yokluğu belgelenmemişten ayırmak pa
 
 > **Gün 22 notu (D-051):** "Demo 30 sn içinde ilk cevabı verir" karşılandı (20,2 sn). "VM veya Cloud Run" karşılanmadı; demo dizüstünde koşuyor ve geçici bir Cloudflare linkiyle açılıyor.
 
+> **Gün 23 notu (D-053):** README adımları temiz bir klonda 11 dk 25 sn sürdü. Aynı dizüstünde ölçüldü; ikinci bir kişi veya makine henüz denemedi. Video: `docs/demo.mp4`, 2 dk 16 sn.
+
 ## Plan değişikliği (2026-11-29)
 **Faithfulness ≥ 0,85 kriteri Gün 11'den Gün 17'ye taşındı.** Gerekçe: faithfulness, üretilmiş
 bir cevabın iddialarının getirilen pasajlarca desteklenip desteklenmediğini ölçer. Gün 10
