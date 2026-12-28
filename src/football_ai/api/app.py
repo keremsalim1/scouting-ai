@@ -44,6 +44,7 @@ from fastapi.responses import JSONResponse
 from fastapi.security import APIKeyHeader
 from psycopg.rows import dict_row
 
+from football_ai import __version__
 from football_ai.agents.config import load as load_agent_config
 from football_ai.agents.graph import run_agent
 from football_ai.agents.llm import LiteLLMToolClient, ToolCallingUnsupported
@@ -125,7 +126,7 @@ def create_app(
 ) -> FastAPI:
     app = FastAPI(
         title=TITLE,
-        version="0.2.0",
+        version=__version__,
         description=(
             "Scouting tools over OpenPlay 2025/26 (Premier League, La Liga, Serie A). "
             "Data: openplay (Noah Bair), CC-BY 4.0."

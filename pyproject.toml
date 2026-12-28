@@ -1,6 +1,6 @@
 [project]
 name = "football-ai"
-version = "0.1.0"
+version = "1.0.0"
 description = "AI-assisted football scouting and player performance analysis (PL, La Liga, Serie A 2025/26)"
 readme = "README.md"
 authors = [
