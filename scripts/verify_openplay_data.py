@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
 
     directory = Path(args.dir)
     if not directory.is_dir():
-        print(f"{directory} yok. Önce arşivi indirin (README'deki `gh release download`).")
+        print(f"{directory} yok. Önce arşivi indirin: make data.")
         return 2
     if not (directory / CHECKSUM_FILE).is_file():
         print(f"{directory / CHECKSUM_FILE} yok; doğrulama yapılamaz.")

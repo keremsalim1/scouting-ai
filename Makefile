@@ -21,10 +21,12 @@ PSQL_DB ?= football
         eval-sql-batch1 eval-sql-batch2 eval-sql-batch3 eval-sql-smoke report train-xg \
         xg xg-audit eval-agent eval-agent-gold eval-reports eval-reports-gold \
         eval-sql-attacks eval-sql-fast eval-sql-variance eval-rag-fast agent-smoke-fast \
-        ci-gate image obs-report verify-data demo-up demo-down
+        ci-gate image obs-report verify-data demo-up demo-down models env data
 
 help:
 	@echo "setup      db-up + migrate + validate + etl  (first run, from scratch)"
+	@echo "env        create .env with random local passwords (never overwrites)"
+	@echo "data       download the OpenPlay archive, sha256-checked (~97 MB, no account)"
 	@echo "db-up      start Postgres (pgvector) and wait until it accepts queries"
 	@echo "db-down    stop Postgres, keep the data volume"
 	@echo "db-reset   stop Postgres and DELETE the data volume"
@@ -39,6 +41,7 @@ help:
 	@echo "validate   regenerate the data validation report and findings"
 	@echo "verify-data     sha256-check a local OpenPlay data dir (DATA_DIR=..., no network)"
 	@echo "build-vectors   build similarity vectors into pgvector (needs a loaded db)"
+	@echo "models     download both retrieval models (~4.5 GB, once)"
 	@echo "eval-similarity position consistency for all three weightings (needs vectors)"
 	@echo "eval-sql        40-question text-to-SQL benchmark (needs an LLM key + loaded db)"
 	@echo "eval-sql-both   same, strong + weak model, with a disagreement table"
@@ -71,6 +74,12 @@ help:
 	@echo "test       unit tests        test-data  real OpenPlay    test-db  database"
 	@echo "lint fmt   ruff check / ruff format"
 	@echo "check      lint + format check + unit tests"
+
+env:
+	$(UV) run python scripts/init_env.py
+
+data:
+	$(UV) run python scripts/download_data.py
 
 setup: db-up migrate validate etl
 
@@ -142,6 +151,10 @@ build-vectors:
 
 ingest-kb:
 	$(UV) run python scripts/ingest_kb.py
+
+# Both retrieval models, ~4.5 GB the first time. demo-up needs them cached.
+models:
+	$(UV) run python scripts/download_models.py
 
 # Q is quoted: unquoted, an apostrophe ("Mbappé'nin maaşı") is a shell syntax
 # error and a `*` expands to a directory listing that silently becomes part of

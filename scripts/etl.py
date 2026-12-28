@@ -24,7 +24,7 @@ from football_ai import metrics as mx
 from football_ai.console import force_utf8
 from football_ai.data import extract as ex
 from football_ai.data import load as ld
-from football_ai.data.db import REPO_ROOT, connect, etl_dsn
+from football_ai.data.db import REPO_ROOT, connect, etl_dsn, load_env
 
 SEASON = "2025/26"
 LEAGUES = ("eng", "esp", "ita")
@@ -271,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     force_utf8()
+    load_env()  # OPENPLAY_DATA_DIR
     warnings.simplefilter("ignore", op.CoverageWarning)
     if args.counts:
         print_counts()
