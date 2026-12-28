@@ -56,9 +56,22 @@ ALLOWED_RELATIONS: tuple[str, ...] = tuple(sorted({*ALLOWED_TABLES, *ALLOWED_VIE
 ALLOWED_FUNCTIONS: frozenset[str] = frozenset({"position_group", "position_group_broad"})
 
 
+def use_local_archive(root: Path = REPO_ROOT) -> None:
+    """Point openplay at the archive `make data` left, unless told otherwise.
+
+    Without OPENPLAY_DATA_DIR the package asks a repository that no longer
+    exists (D-046), so an .env written before that line was added gets a 404
+    with the files sitting on disk.
+    """
+    directory = root / "data" / "openplay"
+    if not os.environ.get("OPENPLAY_DATA_DIR") and (directory / "checksums.json").is_file():
+        os.environ["OPENPLAY_DATA_DIR"] = str(directory)
+
+
 def load_env() -> None:
     """Load .env from the repo root. Real environment variables win."""
     load_dotenv(REPO_ROOT / ".env", override=False)
+    use_local_archive()
 
 
 def _require(name: str) -> str:

@@ -27,7 +27,13 @@ import matplotlib
 import pandas as pd
 import pytest
 
+from football_ai.data.db import use_local_archive
+
 matplotlib.use("Agg", force=True)
+
+# `make test-data` reads the archive directly. Only this path is set, not the
+# whole .env: unit tests must not see a real API key.
+use_local_archive()
 
 ALL_SEASONS: tuple[str, ...] = (
     "1415",

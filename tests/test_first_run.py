@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import download_data
@@ -11,6 +12,7 @@ import httpx
 import init_env
 import pytest
 
+from football_ai.data import db
 from football_ai.data.db import REPO_ROOT
 
 
@@ -77,3 +79,35 @@ def test_a_truncated_file_is_not_kept_and_is_fetched_again(
     assert not list(tmp_path.glob("*.part"))
     download_data.download(_client(release, []), tmp_path)
     assert (tmp_path / "shots.parquet").read_bytes() == release["shots.parquet"]
+
+
+def _archive(root: Path) -> Path:
+    directory = root / "data" / "openplay"
+    directory.mkdir(parents=True)
+    (directory / "checksums.json").write_text("{}", encoding="utf-8")
+    return directory
+
+
+def test_downloaded_archive_is_used_when_env_does_not_name_one(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An .env older than day 23 has no OPENPLAY_DATA_DIR, and upstream is a 404."""
+    monkeypatch.setenv("OPENPLAY_DATA_DIR", "placeholder")  # restores the value afterwards
+    monkeypatch.delenv("OPENPLAY_DATA_DIR")
+    directory = _archive(tmp_path)
+    db.use_local_archive(tmp_path)
+    assert os.environ["OPENPLAY_DATA_DIR"] == str(directory)
+
+
+def test_an_explicit_data_dir_wins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENPLAY_DATA_DIR", "elsewhere")
+    _archive(tmp_path)
+    db.use_local_archive(tmp_path)
+    assert os.environ["OPENPLAY_DATA_DIR"] == "elsewhere"
+
+
+def test_nothing_is_set_without_an_archive(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENPLAY_DATA_DIR", "placeholder")
+    monkeypatch.delenv("OPENPLAY_DATA_DIR")
+    db.use_local_archive(tmp_path)
+    assert "OPENPLAY_DATA_DIR" not in os.environ
