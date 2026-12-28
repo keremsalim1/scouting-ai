@@ -19,6 +19,7 @@ from football_ai.evals.agent.judge import score
 from football_ai.evals.agent.report import gate, resources, scores, to_markdown
 from football_ai.evals.agent.runner import RunStore, SuiteResult, facts_for, run_suite
 from football_ai.evals.agent.tracking import metrics_for, params_for
+from football_ai.pricing import cost_usd
 
 
 def _config() -> AgentConfig:
@@ -206,7 +207,8 @@ def test_cost_uses_the_shared_price_table() -> None:
     suite = _suite((_task("a"), _run(model="gemini/gemini-3.8-flash")))
     suite.model = "gemini/gemini-3.8-flash"
     used = resources(suite)
-    assert used.cost == pytest.approx((1000 * 0.75 + 100 * 3.75) / 1_000_000)
+    # Compared with the table, not a literal: flash prices change on 2027-01-01.
+    assert used.cost == pytest.approx(cost_usd("gemini/gemini-3.8-flash", 1000, 100))
 
 
 def test_an_unpriced_model_reports_tokens_and_no_cost() -> None:
