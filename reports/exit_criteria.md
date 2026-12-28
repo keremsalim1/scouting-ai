@@ -4,8 +4,8 @@ Plandaki 24 günün kabul kriterleri, 2026-12-28/29 gecesi v1.0 adayı kodla yen
 denetlendi. "Bugün" yazan satırlar bu denetimde ölçüldü. Tarih yazan satırlar
 tekrar koşulmadı; sayı o günün raporundan geliyor.
 
-**Sonuç: 23 günün 21'i karşılandı, biri kısmen karşılandı, birinin (Gün 20)
-süresi yeniden ölçülmeyi bekliyor.** Hepsi yeşil değil.
+**Sonuç: 23 günün 22'si karşılandı, biri (Gün 23) kısmen karşılandı.** Hepsi yeşil
+değil. Gün 22'nin süre kriteri karşılandı, ama bulutta barındırma görevi yapılmadı.
 
 | Gün | Kriter | Sonuç | Ne zaman, nasıl |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ süresi yeniden ölçülmeyi bekliyor.** Hepsi yeşil değil.
 | 17 | Sayısal ≥ %98, alanlar %100, faithfulness ≥ 0,85 | %100 (1.900/1.900), 20/20, %98,0 | sayılar bugün; faithfulness 2026-12-10'un saklanan anlatı ve hakem kararları |
 | 18 | xG modeli raporu | karşılandı | 2026-12-13 tarihli `reports/xg_model.md`; yeniden eğitilmedi |
 | 19 | Zararlı SQL 0, 401 ve 429 | 0/30 | 401 bugün canlı; 429 birim testinde; 30 canlı prompt 2026-12-13 |
-| 20 | Bozuk prompt'lu PR düşer, CI < 10 dk | ilki karşılandı (D-050); **süre: 10:27, eşiğin üstünde** | bkz. aşağıda |
+| 20 | Bozuk prompt'lu PR düşer, CI < 10 dk | bozuk prompt soru bazlı kapıdan geçmedi (D-050, yerel koşu); CI **8 dk 17 sn** | süre bugün, PR #7: yedi iş de geçti |
 | 21 | İsteklerin %100'ü izlenebilir | 27/27 | bugün, canlı API |
 | 22 | Demo 30 sn içinde cevap | 20,2 sn | 2026-12-24. **Plandaki "VM veya Cloud Run" yapılmadı** (D-051) |
 | 23 | Bir başkası README ile 15 dk'da çalıştırır | **kısmen:** 11 dk 25 sn | 2026-12-28, aynı dizüstünde; başka bir kişi veya makine denemedi (D-053) |
@@ -40,7 +40,8 @@ süresi yeniden ölçülmeyi bekliyor.** Hepsi yeşil değil.
    `data/openplay` içindeki arşiv kendiliğinden kullanılıyor. Şimdi 11/11 ve `pass`.
 2. **CI son üç yeşil PR koşusunda 10 dakikayı aştı** (10:05, 10:24, 10:27). En uzun
    iş olan RAG kapısı, para harcamadığı hâlde `lint` ve `test`i bekliyordu. Bekleme
-   kaldırıldı; beklenen kazanç 80–90 sn. **Yeni süre ilk PR'da ölçülecek.**
+   kaldırıldı; `v1.0` koduyla ölçülen yeni süre 8:17 (tek koşu). Kazancın yaklaşık
+   85 saniyesi kaldırılan bekleme, kalanı koşudan koşuya değişim.
 3. **Ajan benchmark'ı bağlantı kesintisini ajanın başarısızlığı sayıyordu.** İlk koşuda
    internet kesildi ve rapor "0/30" yazdı; modele tek istek ulaşmamıştı. Cevapsız
    görev artık puanlanmıyor, saklanmıyor ve adıyla yazılıyor; eksik koşu kapıdan

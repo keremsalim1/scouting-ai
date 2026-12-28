@@ -1798,6 +1798,8 @@ Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hi
 
 **Alternatifler.** Eski sayılarla etiket atmak: ucuzdu ama v1.0'ı ölçmezdi. RAG kapısını daha az soruyla koşmak: süreyi kısaltır, ama n=15'te bir soru zaten 6,7 puan. Karşılanmayan kriterleri yeniden tanımlamak: tablo yeşil olurdu, durum değişmezdi.
 
-**Açık kalan.** README'yi başka bir kişi veya makine denemedi. CI'ın yeni süresi ilk PR'da ölçülecek. Demo bulutta değil.
+**Açık kalan.** README'yi başka bir kişi veya makine denemedi. Demo bulutta değil.
+
+**CI süresi ölçüldü (PR #7, `v1.0` kodu, tek koşu).** Yedi iş de geçti, toplam **8 dk 17 sn**: SQL 12/14 ve kararlı küme 11/11, ajan 10/10, recall@5 %93,3 ve tuzak 4/4. Kod zaten `main`'de olduğu için PR geçici bir taban dala açıldı.
 
 **Tarih.** 2026-12-29

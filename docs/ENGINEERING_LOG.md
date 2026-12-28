@@ -1369,7 +1369,8 @@ The audit found three defects that the earlier green runs had hidden:
 - `make test-data` never read `.env`, so it asked the deleted upstream
   repository and got a 404 with the archive sitting on disk.
 - CI had passed 10 minutes on the last three green pull requests. The longest
-  job waited for lint and test although it costs nothing to run.
+  job waited for lint and test although it costs nothing to run. Started at
+  once, the full run took 8 min 17 s with all seven jobs green (one run).
 - The agent benchmark turned a dropped connection into "0/30". A task the model
   never answered is now left unscored and named, and the gate still fails.
 
