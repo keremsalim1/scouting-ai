@@ -32,12 +32,21 @@ services:
       # No value: passed through when set, left out when not. An empty string
       # would override the code's own defaults.
       GEMINI_API_KEY:
+      OPENAI_API_KEY:
+      ANTHROPIC_API_KEY:
+      GROQ_API_KEY:
       LLM_MODEL:
       LLM_TEMPERATURE:
       LLM_TIMEOUT_S:
       LLM_MAX_REPAIRS:
       LLM_REASONING_EFFORT:
       LLM_MAX_RETRIES:
+      AGENT_MODEL:
+      AGENT_TIMEOUT_S:
+      AGENT_REASONING_EFFORT:
+      REPORT_MODEL:
+      REPORT_TEMPERATURE:
+      REPORT_TIMEOUT_S:
     volumes:
       - ${HF_CACHE_DIR:?HF_CACHE_DIR is required}:/root/.cache/huggingface:ro
     ports:

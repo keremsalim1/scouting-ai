@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Callable
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -57,7 +58,11 @@ def docker(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
     """Fake Docker. Returns the list of commands that were run, as strings."""
 
     def install(
-        *, health: dict | None = READY, logs: str = LINK, docker_ok: bool = True
+        *,
+        health: dict | None = READY,
+        logs: str = LINK,
+        docker_ok: bool = True,
+        ui: bool = True,
     ) -> list[str]:
         commands: list[str] = []
 
@@ -70,6 +75,7 @@ def docker(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[str]]:
 
         monkeypatch.setattr(demo, "run", run)
         monkeypatch.setattr(demo, "fetch_health", lambda: health)
+        monkeypatch.setattr(demo, "ui_ready", lambda: ui)
         monkeypatch.setattr(demo, "READY_TIMEOUT_S", 0.05)
         monkeypatch.setattr(demo, "LINK_TIMEOUT_S", 0.05)
         monkeypatch.setattr(demo, "POLL_S", 0.01)
@@ -117,6 +123,37 @@ def test_the_tunnel_stays_closed_unless_ready(docker: Callable, health: dict | N
     commands = docker(health=health)
     assert demo.main(["up"]) == 1
     assert not _opened_tunnel(commands)
+
+
+def test_the_tunnel_stays_closed_while_the_page_is_down(docker: Callable) -> None:
+    commands = docker(ui=False)
+    assert demo.main(["up"]) == 1
+    assert not _opened_tunnel(commands)
+
+
+def test_missing_models_name_the_command_that_downloads_them() -> None:
+    assert "make models" in (demo.problem({**READY, "reranker_loaded": False}) or "")
+
+
+def test_the_container_gets_every_llm_setting_the_code_reads() -> None:
+    # A setting that works under `make api` and is dropped here fails, or
+    # silently runs another model, only after the link is out.
+    read: set[str] = set()
+    for path in (REPO_ROOT / "src" / "football_ai").rglob("*.py"):
+        read |= set(
+            re.findall(r'"((?:LLM|AGENT|REPORT)_[A-Z_]+)"', path.read_text(encoding="utf-8"))
+        )
+    offered = set(
+        re.findall(
+            r"^#? ?([A-Z]+_API_KEY)=",
+            (REPO_ROOT / ".env.example").read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+    )
+    text = (REPO_ROOT / "infra" / "docker-compose.demo.yml").read_text(encoding="utf-8")
+    passed = set(yaml.safe_load(text)["services"]["api"]["environment"])
+    assert {"LLM_MODEL", "AGENT_MODEL", "REPORT_MODEL"} <= read
+    assert read | offered <= passed
 
 
 def test_no_link_fails_and_stops_the_tunnel(docker: Callable) -> None:
