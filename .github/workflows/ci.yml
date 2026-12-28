@@ -17,9 +17,8 @@
 # `_verdict_code` in scripts/eval_sql.py and the `stopped` early-return in
 # scripts/agent_smoke.py) - an infra flake must not block a merge, only a real
 # accuracy/tool-choice regression should. All three jobs run in parallel, each
-# well under 10 minutes; the slowest (eval-agent-gate, which needs ETL +
-# vectors + a corpus) is the one to watch if this ever creeps past the day
-# 20 acceptance criterion.
+# under 10 minutes; the slowest is eval-rag-gate (the reranker on a CPU
+# runner), the one to watch against the day 20 acceptance criterion.
 name: CI
 
 on:
@@ -214,9 +213,12 @@ jobs:
   # reranker are local models - so this job's only cost is CI minutes. The kb
   # corpus is static markdown under kb/, independent of OpenPlay, so this job
   # needs no ETL.
+  #
+  # No `needs`, unlike the paid gates: it spends no money, and it is the
+  # longest job. Waiting ~80 s for lint and test put the last three green
+  # runs at 10:05, 10:24 and 10:27 against the 10-minute criterion (D-054).
   eval-rag-gate:
     if: github.event_name == 'pull_request'
-    needs: [lint, test]
     runs-on: ubuntu-latest
     services:
       db:
