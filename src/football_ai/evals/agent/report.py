@@ -148,6 +148,8 @@ def gate(suite: SuiteResult) -> tuple[bool, list[str]]:
             f"{suite.total_tasks} görevin {suite.attempted}'i puanlandı; "
             "eksik koşu kabul kriterini ölçmez"
         )
+    if suite.infra_errors:
+        reasons.append(f"modelden cevap gelmedi, puanlanmadı: {', '.join(suite.infra_errors)}")
     return not reasons, reasons
 
 

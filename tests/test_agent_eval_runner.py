@@ -13,7 +13,9 @@ from typing import ClassVar
 import pytest
 
 from football_ai.agents.config import AgentConfig
+from football_ai.agents.graph import MODEL_CALL_FAILED
 from football_ai.agents.state import AgentRun, ToolCallRecord
+from football_ai.evals.agent import runner
 from football_ai.evals.agent.goldset import GoldSet, Success, Task, Thresholds
 from football_ai.evals.agent.judge import score
 from football_ai.evals.agent.report import gate, resources, scores, to_markdown
@@ -261,3 +263,31 @@ def test_mlflow_parameters_carry_the_agent_config_beside_the_metrics() -> None:
     metrics = metrics_for(suite)
     assert metrics["tool_choice"] == 1.0
     assert metrics["prompt_tokens"] == 1000.0
+
+
+def test_a_task_the_model_never_answered_is_neither_scored_nor_cached(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dropped connection once printed "0/30" as if the agent had failed."""
+    offline = _run(
+        status="failed", answer=None, tool_calls=[], error=f"{MODEL_CALL_FAILED}: getaddrinfo"
+    )
+    answers = iter([_run(), offline])
+    monkeypatch.setattr(runner, "run_agent", lambda *_args, **_kwargs: next(answers))
+    reached, lost = _task("t-01"), _task("t-02")
+    store = RunStore(root=tmp_path, model="fake")
+    suite = run_suite(
+        _gold(reached, lost),
+        [reached, lost],
+        client=_FakeClient(),  # type: ignore[arg-type]
+        config=_config(),
+        context_factory=lambda _config: None,  # type: ignore[arg-type,return-value]
+        facts={},
+        store=store,
+    )
+    assert [s.task.id for s in suite.scores] == ["t-01"]
+    assert suite.infra_errors == ["t-02"]
+    assert store.load("t-02") is None
+    passed, reasons = gate(suite)
+    assert not passed
+    assert any("t-02" in reason for reason in reasons)

@@ -47,6 +47,9 @@ from football_ai.agents.state import AgentRun, AgentState, ToolCallRecord
 from football_ai.agents.tools import ToolContext, ToolError
 from football_ai.sql_agent.generate import QuotaExhausted
 
+# Prefix of AgentRun.error when no reply arrived, so the day 16 benchmark can
+# tell a lost connection from an agent that failed.
+MODEL_CALL_FAILED = "the model call failed"
 _NO_CONTENT = "the provider returned neither usable content nor a tool call"
 
 
@@ -108,7 +111,7 @@ def build_graph(
         except Exception as exc:
             return {
                 "status": "failed",
-                "error": f"the model call failed: {type(exc).__name__}: {exc}",
+                "error": f"{MODEL_CALL_FAILED}: {type(exc).__name__}: {exc}",
                 "pending": [],
             }
 

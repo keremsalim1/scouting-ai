@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from football_ai.agents.config import AgentConfig
-from football_ai.agents.graph import run_agent
+from football_ai.agents.graph import MODEL_CALL_FAILED, run_agent
 from football_ai.agents.llm import LiteLLMToolClient, ToolCallingUnsupported
 from football_ai.agents.state import AgentRun
 from football_ai.agents.tools import ToolContext
@@ -87,6 +87,9 @@ class SuiteResult:
     cached: int = 0
     executed: int = 0
     stopped: str | None = None
+    # Tasks whose model call never came back. Not scored and not cached: they
+    # measure the connection, not the agent (day 6's infra_error rule).
+    infra_errors: list[str] = field(default_factory=list)
     retries_used: int = 0
     dropped_parameters: list[str] = field(default_factory=list)
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
@@ -151,6 +154,10 @@ def run_suite(
                 result.stopped = f"model cannot call tools: {exc}"
                 on_event(f"  {exc}")
                 break
+            if run.status == "failed" and (run.error or "").startswith(MODEL_CALL_FAILED):
+                result.infra_errors.append(task.id)
+                on_event(f"  not scored: {run.error}")
+                continue
             store.save(task.id, run)
             result.executed += 1
 
