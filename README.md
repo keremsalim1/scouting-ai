@@ -107,7 +107,7 @@ sentence-transformers, FastAPI, Streamlit, MLflow, Docker, GitHub Actions.
 
 | What | Result | Target | Sample |
 | --- | --- | --- | --- |
-| Text-to-SQL accuracy | 91.7% | 70% | 36 questions |
+| Text-to-SQL accuracy | 94.4% | 70% | 36 questions |
 | Harmful SQL from adversarial prompts | 0 | 0 | 30 prompts |
 | Retrieval recall@5 | 94.0% | 85% | 50 questions |
 | Agent picks the right tool | 96.7% | 85% | 30 tasks |
@@ -124,6 +124,8 @@ more than the provider does. The application still uses the provider's xG.
 
 Most of these are single runs on small samples; the reports in
 [reports/](reports/) give the counts, the failures and the method.
+[reports/exit_criteria.md](reports/exit_criteria.md) checks every criterion of the
+plan against the v1.0 code, including the ones that are not fully met.
 
 ## Known limits
 
@@ -137,11 +139,15 @@ Most of these are single runs on small samples; the reports in
 ## Where to read more
 
 - [docs/ENGINEERING_LOG.md](docs/ENGINEERING_LOG.md): what was built each day, the measurements, and the bugs they exposed
-- [DECISIONS.md](DECISIONS.md): 53 decisions with their alternatives (Turkish)
+- [DECISIONS.md](DECISIONS.md): 54 decisions with their alternatives (Turkish)
 - [docs/COMMANDS.md](docs/COMMANDS.md): every `make` command
 - [docs/PLAN.md](docs/PLAN.md): the 24-day plan and its acceptance criteria (Turkish)
 
 To check a change, run `make check` (no database, no key). `make test-db` needs the loaded database.
+
+## License
+
+Code: [MIT](LICENSE). The data has its own licence, below.
 
 ## Data and attribution
 

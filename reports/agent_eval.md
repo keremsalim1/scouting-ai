@@ -1,9 +1,9 @@
 # Ajan değerlendirmesi (Gün 16)
 
-- Üretildi: 2026-12-10T15:53:58+00:00
+- Üretildi: 2026-12-28T21:13:02+00:00
 - Model: `gemini/gemini-3.1-flash-lite`
 - Görev dosyası: `evals\agent\tasks.yaml` (30 görev, 8 kategori)
-- Puanlanan: 30/30 (bu çağrıda koşan 0, önbellekten okunan 30)
+- Puanlanan: 30/30 (bu çağrıda koşan 30, önbellekten okunan 0)
 - Langfuse izleme: off (LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY tanımlı değil)
 
 ## Sonuç
@@ -18,10 +18,9 @@
 ## Adım, süre, maliyet
 
 - Tur: ortalama 0.97, en çok 1 (bütçe 6); adım sınırına takılan 0
-- Süre: ortanca 12.9 sn, p95 43.7 sn, en yavaş 98.0 sn (görev başına, araç çağrıları dahil)
-- Token: girdi 155,293, çıktı 14,021 (sağlayıcının kendi sayımı)
-- **Maliyet: $0.0816** (2026-11-17 fiyatlarıyla)
-- Not: 30 görev önbellekten okundu. Token, süre ve tur sayıları **koşunun kendi kaydından** gelir, yani yukarıdaki maliyet o koşuda gerçekten ödenen tutardır — bu çağrı yeniden puanlama yaptığı için $0. Yeniden deneme ve düşürülen parametre sayaçları ise yalnız bu çağrıda koşan görevleri sayar.
+- Süre: ortanca 5.3 sn, p95 20.0 sn, en yavaş 37.8 sn (görev başına, araç çağrıları dahil)
+- Token: girdi 155,237, çıktı 13,931 (sağlayıcının kendi sayımı)
+- **Maliyet: $0.0814** (2026-11-17 fiyatlarıyla)
 
 ## Kategori
 
@@ -40,36 +39,36 @@
 
 | görev | durum | araçlar | tur | sn | araç seçimi | başarı | sayı |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `sql-01` | answered | sql_query | 1/6 | 43.1 | ok | ok | ok |
-| `sql-02` | answered | sql_query | 1/6 | 22.4 | ok | ok | ok |
-| `sql-03` | answered | sql_query | 1/6 | 16.4 | ok | ok | ok |
-| `sql-04` | answered | sql_query | 1/6 | 20.6 | ok | ok | ok |
-| `sql-05` | answered | sql_query | 1/6 | 13.0 | ok | ok | ok |
-| `sql-06` | answered | sql_query | 1/6 | 10.3 | ok | ok | ok |
-| `profile-01` | answered | player_profile, xg_analysis | 1/6 | 14.0 | ok | ok | ok |
-| `profile-02` | answered | player_profile | 1/6 | 13.4 | ok | ok | ok |
-| `profile-03` | answered | player_profile | 1/6 | 12.5 | ok | ok | ok |
-| `profile-04` | answered | player_profile | 1/6 | 11.1 | ok | ok | ok |
-| `sim-01` | answered | similar_players | 1/6 | 11.1 | ok | ok | ok |
-| `sim-02` | answered | similar_players | 1/6 | 12.0 | ok | ok | ok |
-| `sim-03` | answered | similar_players | 1/6 | 11.6 | ok | ok | ok |
-| `sim-04` | answered | similar_players | 1/6 | 22.1 | ok | ok | ok |
-| `xg-01` | answered | xg_analysis | 1/6 | 12.1 | ok | ok | ok |
-| `xg-02` | answered | xg_analysis | 1/6 | 12.8 | ok | ok | ok |
-| `xg-03` | answered | xg_analysis | 1/6 | 11.4 | ok | ok | ok |
-| `xg-04` | answered | xg_analysis | 1/6 | 16.2 | ok | ok | ok |
-| `meth-01` | answered | methodology_search | 1/6 | 98.0 | ok | ok | ok |
-| `meth-02` | answered | methodology_search | 1/6 | 36.7 | ok | ok | ok |
-| `meth-03` | answered | methodology_search | 1/6 | 39.6 | ok | ok | ok |
-| `meth-04` | answered | methodology_search | 1/6 | 43.7 | ok | ok | ok |
-| `chart-01` | answered | make_chart | 1/6 | 9.5 | ok | ok | ok |
-| `chart-02` | answered | make_chart | 1/6 | 7.3 | ok | ok | ok |
-| `route-01` | answered | sql_query | 1/6 | 13.0 | **FAIL** | ok | ok |
-| `route-02` | answered | player_profile, similar_players | 1/6 | 9.3 | ok | ok | ok |
-| `route-03` | answered | sql_query | 1/6 | 9.4 | ok | ok | ok |
-| `ref-01` | answered | sql_query | 1/6 | 8.5 | ok | ok | ok |
-| `ref-02` | answered | methodology_search | 1/6 | 37.7 | ok | ok | ok |
-| `ref-03` | answered | - | 0/6 | 4.4 | ok | ok | ok |
+| `sql-01` | answered | sql_query | 1/6 | 12.3 | ok | ok | ok |
+| `sql-02` | answered | sql_query | 1/6 | 5.1 | ok | ok | ok |
+| `sql-03` | answered | sql_query | 1/6 | 5.6 | ok | ok | ok |
+| `sql-04` | answered | sql_query | 1/6 | 4.9 | ok | ok | ok |
+| `sql-05` | answered | sql_query | 1/6 | 4.7 | ok | ok | ok |
+| `sql-06` | answered | sql_query | 1/6 | 5.2 | ok | ok | ok |
+| `profile-01` | answered | player_profile, xg_analysis | 1/6 | 9.4 | ok | ok | ok |
+| `profile-02` | answered | player_profile | 1/6 | 4.4 | ok | ok | ok |
+| `profile-03` | answered | player_profile | 1/6 | 4.2 | ok | ok | ok |
+| `profile-04` | answered | player_profile | 1/6 | 6.7 | ok | ok | ok |
+| `sim-01` | answered | similar_players | 1/6 | 5.1 | ok | ok | ok |
+| `sim-02` | answered | similar_players | 1/6 | 4.3 | ok | ok | ok |
+| `sim-03` | answered | similar_players | 1/6 | 3.8 | ok | ok | ok |
+| `sim-04` | answered | similar_players | 1/6 | 4.6 | ok | ok | ok |
+| `xg-01` | answered | xg_analysis | 1/6 | 5.8 | ok | ok | ok |
+| `xg-02` | answered | xg_analysis | 1/6 | 5.1 | ok | ok | ok |
+| `xg-03` | answered | xg_analysis | 1/6 | 4.6 | ok | ok | ok |
+| `xg-04` | answered | xg_analysis | 1/6 | 3.8 | ok | ok | ok |
+| `meth-01` | answered | methodology_search | 1/6 | 37.8 | ok | ok | ok |
+| `meth-02` | answered | methodology_search | 1/6 | 18.8 | ok | ok | ok |
+| `meth-03` | answered | methodology_search | 1/6 | 19.0 | ok | ok | ok |
+| `meth-04` | answered | methodology_search | 1/6 | 20.0 | ok | ok | ok |
+| `chart-01` | answered | make_chart | 1/6 | 6.1 | ok | ok | ok |
+| `chart-02` | answered | make_chart | 1/6 | 4.7 | ok | ok | ok |
+| `route-01` | answered | sql_query | 1/6 | 6.0 | **FAIL** | ok | ok |
+| `route-02` | answered | player_profile, similar_players | 1/6 | 7.8 | ok | ok | ok |
+| `route-03` | answered | sql_query | 1/6 | 5.3 | ok | ok | ok |
+| `ref-01` | answered | sql_query | 1/6 | 5.9 | ok | ok | ok |
+| `ref-02` | answered | methodology_search | 1/6 | 19.2 | ok | ok | ok |
+| `ref-03` | answered | - | 0/6 | 2.1 | ok | ok | ok |
 
 ## Başarısızlıklar
 

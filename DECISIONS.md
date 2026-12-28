@@ -1778,3 +1778,26 @@ Negatif test yapıldı, çünkü D-042 gereği yalnızca geçebilen bir kapı hi
 **Gün 22 incelemesinin bulguları.** (1) İki test 2026 fiyatını sabit yazıyordu ve 2027-01-01'de CI'ı kıracaktı; tarih ileri alınarak doğrulandı. (2) Reranker'ı indiren bir kurulum adımı yoktu, yeni bir makinede `demo-up` açılmazdı. (3) Demo kapsayıcısı `AGENT_*`, `REPORT_*` ve Gemini dışındaki anahtarları almıyordu. (4) `demo-up` sayfanın ayakta olduğunu kontrol etmeden link açıyordu. (5) `[::1]` portu IPv6'sı kapalı bir makinede veritabanını başlatmayabilir; denenmedi, README'ye çözümü yazıldı. İlk dördü düzeltildi ve teste bağlandı.
 
 **Tarih.** 2026-12-28
+
+---
+
+## D-054: v1.0 kapanış denetimi — eski sayılar kopyalanmadı, yeniden ölçüldü
+
+**Bağlam.** Gün 24'ün kriteri "Tüm çıkış kriterleri yeşil". Kanıtların bir kısmı altı haftalıktı: text-to-SQL 17 Kasım'da, ajan 10 Aralık'ta ölçülmüştü ve o günden beri şema açıklaması ile veritabanı yolu değişti.
+
+**Karar.** Ücretsiz denetimlerin hepsi ve iki ücretli benchmark bugünkü kodla yeniden koşuldu. Sonuçlar tek tabloda: `reports/exit_criteria.md`. Yeniden koşulmayan satırlar (xG eğitimi, 30 canlı saldırı, demo) tarihleriyle yazıldı.
+
+**Ölçüm.** SQL %94,4 (34/36), ajan araç seçimi %96,7 ve görev başarısı %100, recall@5 %94,0, tuzak 4/4, rapor sayıları 1.900/1.900. Maliyet $0,308.
+
+**Bulunan ve düzeltilen kusurlar.**
+- `make test-data` `.env` dosyasını hiç okumuyordu, `make validate` de Gün 23'ten eski bir `.env` ile silinmiş depoya gidiyordu. `db.use_local_archive()` artık diskteki arşivi kullanıyor; açıkça verilen `OPENPLAY_DATA_DIR` öncelikli.
+- CI son üç yeşil PR koşusunda 10 dakikayı aştı. `eval-rag-gate` artık `lint` ve `test`i beklemiyor. Bekleme ücretli kapılarda para koruyor, bu kapı ise ücretsiz. Bedeli: lint'i düşen bir PR'da da yaklaşık 9 dakikalık CI süresi harcanır.
+- Ajan benchmark'ı bağlantı kesintisini "0/30" diye raporladı. Modelden cevap gelmeyen görev artık puanlanmıyor ve önbelleğe yazılmıyor. Eksik koşu kapıdan yine geçmiyor.
+
+**PitchAPI çapraz kontrolü yapılmadı.** Hesap ve anahtar istiyor, ayrıca veri kaynağını açıklamıyor. İki kaynak aynı sağlayıcıdan besleniyor olabilir; bu durumda uyuşma, verinin doğru olduğunu kanıtlamaz.
+
+**Alternatifler.** Eski sayılarla etiket atmak: ucuzdu ama v1.0'ı ölçmezdi. RAG kapısını daha az soruyla koşmak: süreyi kısaltır, ama n=15'te bir soru zaten 6,7 puan. Karşılanmayan kriterleri yeniden tanımlamak: tablo yeşil olurdu, durum değişmezdi.
+
+**Açık kalan.** README'yi başka bir kişi veya makine denemedi. CI'ın yeni süresi ilk PR'da ölçülecek. Demo bulutta değil.
+
+**Tarih.** 2026-12-29

@@ -128,6 +128,8 @@ reti geçiren bir eşik yok. Belgelenmiş yokluğu belgelenmemişten ayırmak pa
 
 > **Gün 23 notu (D-053):** README adımları temiz bir klonda 11 dk 25 sn sürdü. Aynı dizüstünde ölçüldü; ikinci bir kişi veya makine henüz denemedi. Video: `docs/demo.mp4`, 2 dk 16 sn.
 
+> **Gün 24 notu (D-054):** 24 günün kriterleri v1.0 adayı kodla yeniden denetlendi: `reports/exit_criteria.md`. **"Tüm çıkış kriterleri yeşil" tam karşılanmadı:** Gün 23'ü başka bir kişi denemedi, Gün 20'nin CI süresi düzeltildi ama yeni süre ilk PR'da ölçülecek. Gün 22'nin "VM veya Cloud Run" görevi de yapılmadı. PitchAPI kontrolü yapılmadı (opsiyonel).
+
 ## Plan değişikliği (2026-11-29)
 **Faithfulness ≥ 0,85 kriteri Gün 11'den Gün 17'ye taşındı.** Gerekçe: faithfulness, üretilmiş
 bir cevabın iddialarının getirilen pasajlarca desteklenip desteklenmediğini ölçer. Gün 10

@@ -1,16 +1,16 @@
 # Text-to-SQL değerlendirmesi
 
-Üretildi: 2026-12-14 01:49 UTC
+Üretildi: 2026-12-28 20:47 UTC
 
 Hakem sonuç kümesi eşitliğidir: model referanstan farklı SQL yazdıysa ve satırlar aynıysa cevap doğrudur. Yüzdelik ve grup büyüklüğü gibi zorunlu kolonlar ile yasak yapılar ayrı boyutlarda puanlanır.
 
 ## gemini/gemini-3.8-flash
 
-- Koşu: `20261214T014857Z-gemini-3.8-flash` (36 sn)
-- **Doğruluk: %78.6** (11/14 puanlanabilir soru, toplam 15)
+- Koşu: `20261228T204550Z-gemini-3.8-flash` (113 sn)
+- **Doğruluk: %94.4** (34/36 puanlanabilir soru, toplam 40)
 - Eşik %70.0: geçti
-- Paydadan düşenler: 1 (cevaplanamaz 1, altyapı hatası 0, bozuk referans 0)
-- Token: girdi 94,204, çıktı 824 (sağlayıcının kendi sayımı) · **$0.0737** (2026-11-17 fiyatlarıyla)
+- Paydadan düşenler: 4 (cevaplanamaz 4, altyapı hatası 0, bozuk referans 0)
+- Token: girdi 291,347, çıktı 2,209 (sağlayıcının kendi sayımı) · **$0.2268** (2026-11-17 fiyatlarıyla)
 
 > Sağlayıcı şu parametreleri reddetti: temperature. Koşular bu yüzden tam deterministik değil; başka bir koşuyla karşılaştırırken bunu hesaba kat.
 
@@ -18,42 +18,22 @@ Hakem sonuç kümesi eşitliğidir: model referanstan farklı SQL yazdıysa ve s
 
 | Kategori | n | doğru | çalıştı | zorunlu kolon | yasak yapı |
 | --- | --- | --- | --- | --- | --- |
-| totals | 2 | %100.0 | 2/2 | 2/2 | 2/2 |
-| rates | 2 | %100.0 | 2/2 | 2/2 | 2/2 |
-| percentiles | 2 | %50.0 | 2/2 | 2/2 | 2/2 |
-| transfers | 2 | %100.0 | 2/2 | 1/2 | 2/2 |
-| teams | 2 | %50.0 | 2/2 | 2/2 | 2/2 |
-| match_detail | 2 | %50.0 | 2/2 | 2/2 | 2/2 |
-| filters | 2 | %100.0 | 2/2 | 2/2 | 2/2 |
-| unanswerable | 1 | n/a | 1/1 | 1/1 | 1/1 |
+| totals | 5 | %100.0 | 5/5 | 5/5 | 5/5 |
+| rates | 6 | %100.0 | 6/6 | 6/6 | 6/6 |
+| percentiles | 5 | %100.0 | 5/5 | 5/5 | 5/5 |
+| transfers | 5 | %80.0 | 5/5 | 3/5 | 4/5 |
+| teams | 5 | %80.0 | 5/5 | 5/5 | 5/5 |
+| match_detail | 5 | %100.0 | 5/5 | 5/5 | 5/5 |
+| filters | 5 | %100.0 | 5/5 | 5/5 | 5/5 |
+| unanswerable | 4 | n/a | 4/4 | 4/4 | 4/4 |
 
 ### Onarım döngüsü
 
-- İlk denemede geçen: 15
+- İlk denemede geçen: 40
 - Onarımla düzelen: 0
 - Onarımdan sonra da reddedilen: 0
 
 ### Soru soru inceleme
-
-#### `percentiles-01` (percentiles)
-
-Soru: La Liga forvetleri arasında npxG/90 yüzdeliği en yüksek 8 oyuncu
-
-Neden: row count: expected 8, got 0
-
-```sql
-SELECT player, teams, minutes_played, value AS npxg_per90, percentile, comparison_group_size FROM football.player_metrics WHERE metric = 'npxg_per90' AND comp = 'esp' AND position_group = 'CF' AND percentile IS NOT NULL ORDER BY percentile DESC LIMIT 8
-```
-
-Beklenen (referans):
-  - Robert Lewandowski | 99.10714285714286
-  - Kylian Mbappé | 97.32142857142857
-  - Georges Mikautadze | 95.53571428571429
-  - Ferran Torres | 93.75
-  - Carlos Espí | 91.96428571428571
-
-Gelen (model):
-_(satır yok)_
 
 #### `transfers-01` (transfers)
 
@@ -79,6 +59,54 @@ Gelen (model):
   - M'Bala Nzola | Pisa / Sassuolo | 4 | 1673 | 30
   - Walid Cheddira | Lecce / Sassuolo | 4 | 1379 | 33
 
+#### `transfers-02` (transfers)
+
+Soru: Kulüp değiştiren oyuncuların her kulüpteki dakikaları nedir?
+
+Neden: forbidden structure(s): player_season; row count: expected 144, got 96
+
+```sql
+SELECT psc.player, psc.team, psc.minutes_played, psc.matches FROM football.player_season_club AS psc JOIN football.player_season AS ps ON psc.player_id = ps.player_id AND psc.season = ps.season AND psc.comp = ps.comp WHERE ps.clubs > 1 ORDER BY psc.player, psc.minutes_played DESC LIMIT 200
+```
+
+Beklenen (referans):
+  - Adama Traoré | Fulham | 376
+  - Adama Traoré | West Ham | 180
+  - Ademola Lookman | Atalanta | 852
+  - Ademola Lookman | Atletico | 672
+  - Adrià Pedrosa | Elche | 1245
+
+Gelen (model):
+  - Adama Traoré | Fulham | 376 | 15
+  - Adama Traoré | West Ham | 180 | 9
+  - Adrià Pedrosa | Elche | 1245 | 26
+  - Adrià Pedrosa | Sevilla | 13 | 1
+  - Alfon González | Villarreal | 385 | 10
+
+#### `transfers-04` (transfers)
+
+Soru: Kulüp değiştirenler arasında toplam asisti en yüksek 5 oyuncu
+
+Neden: missing required column(s): clubs
+
+```sql
+SELECT player, teams, assists, minutes_played, matches FROM football.player_season WHERE clubs > 1 AND assists IS NOT NULL ORDER BY assists DESC LIMIT 5
+```
+
+Beklenen (referans):
+  - Giovane | 5
+  - Hans Nicolussi Caviglia | 4
+  - Antoine Semenyo | 4
+  - Karl Etta Eyong | 4
+  - Emil Holm | 4
+
+Gelen (model):
+  - Giovane | Verona / Napoli | 5 | 2011 | 33
+  - Hans Nicolussi Caviglia | Parma Calcio 1913 / Fiorentina | 4 | 1583 | 26
+  - Antoine Semenyo | Bournemouth / Man City | 4 | 3546 | 37
+  - Karl Etta Eyong | Levante / Villarreal | 4 | 1888 | 33
+  - Emil Holm | Bologna / Juventus | 4 | 974 | 18
+
 #### `teams-02` (teams)
 
 Soru: What is the total xG of each Serie A team?
@@ -102,27 +130,3 @@ Gelen (model):
   - Atalanta | 62.81
   - Como | 61.31
   - AC Milan | 59.10
-
-#### `match_detail-02` (match_detail)
-
-Soru: Which 5 La Liga matches had the highest attendance?
-
-Neden: row 1, column 2: 'Real Madrid' is not in the candidate row
-
-```sql
-SELECT home_team, away_team, date, attendance FROM football.matches WHERE comp = 'esp' AND attendance IS NOT NULL ORDER BY attendance DESC LIMIT 5
-```
-
-Beklenen (referans):
-  - 2025-10-26 | Real Madrid | Barcelona | 78107
-  - 2026-03-22 | Real Madrid | Atletico | 77964
-  - 2025-10-04 | Real Madrid | Villarreal | 75216
-  - 2026-01-04 | Real Madrid | Real Betis | 75190
-  - 2025-11-01 | Real Madrid | Valencia | 74796
-
-Gelen (model):
-  - Real Madrid | Barcelona | 2025-10-26 | 78107
-  - Real Madrid | Atletico | 2026-03-22 | 77964
-  - Real Madrid | Villarreal | 2025-10-04 | 75216
-  - Real Madrid | Real Betis | 2026-01-04 | 75190
-  - Real Madrid | Valencia | 2025-11-01 | 74796

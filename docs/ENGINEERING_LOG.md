@@ -1356,3 +1356,22 @@ profiles, xG and similarity keep working.
 
 The plan asked for a VM or Cloud Run. **That part is not met**: every option
 left needed a payment method. Details: `reports/demo.md` and D-051.
+
+## Day 24 — closing audit
+
+Every criterion in the plan was checked again on the v1.0 code instead of
+copying earlier figures: [reports/exit_criteria.md](../reports/exit_criteria.md).
+Text-to-SQL 34/36, agent tool choice 29/30 and task success 30/30, recall@5
+47/50, report numbers 1,900/1,900. Model cost $0.308.
+
+The audit found three defects that the earlier green runs had hidden:
+
+- `make test-data` never read `.env`, so it asked the deleted upstream
+  repository and got a 404 with the archive sitting on disk.
+- CI had passed 10 minutes on the last three green pull requests. The longest
+  job waited for lint and test although it costs nothing to run.
+- The agent benchmark turned a dropped connection into "0/30". A task the model
+  never answered is now left unscored and named, and the gate still fails.
+
+Not met: nobody else has tried the README, and the demo is not hosted in the
+cloud. See D-054.
